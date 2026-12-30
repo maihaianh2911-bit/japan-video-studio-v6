@@ -928,6 +928,7 @@ def build_blind_persona_prompt(
     multimodal: bool = True,
     format_kind: str = "short_9x16",
     calibration_notes: str = "",
+    duration_s: float = 0.0,
 ) -> str:
     p = PERSONAS[persona_id]
     video_path = (packet_dir / "video.mp4").resolve()
@@ -937,16 +938,19 @@ def build_blind_persona_prompt(
     media_steps = ""
     if multimodal and video_path.is_file():
         if format_kind == "long_16x9":
+            end_ms = max(220000, int(round(duration_s * 1000))) if duration_s > 0 else 450000
+            late_fps = min(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3))
             media_steps = (
-                "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0）】\n"
+                "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
                 f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n"
                 f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                f"3. `read_file` で中盤前半 `{video_path}`（60000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
-                f"4. `read_file` で後半〜結末 `{video_path}`（210000〜450000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
+                f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
+                f"4. `read_file` で後半〜結末 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
                 "※ 重要: 上記4つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
         else:
+            short_end_ms = min(85000, max(15000, int(round(duration_s * 1000)))) if duration_s > 0 else 78000
             is_critical = p.get("archetype") == "critical_factchecker"
             body_fps = 0.5 if is_critical else 0.33
             body_res = "medium" if is_critical else "low"
@@ -955,8 +959,8 @@ def build_blind_persona_prompt(
                 f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）をスマホ一覧画面の感覚で1秒確認せよ。\n"
                 f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}`\n"
-                f"3. 続いて `{video_path}` の**本編（10000ms〜78000ms）**も映像＋音声つきで確認せよ：\n"
-                f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 78000, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
+                f"3. 続いて `{video_path}` の**本編（10000ms〜{short_end_ms}ms）**も映像＋音声つきで確認せよ：\n"
+                f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
                 "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
 
@@ -1025,19 +1029,23 @@ def build_blind_director_prompt(
     cover_path = cover_9x16 if (format_kind == "long_16x9" and cover_9x16.is_file()) else (packet_dir / "cover.jpg").resolve()
     checks = "\n".join(f"- {c}" for c in d["audit_checklist"])
 
+    dur_s = float((objective or {}).get("duration_s") or 0.0)
     if format_kind == "long_16x9":
+        end_ms = max(220000, int(round(dur_s * 1000))) if dur_s > 0 else 450000
+        late_fps = min(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3))
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認。\n"
             f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-            f"3. `read_file` で `{video_path}` の中盤前半60000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
-            f"4. `read_file` で `{video_path}` の後半〜結末210000〜450000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
+            f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
+            f"4. `read_file` で `{video_path}` の後半〜結末210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
             "※ 重要: 上記4回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
         )
     else:
+        short_end_ms = min(85000, max(15000, int(round(dur_s * 1000)))) if dur_s > 0 else 80000
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n"
             f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
-            f"3. `read_file` で `{video_path}` の**10000〜80000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 80000, 'FPS': 0.5, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+            f"3. `read_file` で `{video_path}` の**10000〜{short_end_ms}ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': 0.5, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
             "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
         )
 
@@ -1192,13 +1200,15 @@ def aggregate_candidate_verdicts(
     composite_score = round(weighted_sum / max(weight_total, 1e-6), 2)
 
     p_3s_rate = past_3s / n_p
+    p_15s_rate = sum(1 for s in swipe_secs if s >= 15.0) / n_p
+    p_hold_rate = p_15s_rate if format_kind == "long_16x9" else p_3s_rate
     p_avg_watch = statistics.mean(swipe_secs) if swipe_secs else 0.0
     if director_verdict:
-        pred_3s_pct = round(0.50 * (p_3s_rate * 100.0) + 0.50 * float(director_verdict.get("predicted_3s_hold_pct", p_3s_rate * 100.0)), 1)
+        pred_3s_pct = round(0.50 * (p_hold_rate * 100.0) + 0.50 * float(director_verdict.get("predicted_3s_hold_pct", p_hold_rate * 100.0)), 1)
         pred_avg_watch = round(0.45 * p_avg_watch + 0.55 * float(director_verdict.get("predicted_avg_watch_s", p_avg_watch)), 2)
         pred_full_pct = round(float(director_verdict.get("predicted_full_watch_pct", 0.0)), 1)
     else:
-        pred_3s_pct = round(p_3s_rate * 100.0, 1)
+        pred_3s_pct = round(p_hold_rate * 100.0, 1)
         pred_avg_watch = round(p_avg_watch, 2)
         pred_full_pct = round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in persona_verdicts]), 1)
 
@@ -1207,8 +1217,12 @@ def aggregate_candidate_verdicts(
         "2s": round(100.0 * sum(1 for s in swipe_secs if s >= 2.0) / n_p, 1),
         "3s": round(100.0 * sum(1 for s in swipe_secs if s >= 3.0) / n_p, 1),
         "10s": round(100.0 * sum(1 for s in swipe_secs if s >= 10.0) / n_p, 1),
+        "15s": round(100.0 * p_15s_rate, 1),
         "30s": round(100.0 * sum(1 for s in swipe_secs if s >= 30.0) / n_p, 1),
     }
+    if format_kind == "long_16x9":
+        survival_curve["60s"] = round(100.0 * sum(1 for s in swipe_secs if s >= 60.0) / n_p, 1)
+        survival_curve["180s"] = round(100.0 * sum(1 for s in swipe_secs if s >= 180.0) / n_p, 1)
 
     critical_flags: list[str] = []
     if director_verdict:
@@ -1315,6 +1329,9 @@ def evaluate_backtest(
     flaw_total = 0
     flaw_details: list[dict[str, Any]] = []
 
+    batch_id_in = str(ground_truth.get("batch_id") or "")
+    use_batch0_flaws = (not batch_id_in) or batch_id_in.startswith("batch_0")
+
     for it in items:
         cid = it["cid"]
         ch = it["channel"]
@@ -1328,7 +1345,7 @@ def evaluate_backtest(
         true_views_map[ch] = float(actual["views"])
 
         blob = (json.dumps(raw, ensure_ascii=False) + " " + json.dumps(agg, ensure_ascii=False)).lower()
-        ch_checks = KNOWN_BACKTEST_FLAW_CHECKS.get(ch, [])
+        ch_checks = it.get("known_flaws") or (KNOWN_BACKTEST_FLAW_CHECKS.get(ch, []) if use_batch0_flaws else [])
         ch_hit_names, ch_miss_names = [], []
         for flaw_name, keywords in ch_checks:
             flaw_total += 1
@@ -1374,9 +1391,14 @@ def evaluate_backtest(
     persona_errors: dict[str, list[float]] = {}
     for it in items:
         cid = it["cid"]
+        ch = str(it.get("channel") or cid).upper()
         aw = float(it["actual"]["avg_watch_s"])
         has_flag = bool(it["actual"]["quality_flags"])
-        target_score = min(8.2, max(2.8, 2.3 + 0.27 * aw - (1.2 if has_flag else 0.0)))
+        is_long = CHANNEL_ROUTING.get(ch, {}).get("format") == "long_16x9"
+        if is_long:
+            target_score = min(9.2, max(2.8, 2.3 + 0.032 * aw - (1.2 if has_flag else 0.0)))
+        else:
+            target_score = min(9.2, max(2.8, 2.3 + 0.27 * aw - (1.2 if has_flag else 0.0)))
         for pv in raw_verdicts.get(cid, {}).get("personas", []):
             pid = pv.get("persona_id", "")
             if pid:
@@ -1411,7 +1433,7 @@ def evaluate_backtest(
         "hold_3s_mae_pct": hold3s_mae,
         "flaw_recall_hits": flaw_hits,
         "flaw_recall_total": flaw_total,
-        "flaw_recall_pct": round(100.0 * flaw_hits / max(flaw_total, 1), 1),
+        "flaw_recall_pct": round(100.0 * flaw_hits / flaw_total, 1) if flaw_total > 0 else None,
         "flaw_details": flaw_details,
         "persona_adjustments": persona_adjustments,
         "rows": rows,
@@ -1596,6 +1618,7 @@ def prepare_blind_jobs(
                 candidate_id=cid, packet_dir=sub, persona_id=pid, genre_jp=genre_jp,
                 viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
                 multimodal=multimodal, format_kind=fmt, calibration_notes=cal_note,
+                duration_s=float(obj.get("duration_s") or 0.0),
             )
             jobs.append({
                 "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": pid, "kind": "persona",

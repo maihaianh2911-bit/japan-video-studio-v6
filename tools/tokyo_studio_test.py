@@ -200,8 +200,8 @@ def main() -> int:
             format_kind="long_16x9", channel_id="K06",
         )
         checks.append((
-            "210000〜450000ms" in lp_p and "210000〜450000ms" in lp_d,
-            "v7.0 Lock: Long 16:9 Gate 5 prompts audit full timeline including Acts 4-5 (210000-450000ms)",
+            "25000〜210000ms" in lp_p and "210000〜" in lp_p and "25000〜210000ms" in lp_d and "210000〜" in lp_d,
+            "v7.0 Lock: Long 16:9 Gate 5 prompts audit full zero-gap timeline (0-25s, 25-210s, 210s-end)",
         ))
 
     # 14. v7.0 Frozen Lock: K01 magazine Short pacing guard active & post_render_gate does not swallow preflight errors
@@ -287,6 +287,54 @@ def main() -> int:
             and updated_mem["backtest_history"][-1]["date"] == "2027-01-03",
             "v7.0 Lock: Gate 6 apply_calibration_to_memory writes dynamic batch_id & date cleanly",
         ))
+
+    # 19. v7.0 Lock: Long 16:9 aggregate computes real 15s hold rate & 60s/180s survival curve
+    long_fail15 = [dict(p, overall_score=8.5, swipe_second=8.0, would_watch_past_3s=True) for p in good_personas]
+    long_dir_hi = dict(good_dir, overall_score=8.5, predicted_3s_hold_pct=85.0, predicted_avg_watch_s=180.0, persona_id="director_k08_nishimura")
+    agg_l15 = kit.aggregate_candidate_verdicts("K08", long_fail15, long_dir_hi, format_kind="long_16x9")
+    checks.append((
+        agg_l15["simulated_survival_curve"]["15s"] == 0.0
+        and "60s" in agg_l15["simulated_survival_curve"]
+        and "180s" in agg_l15["simulated_survival_curve"]
+        and agg_l15["gate_verdict"] == "REVISE",
+        "v7.0 Lock: Long 16:9 enforces true 15s hold rate & records 60s/180s survival curve",
+    ))
+
+    # 20. v7.0 Lock: Gate 6 evaluate_backtest skips Batch-0 legacy flaws on Batch 1+ & uses separate Long 16:9 scale
+    bt_doc = {
+        "batch_id": "batch_1_2027_01_03",
+        "date": "2027-01-03",
+        "items": [
+            {"cid": "K01", "channel": "K01", "issue": 1, "slug": "s1", "actual": {"views": 2500, "avg_watch_s": 24.0, "full_watch_pct": 22.0, "hold_3s_pct": 62.0, "likes": 40, "quality_flags": [], "rank_retention": 1}},
+            {"cid": "K06", "channel": "K06", "issue": 9, "slug": "s9", "actual": {"views": 1800, "avg_watch_s": 160.0, "full_watch_pct": 28.0, "hold_3s_pct": 55.0, "likes": 35, "quality_flags": [], "rank_retention": 2}},
+        ],
+    }
+    bt_agg = {
+        "K01": {"composite_score": 8.2, "director_score": 8.1, "predicted_3s_hold_pct": 78.0, "predicted_avg_watch_s": 25.0, "audio_noise_flag_risk": "LOW", "like_rate": 0.75, "gate_verdict": "PASS"},
+        "K06": {"composite_score": 8.0, "director_score": 7.9, "predicted_3s_hold_pct": 75.0, "predicted_avg_watch_s": 150.0, "audio_noise_flag_risk": "LOW", "like_rate": 0.75, "gate_verdict": "PASS"},
+    }
+    bt_raw = {"K01": {"personas": [{"persona_id": "k01_sato_kenichi", "overall_score": 8.2}]}, "K06": {"personas": [{"persona_id": "k06_fujita_koichi", "overall_score": 7.6}]}}
+    bt_res = kit.evaluate_backtest(bt_agg, bt_raw, bt_doc)
+    checks.append((
+        bt_res["flaw_recall_total"] == 0
+        and bt_res["flaw_recall_pct"] is None
+        and abs(bt_res["persona_adjustments"]["k06_fujita_koichi"]["mean_error_vs_truth"] - (7.6 - (2.3 + 0.032 * 160.0))) < 0.05,
+        "v7.0 Lock: Gate 6 evaluate_backtest skips stale Batch-0 flaws on Batch 1+ & calibrates Long 16:9 watch scale accurately",
+    ))
+
+    # 21. v7.0 Lock: sync_local_media.py always refreshes local repo media even when query path is unchanged
+    slm_src = (ROOT / "tools" / "sync_local_media.py").read_text(encoding="utf-8")
+    checks.append((
+        'cur.get("query") == qs' not in slm_src,
+        "v7.0 Lock: sync_local_media.py always refreshes replaced local stories/media/ assets before Cloud render",
+    ))
+
+    # 22. v7.0 Lock: video_issue.py --deliver downloads cover_9x16.png for Long 16:9 channels (6, 8)
+    vi_src = (ROOT / "tools" / "video_issue.py").read_text(encoding="utf-8")
+    checks.append((
+        'cover_9x16.png' in vi_src and 'Shinjou Tomoharu' in vi_src and '阿井田 茂' in vi_src,
+        "v7.0 Lock: video_issue.py delivers cover_9x16.png for K06/K08 and matches v6.0/v7.0 narrators",
+    ))
 
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:

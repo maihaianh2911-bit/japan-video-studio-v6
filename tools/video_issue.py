@@ -67,9 +67,9 @@ CHANNELS = {
     3: ("Cơ thể người & Não bộ", NEWS, "0f766e", "[ĐÃ DỪNG 29/12/2026 — CHUYỂN SANG REUP] Chỉ giữ mã kênh lịch sử để đối soát phiếu cũ trước 29/12/2026"),
     4: ("Động vật & Sinh vật Biển sâu", NEWS, "0f5132", "[ĐÃ DỪNG 29/12/2026 — CHUYỂN SANG REUP] Chỉ giữ mã kênh lịch sử để đối soát phiếu cũ trước 29/12/2026"),
     5: ("Kinh tế & Thuế Nhật thực chiến", NEWS, "b8860b", "Kinh tế, Thuế, BHXH & Toán dòng tiền Yên thật Nhật Bản (vỏ bìa trắng Heavy Mincho + hộp xám highlight + tranh biếm họa màu nước @makotosan1.3, >=3 con số Yên/% thật, 0% đạo lý lò AI; news/fushi.py); khung fushi"),
-    6: ("Đại chiến & Đế chế Thế giới (Long 16:9)", NEWS, "1e3a5f", "Phim tài liệu Chiến tranh hiện đại & Đế chế Thế giới sụp đổ 16:9 (1920x1080, 7.5–8.5 phút, 8分でわかる世界史, aivis:まお/おちつき ~355 chữ/phút) — Mở 0.0s bằng 1 câu hỏi nghịch lý trực diện, Midnight-Navy + Amber-Bronze, ảnh NARA + sa bàn 3D toàn cầu gắn 250 quốc kỳ ISO + bìa dọc 9:16 cận mặt (news/rekishi.py theme=sekaishi); khung rekishi"),
+    6: ("Đại chiến & Đế chế Thế giới (Long 16:9)", NEWS, "1e3a5f", "Phim tài liệu Chiến tranh hiện đại & Đế chế Thế giới sụp đổ 16:9 (1920x1080, 7.5–8.5 phút, 8分でわかる世界史, aivis:Shinjou Tomoharu/ノーマル 1.05x) — Mở 0.0s bằng 1 câu hỏi nghịch lý trực diện, Midnight-Navy + Amber-Bronze, ảnh NARA + sa bàn 3D toàn cầu gắn 250 quốc kỳ ISO + bìa dọc 9:16 cận mặt (news/rekishi.py theme=sekaishi); khung rekishi"),
     7: ("Mẹo Ô tô & Đời sống", NEWS, "0e8a16", "[ĐÃ DỪNG 29/12/2026 — CHUYỂN SANG REUP] Chỉ giữ mã kênh lịch sử để đối soát phiếu cũ trước 29/12/2026"),
-    8: ("Bước ngoặt Lịch sử Nhật Bản (Long 16:9)", NEWS, "8b1e1e", "Phim tài liệu Lịch sử Nhật Bản 16:9 (1920x1080, 7.5–8.5 phút, 8分でわかる日本史, VOICEVOX:青山龍星 ~360 chữ/phút) — Sumi-Black + Vermilion + Gold, 1 cú trượt +30% liền mạch/ảnh, sa bàn 3D GSI DEM gắn cờ JP/MAKOTO/KINKI, phụ đề Furigana ルビ + bìa dọc 9:16 cận mặt (news/rekishi.py theme=nihonshi); khung rekishi"),
+    8: ("Bước ngoặt Lịch sử Nhật Bản (Long 16:9)", NEWS, "8b1e1e", "Phim tài liệu Lịch sử Nhật Bản 16:9 (1920x1080, 7.5–8.5 phút, 8分でわかる日本史, aivis:阿井田 茂/Calm 1.04x) — Sumi-Black + Vermilion + Gold, 1 cú trượt +30% liền mạch/ảnh, sa bàn 3D GSI DEM gắn cờ JP/MAKOTO/KINKI, phụ đề Furigana ルビ + bìa dọc 9:16 cận mặt (news/rekishi.py theme=nihonshi); khung rekishi"),
     9: ("Thực phẩm & Sức khỏe", NEWS, "fbca04", "[ĐÃ DỪNG 29/12/2026 — CHUYỂN SANG REUP] Chỉ giữ mã kênh lịch sử để đối soát phiếu cũ trước 29/12/2026"),
     10: ("Bí ẩn Lịch sử & Đất cấm Nhật Bản", NEWS, "0052cc", "Bí ẩn Lịch sử Cấm kỵ, Cổ vật (オーパーツ) & Đất cấm Nhật Bản (chuẩn @yofukashi_misuteri, Subject-First Hook nổ tên chủ thể ngay 0.0–1.8s) — điện ảnh tối 9:16 zoom +30% warpAffine + sương đêm/tàn lửa + 中央大見出し đỏ huyết #E11D24 kèm Furigana ルビ (news/misuteri.py); khung misuteri"),
     11: ("Bí ẩn Bản đồ Thế giới", NEWS, "0b4f8a", "Bí ẩn Bản đồ Thế giới, Ảo giác Mercator & Địa chính trị Quốc tế (chuẩn @nekosukizugi World Map) — bản đồ vệ tinh thế giới tối + 250 quốc kỳ offline (world_flags.zip) trên map_labels & glass_cards + kéo quốc gia tỷ lệ cầu thật geodesic km² (0% ảnh vuông Wikipedia; news/chiri.py scope=world); khung chiri"),
@@ -432,11 +432,18 @@ def deliver(path, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     saved = []
-    for file, target in (("video.mp4", f"kenh{number}-{story}.mp4"), ("caption.txt", f"kenh{number}-{story}-caption.txt")):
+    deliver_files = [("video.mp4", f"kenh{number}-{story}.mp4", True), ("caption.txt", f"kenh{number}-{story}-caption.txt", True)]
+    if number in (6, 8):
+        deliver_files.append(("cover_9x16.png", f"kenh{number}-{story}-cover-9x16.png", False))
+    else:
+        deliver_files.append(("cover.jpg", f"kenh{number}-{story}-cover.jpg", False))
+    for file, target, required in deliver_files:
         run = subprocess.run(["gh", "api", f"repos/{this_repo()}/contents/{published}/{file}?ref=renders",
                               "-H", "Accept: application/vnd.github.raw"], capture_output=True)
         if run.returncode != 0 or not run.stdout:
-            sys.exit(f"could not take {published}/{file} from the renders branch: {run.stderr.decode(errors='replace')}")
+            if required:
+                sys.exit(f"could not take {published}/{file} from the renders branch: {run.stderr.decode(errors='replace')}")
+            continue
         (folder / target).write_bytes(run.stdout)
         saved.append(folder / target)
     print(f"Kênh {number} · {name}\n{title}")

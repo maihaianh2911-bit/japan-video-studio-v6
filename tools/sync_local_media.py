@@ -34,9 +34,8 @@ def main() -> int:
         qs = str(q).strip()
         if not qs.startswith(("file:", "music:file:")):
             continue
-        cur = by_k.get(k)
-        if cur and cur.get("query") == qs and cur.get("results"):
-            continue
+        # Always re-sync local repo assets into pictures/ so regenerated AI art or BGM at the same
+        # stories/media/ path NEVER gets silently ignored by a stale renders/<story>/find/index.json.
         if qs.startswith("music:file:"):
             res = music_file(qs[len("music:file:"):].strip(), k, out)
         else:

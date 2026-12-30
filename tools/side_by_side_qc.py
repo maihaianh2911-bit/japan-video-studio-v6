@@ -190,15 +190,29 @@ def render_qc_board(
 
         mid_im = _extract_mid_still(video_path, ts=12.0) if video_path else None
         if mid_im is not None:
-            mid_fit = _fit_cover(mid_im, pw, ph)
-            canvas.paste(mid_fit, (x0 + 16 + pw + 24, py0))
+            if mid_im.width > mid_im.height:
+                # Long 16:9 video: stack TWO full-width uncropped 16:9 frames (t=12s + t=180s) cleanly!
+                draw.rectangle([x0 + 16 + pw + 24, py0, x0 + 16 + 2 * pw + 24, py0 + ph], fill=(18, 22, 32))
+                sh_16x9 = int(round(pw * 9 / 16))
+                top_f = mid_im.resize((pw, sh_16x9), Image.Resampling.LANCZOS)
+                canvas.paste(top_f, (x0 + 16 + pw + 24, py0 + 44))
+                draw.text((x0 + 16 + pw + 30, py0 + 22), "16:9 Early Frame (t=12s)", fill=(180, 195, 220), font=f_small)
+                late_im = _extract_mid_still(video_path, ts=180.0) if video_path else None
+                if late_im is not None:
+                    bot_f = late_im.resize((pw, sh_16x9), Image.Resampling.LANCZOS)
+                    canvas.paste(bot_f, (x0 + 16 + pw + 24, py0 + 44 + sh_16x9 + 46))
+                    draw.text((x0 + 16 + pw + 30, py0 + 44 + sh_16x9 + 24), "16:9 Late Frame (t=180s)", fill=(180, 195, 220), font=f_small)
+            else:
+                mid_fit = _fit_cover(mid_im, pw, ph)
+                canvas.paste(mid_fit, (x0 + 16 + pw + 24, py0))
         else:
             draw.rectangle([x0 + 16 + pw + 24, py0, x0 + 16 + 2 * pw + 24, py0 + ph], fill=(35, 39, 52))
             draw.text((x0 + 16 + pw + 74, py0 + ph // 2), "No mid frame", fill=(160, 170, 190), font=f_small)
 
         # Mini caption labels under previews
         draw.text((x0 + 16, py0 + ph + 4), "Cover @ 35% Mobile + Safe-Zone", fill=(156, 168, 192), font=f_small)
-        draw.text((x0 + 16 + pw + 24, py0 + ph + 4), "Body Frame (t=12s)", fill=(156, 168, 192), font=f_small)
+        right_lbl = "16:9 Uncropped Early + Late" if (mid_im is not None and mid_im.width > mid_im.height) else "Body Frame (t=12s)"
+        draw.text((x0 + 16 + pw + 24, py0 + ph + 4), right_lbl, fill=(156, 168, 192), font=f_small)
 
         # Metrics block (strict pixel-width clipping so CJK & Vietnamese never overflow card edge)
         my = py0 + ph + 28
@@ -262,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
             f"Audio: {ebur.get('integrated_lufs', '?')} LUFS | SNR {pcm.get('speech_to_bed_snr_db', '?')} dB | NoiseRisk: {agg.get('audio_noise_flag_risk', '?')}"
         )
         lines.append(
-            f"Motion d0.6s={mot.get('delta_0_06s', '?')} | Dur {obj.get('duration_s', '?')}s | Luma {mot.get('frame0_mean_luma', '?')}"
+            f"Motion d0.6s={mot.get('delta_0_06s', '?')} | Dur {obj.get('duration_s', '?')}s | Save/Cmt {int(round(float(agg.get('save_or_comment_rate') or 0)*100))}% | AI {agg.get('avg_ai_smell', '?')}"
         )
         flags = agg.get("critical_flags") or []
         if flags:
