@@ -167,7 +167,12 @@ async def run_judge(jjob):
                 lambda: agent(prompt=jjob["prompt"], schema=RANK_SCHEMA, role=jjob["role"], model=judge_model),
                 max_seconds=360,
             )
-            state["rankings"].setdefault(ch, []).append(res)
+            ranks_list = [
+                r for r in state["rankings"].get(ch, [])
+                if not (isinstance(r, dict) and r.get("judge_id") == jid)
+            ]
+            ranks_list.append(res)
+            state["rankings"][ch] = ranks_list
             flush()
             return {"ok": True, "channel_id": ch, "judge_id": jid, "result": res}
         except BudgetExceeded:
@@ -252,6 +257,9 @@ async def execute_tournament(scope):
     # Compute Champion per channel using weighted mean score (Director x1.35, Niche Personas x1.0)
     for ch, opt_map in opt_maps.items():
         ranks = state["rankings"].get(ch, [])
+        if not ranks:
+            log(f"WARN {ch}: 0 judge verdicts available — skipping champion selection")
+            continue
         totals = {k: 0.0 for k in opt_map}
         w_sum = 0.0
         votes = {k: 0 for k in opt_map}
@@ -347,6 +355,13 @@ async def execute_tournament(scope):
                     state["champions"][ch][kind] = res
                 flush()
                 return {"ok": True, "channel_id": ch, "kind": kind}
+            except BudgetExceeded:
+                if attempt == 0:
+                    log(f"WARN {pjob['role']} timed out, retrying once...")
+                    continue
+                state["errors"].append({"phase": kind, "channel_id": ch, "error": "timeout"})
+                flush()
+                return {"ok": False, "channel_id": ch, "kind": kind}
             except Exception as exc:
                 if attempt == 1:
                     state["errors"].append({"phase": kind, "channel_id": ch, "error": str(exc)})

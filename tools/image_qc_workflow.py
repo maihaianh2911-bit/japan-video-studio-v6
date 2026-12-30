@@ -67,6 +67,13 @@ async def run_one(job):
             results[ch] = res
             flush()
             return {"ok": True, "channel_id": ch, "verdict": res.get("verdict")}
+        except BudgetExceeded:
+            if attempt == 0:
+                log(f"WARN Gate 3 {ch} timed out, retrying once...")
+                continue
+            errors.append({"channel_id": ch, "error": "timeout"})
+            flush()
+            return {"ok": False, "channel_id": ch, "error": "timeout"}
         except Exception as exc:
             log(f"WARN Gate 3 {ch} attempt {attempt + 1} failed: {exc}")
             if attempt == 1:

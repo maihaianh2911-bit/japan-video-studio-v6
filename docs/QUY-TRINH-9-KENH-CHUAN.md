@@ -40,7 +40,7 @@
 ## 3. Bộ Lệnh Chuẩn Vận Hành (Copy & Chạy — Không Cần Nhớ)
 
 ```powershell
-# Kiểm tra khóa toàn vẹn hệ thống trước mọi lần push (22/22 PASS bắt buộc):
+# Kiểm tra khóa toàn vẹn hệ thống trước mọi lần push (24/24 PASS bắt buộc):
 python tools/tokyo_studio_test.py
 python tools/cinema_v6_test.py
 

@@ -265,8 +265,9 @@ def main(argv: list[str] | None = None) -> int:
             ch_tag = f"{meta['channel']} (#{meta['issue']}) — {meta.get('style', '')}"
         else:
             ch_tag = cid
+        hold_lbl = "15s" if agg.get("format_kind") == "long_16x9" else "3s"
         lines = [
-            f"Blind Panel: {agg.get('composite_score', '?')}/10 | Dir: {agg.get('director_score', '?')} | 3s: {agg.get('predicted_3s_hold_pct', '?')}% | Watch: {agg.get('predicted_avg_watch_s', '?')}s",
+            f"Blind Panel: {agg.get('composite_score', '?')}/10 | Dir: {agg.get('director_score', '?')} | {hold_lbl}: {agg.get('predicted_3s_hold_pct', '?')}% | Watch: {agg.get('predicted_avg_watch_s', '?')}s",
         ]
         if row:
             lines.append(

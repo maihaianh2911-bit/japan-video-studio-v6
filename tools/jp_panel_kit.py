@@ -859,8 +859,8 @@ def analyze_video_objective(
         )
     if motion.get("delta_0_06s", 99.0) < 0.85:
         flags.append(f"FRAME0_STATIC_FREEZE (delta_0_06s={motion['delta_0_06s']})")
-    if 20.0 < dur > 74.0 and dur < 180.0:
-        flags.append(f"SHORT_BLOATED_DURATION ({dur:.1f}s > 74s)")
+    if 20.0 < dur and dur > 74.5 and dur < 180.0:
+        flags.append(f"SHORT_BLOATED_DURATION ({dur:.1f}s > 74.5s)")
     if result["cover_mobile35"].get("white_void_ratio", 0.0) > 0.62:
         flags.append(f"COVER_WHITE_VOID ({result['cover_mobile35']['white_void_ratio']*100:.0f}% white)")
     for ci in cap_issues:
@@ -1210,7 +1210,11 @@ def aggregate_candidate_verdicts(
     else:
         pred_3s_pct = round(p_hold_rate * 100.0, 1)
         pred_avg_watch = round(p_avg_watch, 2)
-        pred_full_pct = round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in persona_verdicts]), 1)
+        pred_full_pct = (
+            round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in persona_verdicts]), 1)
+            if persona_verdicts
+            else 0.0
+        )
 
     survival_curve = {
         "0s": 100.0,

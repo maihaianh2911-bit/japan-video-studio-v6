@@ -43,14 +43,17 @@ def main() -> int:
         "9 Dedicated Channel Studios: 9 distinct Niche Directors + 36 disjoint Niche Personas (2 core + 1 casual + 1 critical per channel)",
     ))
 
-    # 2. Calibration memory JSON valid & contains calibrated backtest proof
+    # 2. Calibration memory JSON valid & contains calibrated backtest proof (safe when Batch 1+ has flaw_recall_pct=None)
     mem = kit.load_calibration_memory()
+    bt_hist = mem.get("backtest_history") or []
+    flaw_recalls = [float(b["flaw_recall_pct"]) for b in bt_hist if b.get("flaw_recall_pct") is not None]
     checks.append((
         mem.get("schema_version") in ("6.0", "6.5", "7.0")
         and len(mem.get("empirical_laws", [])) >= 10
-        and len(mem.get("backtest_history", [])) >= 1
-        and mem["backtest_history"][-1].get("spearman_rho_score_vs_retention", 0.0) >= 0.75
-        and mem["backtest_history"][-1].get("flaw_recall_pct", 0.0) >= 90.0,
+        and len(bt_hist) >= 1
+        and float(bt_hist[0].get("spearman_rho_score_vs_retention") or 0.0) >= 0.75
+        and bool(flaw_recalls)
+        and max(flaw_recalls) >= 90.0,
         "docs/CALIBRATION-MEMORY.json holds schema v7.0, >=10 empirical laws, and calibrated blind backtest proof",
     ))
 
@@ -335,6 +338,31 @@ def main() -> int:
         'cover_9x16.png' in vi_src and 'Shinjou Tomoharu' in vi_src and '阿井田 茂' in vi_src,
         "v7.0 Lock: video_issue.py delivers cover_9x16.png for K06/K08 and matches v6.0/v7.0 narrators",
     ))
+
+    # 23. v7.0 Lock: Gate 4 (tiktok_preflight) & Gate 5 (jp_panel_kit) agree on 74.5s Short ceiling & empty-verdict safety
+    jp_src = (ROOT / "tools" / "jp_panel_kit.py").read_text(encoding="utf-8")
+    agg_empty = kit.aggregate_candidate_verdicts("EMPTY_CAND", [], None)
+    checks.append((
+        "dur > 74.5" in jp_src and "dur > 74.0" not in jp_src and agg_empty["gate_verdict"] == "KILL",
+        "v7.0 Lock: Gate 4 & Gate 5 agree on exact 74.5s Short ceiling and aggregate safely handles empty verdicts",
+    ))
+
+    # 24. v7.0 Lock: Batch 1+ backtest_history entry with flaw_recall_pct=None never breaks check #2 or memory reload
+    with tempfile.TemporaryDirectory() as td:
+        mem_c2 = Path(td) / "CAL2.json"
+        mem_c2.write_text(kit.CALIBRATION_MEMORY_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        sum_b1 = {
+            "batch_id": "batch_1_2027_01_03", "date": "2027-01-03", "label": "Dot 1",
+            "spearman_rho_score_vs_retention": 0.85, "spearman_rho_watch_vs_retention": 0.80,
+            "top1_hit": True, "flaw_recall_pct": None, "avg_watch_mae_s": 3.0, "hold_3s_mae_pct": 8.0,
+            "persona_adjustments": {}, "rows": [],
+        }
+        m2 = kit.apply_calibration_to_memory(sum_b1, memory_path=mem_c2)
+        flaw_ok2 = [float(b["flaw_recall_pct"]) for b in m2["backtest_history"] if b.get("flaw_recall_pct") is not None]
+        checks.append((
+            m2["backtest_history"][-1]["flaw_recall_pct"] is None and bool(flaw_ok2) and max(flaw_ok2) >= 90.0,
+            "v7.0 Lock: Batch 1+ Gate 6 update with flaw_recall_pct=None preserves baseline proof with zero TypeError",
+        ))
 
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:

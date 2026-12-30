@@ -34,5 +34,5 @@
 
 4. **Kiểm Định Bắt Buộc Trước Mọi Lần Push & Hệ Thống Kiểm Chứng Đóng Băng `Tokyo Studio v7.0`**:
    - Tra [`DA-LAM.md`](DA-LAM.md) (cho 9 kênh Content) để chống trùng đề tài 100%.
-   - Luôn chạy `python -m news.custom stories/<slug>.json` + `python tools/cinema_v6_test.py` + `python tools/tokyo_studio_test.py` (22/22 PASS bắt buộc) + `python tools/tiktok_preflight.py` (tích hợp tự động trong `post_render_gate.py`) đạt `100% PASS` trước khi `git push`.
+   - Luôn chạy `python -m news.custom stories/<slug>.json` + `python tools/cinema_v6_test.py` + `python tools/tokyo_studio_test.py` (24/24 PASS bắt buộc) + `python tools/tiktok_preflight.py` (tích hợp tự động trong `post_render_gate.py`) đạt `100% PASS` trước khi `git push`.
    - **Hệ Thống Giả Lập Khán Giả Nhật & Tự Hiệu Chuẩn Đóng Băng `Tokyo Studio v7.0` (9 Studio Chuyên Biệt = 45 Tác Tử Nhật)**: Xem [`docs/QUY-TRINH-9-KENH-CHUAN.md`](docs/QUY-TRINH-9-KENH-CHUAN.md), [`docs/SCORECARD-9-KENH.md`](docs/SCORECARD-9-KENH.md) & [`docs/CALIBRATION-MEMORY.json`](docs/CALIBRATION-MEMORY.json); chạy nhẹ mặc định `max_concurrent=2` (Short) / `1` (Long 16:9) / `3` (Text Gate 2) + `resume=True` qua `tools/jp_panel_kit.py`, `tools/script_tournament_workflow.py`, `tools/image_qc_workflow.py`, `tools/tokyo_studio_workflow.py` và xuất bảng duyệt 60 giây bằng `tools/side_by_side_qc.py`.
