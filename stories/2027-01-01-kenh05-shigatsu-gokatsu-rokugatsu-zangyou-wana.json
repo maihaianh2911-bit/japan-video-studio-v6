@@ -36,7 +36,7 @@
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_12.jpg",
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_13.jpg",
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_14.jpg",
-    "music:stories/media/music/chiri-pulse-discovery.mp3"
+    "music:file:stories/media/music/chiri-pulse-discovery.mp3"
   ],
   "music": {
     "pick": "15-1",
@@ -52,7 +52,10 @@
         }
       ],
       "photo": [
-        {"pick": "1-1", "move": "push-in"}
+        {
+          "pick": "1-1",
+          "move": "push-in"
+        }
       ]
     },
     {
@@ -69,9 +72,18 @@
         }
       ],
       "photo": [
-        {"pick": "2-1", "move": "push-in"},
-        {"pick": "3-1", "move": "pan-right"},
-        {"pick": "4-1", "move": "pull-back"}
+        {
+          "pick": "2-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "3-1",
+          "move": "pan-right"
+        },
+        {
+          "pick": "4-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -93,10 +105,22 @@
         }
       ],
       "photo": [
-        {"pick": "5-1", "move": "push-in"},
-        {"pick": "6-1", "move": "punch-in"},
-        {"pick": "7-1", "move": "pan-left"},
-        {"pick": "8-1", "move": "push-in"}
+        {
+          "pick": "5-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "6-1",
+          "move": "punch-in"
+        },
+        {
+          "pick": "7-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "8-1",
+          "move": "push-in"
+        }
       ]
     },
     {
@@ -105,10 +129,24 @@
         "card": {
           "title": "同じ月5万円の残業（3か月）徹底比較",
           "rows": [
-            {"label": "4〜6月の残業（翌年8月まで）", "value": "社保＋10.8万円/年", "accent": true},
-            {"label": "税金軽減後の実質手取り減", "value": "約8.6〜9.2万円減", "accent": true},
-            {"label": "7月以降の残業（基本給不変）", "value": "社保増額 0円"},
-            {"label": "40歳未満（介護保険なし）", "value": "社保＋約10.2万円/年"}
+            {
+              "label": "4〜6月の残業（翌年8月まで）",
+              "value": "社保＋10.8万円/年",
+              "accent": true
+            },
+            {
+              "label": "税金軽減後の実質手取り減",
+              "value": "約8.6〜9.2万円減",
+              "accent": true
+            },
+            {
+              "label": "7月以降の残業（基本給不変）",
+              "value": "社保増額 0円"
+            },
+            {
+              "label": "40歳未満（介護保険なし）",
+              "value": "社保＋約10.2万円/年"
+            }
           ]
         }
       },
@@ -124,9 +162,18 @@
         }
       ],
       "photo": [
-        {"pick": "9-1", "move": "pull-back"},
-        {"pick": "10-1", "move": "push-in"},
-        {"pick": "11-1", "move": "pan-right"}
+        {
+          "pick": "9-1",
+          "move": "pull-back"
+        },
+        {
+          "pick": "10-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "11-1",
+          "move": "pan-right"
+        }
       ]
     },
     {
@@ -143,8 +190,14 @@
         }
       ],
       "photo": [
-        {"pick": "12-1", "move": "push-in"},
-        {"pick": "13-1", "move": "pan-left"}
+        {
+          "pick": "12-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "13-1",
+          "move": "pan-left"
+        }
       ]
     },
     {
@@ -161,8 +214,12 @@
         }
       ],
       "photo": [
-        {"pick": "14-1", "move": "pull-back"}
+        {
+          "pick": "14-1",
+          "move": "pull-back"
+        }
       ]
     }
-  ]
+  ],
+  "review": "14/14"
 }

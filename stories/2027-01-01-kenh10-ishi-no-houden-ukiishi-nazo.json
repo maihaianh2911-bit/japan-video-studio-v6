@@ -1,5 +1,5 @@
 {
-  "stage": "find",
+  "stage": "render",
   "issue": 3,
   "style": "misuteri",
   "date": "2027-01-01",
@@ -42,7 +42,7 @@
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_08.jpg",
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_09.jpg",
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_10.jpg",
-    "music:stories/media/music/owner-flute-1-long.mp3"
+    "music:file:stories/media/music/owner-flute-1-long.mp3"
   ],
   "music": {
     "pick": "15-1",
@@ -66,6 +66,20 @@
           "text": "触れることすら許されず、今も立ち入りが禁じられた御神体だ。",
           "say": "ふれることすらゆるされず、いまもたちいりがきんじられたごしんたいだ。"
         }
+      ],
+      "photo": [
+        {
+          "pick": "1-9",
+          "move": "push-in",
+          "focus": [
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "pick": "5-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -85,6 +99,20 @@
           "text": "高さ5.7メートル、幅6.4メートルの岩塊が、三方を削り出され池の上に浮かんで見える。",
           "say": "たかさごうてんななめーとる、はばろくてんよんめーとるのがんかいが、さんぽうをけずりだされいけのうえにうかんでみえる。"
         }
+      ],
+      "photo": [
+        {
+          "pick": "2-7",
+          "move": "push-in"
+        },
+        {
+          "pick": "6-1",
+          "move": "pan-right"
+        },
+        {
+          "pick": "2-10",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -102,6 +130,24 @@
           "text": "古代の祭壇とも石室とも語られるが、築造の目的は一切わかっていないのだ。",
           "say": "こだいのさいだんともせきしつともかたられるが、ちくぞうのもくてきはいっさいわかっていないのだ。"
         }
+      ],
+      "photo": [
+        {
+          "pick": "3-19",
+          "move": "push-in"
+        },
+        {
+          "pick": "7-1",
+          "move": "rise"
+        },
+        {
+          "pick": "8-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "9-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -114,6 +160,17 @@
         {
           "text": "日本三奇のひとつとして3枚の詳しいスケッチを残し、欧州へ伝えたほどだ。",
           "say": "にほんさんきのひとつとして、さんまいのくわしいすけっちをのこし、おうしゅうへつたえたほどだ。"
+        }
+      ],
+      "photo": [
+        {
+          "pick": "1-7",
+          "move": "push-in",
+          "fit": "contain"
+        },
+        {
+          "pick": "11-1",
+          "move": "pan-right"
         }
       ]
     },
@@ -132,6 +189,16 @@
           "text": "水面の奥をえぐりながらも、底の中央だけがわずかに岩盤と繋がっているからだという。",
           "say": "すいめんのおくをえぐりながらも、そこのちゅうおうだけがわずかにがんばんとつながっているからだという。"
         }
+      ],
+      "photo": [
+        {
+          "pick": "12-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "13-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -145,7 +212,18 @@
           "text": "完成間近で放置された理由はいまも謎のまま、あなたには何に見えるだろうか。",
           "say": "かんせいまぢかでほうちされたりゆうはいまもなぞのまま、あなたにはなににみえるだろうか。"
         }
+      ],
+      "photo": [
+        {
+          "pick": "10-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "14-1",
+          "move": "pull-back"
+        }
       ]
     }
-  ]
+  ],
+  "review": "15/15"
 }

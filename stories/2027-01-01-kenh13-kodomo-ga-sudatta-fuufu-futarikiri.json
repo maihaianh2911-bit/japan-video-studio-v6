@@ -36,7 +36,7 @@
     "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_13.jpg",
     "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_14.jpg",
     "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_15.jpg",
-    "music:stories/media/music/kotoba-modern-rhodes.mp3"
+    "music:file:stories/media/music/kotoba-modern-rhodes.mp3"
   ],
   "music": {
     "pick": "16-1",
@@ -60,8 +60,14 @@
         }
       ],
       "photo": [
-        {"pick": "1-1", "move": "push-in"},
-        {"pick": "2-1", "move": "pull-back"}
+        {
+          "pick": "1-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "2-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -81,10 +87,22 @@
         }
       ],
       "photo": [
-        {"pick": "3-1", "move": "pull-back"},
-        {"pick": "4-1", "move": "push-in"},
-        {"pick": "5-1", "move": "pan-right"},
-        {"pick": "6-1", "move": "push-in"}
+        {
+          "pick": "3-1",
+          "move": "pull-back"
+        },
+        {
+          "pick": "4-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "5-1",
+          "move": "pan-right"
+        },
+        {
+          "pick": "6-1",
+          "move": "push-in"
+        }
       ]
     },
     {
@@ -105,9 +123,18 @@
         }
       ],
       "photo": [
-        {"pick": "7-1", "move": "push-in"},
-        {"pick": "8-1", "move": "push-in"},
-        {"pick": "9-1", "move": "pull-back"}
+        {
+          "pick": "7-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "8-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "9-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -136,8 +163,14 @@
         }
       ],
       "photo": [
-        {"pick": "10-1", "move": "pan-left"},
-        {"pick": "11-1", "move": "push-in"}
+        {
+          "pick": "10-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "11-1",
+          "move": "push-in"
+        }
       ]
     },
     {
@@ -162,8 +195,14 @@
         }
       ],
       "photo": [
-        {"pick": "12-1", "move": "push-in"},
-        {"pick": "13-1", "move": "push-in"}
+        {
+          "pick": "12-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "13-1",
+          "move": "push-in"
+        }
       ]
     },
     {
@@ -189,9 +228,16 @@
         }
       ],
       "photo": [
-        {"pick": "14-1", "move": "push-in"},
-        {"pick": "15-1", "move": "pull-back"}
+        {
+          "pick": "14-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "15-1",
+          "move": "pull-back"
+        }
       ]
     }
-  ]
+  ],
+  "review": "15/15"
 }

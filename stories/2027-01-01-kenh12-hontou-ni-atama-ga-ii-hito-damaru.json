@@ -38,7 +38,7 @@
     "file:stories/media/2027-01-01-kenh12-hontou-ni-atama-ga-ii-hito-damaru/k12_16.jpg",
     "file:stories/media/2027-01-01-kenh12-hontou-ni-atama-ga-ii-hito-damaru/k12_17.jpg",
     "file:stories/media/2027-01-01-kenh12-hontou-ni-atama-ga-ii-hito-damaru/k12_18.jpg",
-    "music:stories/media/music/kotoba-modern-rhodes.mp3"
+    "music:file:stories/media/music/kotoba-modern-rhodes.mp3"
   ],
   "music": {
     "pick": "19-1",
@@ -58,9 +58,18 @@
         }
       ],
       "photo": [
-        {"pick": "1-1", "move": "push-in"},
-        {"pick": "2-1", "move": "pull-back"},
-        {"pick": "3-1", "move": "pan-right"}
+        {
+          "pick": "1-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "2-1",
+          "move": "pull-back"
+        },
+        {
+          "pick": "3-1",
+          "move": "pan-right"
+        }
       ]
     },
     {
@@ -84,10 +93,22 @@
         }
       ],
       "photo": [
-        {"pick": "4-1", "move": "push-in"},
-        {"pick": "5-1", "move": "pan-left"},
-        {"pick": "6-1", "move": "push-in"},
-        {"pick": "7-1", "move": "pull-back"}
+        {
+          "pick": "4-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "5-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "6-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "7-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -103,9 +124,18 @@
         }
       ],
       "photo": [
-        {"pick": "8-1", "move": "pull-back"},
-        {"pick": "9-1", "move": "push-in"},
-        {"pick": "10-1", "move": "pan-right"}
+        {
+          "pick": "8-1",
+          "move": "pull-back"
+        },
+        {
+          "pick": "9-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "10-1",
+          "move": "pan-right"
+        }
       ]
     },
     {
@@ -125,9 +155,18 @@
         }
       ],
       "photo": [
-        {"pick": "11-1", "move": "pan-left"},
-        {"pick": "12-1", "move": "push-in"},
-        {"pick": "13-1", "move": "pull-back"}
+        {
+          "pick": "11-1",
+          "move": "pan-left"
+        },
+        {
+          "pick": "12-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "13-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -143,8 +182,14 @@
         }
       ],
       "photo": [
-        {"pick": "14-1", "move": "push-in"},
-        {"pick": "15-1", "move": "pull-back"}
+        {
+          "pick": "14-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "15-1",
+          "move": "pull-back"
+        }
       ]
     },
     {
@@ -168,10 +213,20 @@
         }
       ],
       "photo": [
-        {"pick": "16-1", "move": "pan-right"},
-        {"pick": "17-1", "move": "push-in"},
-        {"pick": "18-1", "move": "pull-back"}
+        {
+          "pick": "16-1",
+          "move": "pan-right"
+        },
+        {
+          "pick": "17-1",
+          "move": "push-in"
+        },
+        {
+          "pick": "18-1",
+          "move": "pull-back"
+        }
       ]
     }
-  ]
+  ],
+  "review": "18/18"
 }

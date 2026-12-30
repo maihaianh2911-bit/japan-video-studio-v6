@@ -22,25 +22,21 @@
   },
   "searches": [
     "wiki:佐藤栄作 => close-up portrait of Prime Minister Eisaku Sato",
-    "Eisaku Sato portrait => close-up face portrait of Japanese Prime Minister Eisaku Sato",
-    "Eisaku Sato Okinawa 1965 => archival black and white photograph of Eisaku Sato visiting Okinawa",
-    "Naha Okinawa 1960s => historical photograph of Naha Okinawa in the 1960s",
-    "Okinawa reversion protest 1960s => historical protest crowd in Okinawa demanding return to Japan",
-    "Kadena Air Base Okinawa 1960s => historical US military base and aircraft in Okinawa",
-    "Eisaku Sato Richard Nixon 1969 => historical photograph of Eisaku Sato and Richard Nixon meeting at White House",
+    "wiki:沖縄返還 => archival photograph of Okinawa reversion 1972",
+    "wiki:沖縄返還協定 => signing ceremony of Okinawa Reversion Agreement 1971",
+    "wiki:アメリカ合衆国による沖縄統治 => historical photograph of US administration of Okinawa",
+    "wiki:嘉手納飛行場 => Kadena Air Base military airfield Okinawa",
+    "wiki:那覇市 => historical view of Naha Okinawa",
+    "wiki:ホワイトハウス => White House Washington DC diplomatic room",
     "wiki:リチャード・ニクソン => portrait of US President Richard Nixon",
     "wiki:ヘンリー・キッシンジャー => portrait of Henry Kissinger",
-    "White House Oval Office Nixon 1969 => archival White House diplomatic room 1969",
-    "Okinawa Reversion Agreement 1971 => archival signing ceremony of Okinawa Reversion Agreement",
-    "Okinawa Reversion 1972 => historical celebration of Okinawa return to Japan May 1972",
-    "Eisaku Sato Nobel Peace Prize => Eisaku Sato receiving Nobel Peace Prize 1974",
+    "wiki:国会議事堂 => National Diet Building Tokyo Japan",
+    "wiki:非核三原則 => Eisaku Sato Japanese diplomacy",
     "wiki:ノーベル平和賞 => Nobel Peace Prize medal",
-    "Kadena Air Base Okinawa aerial => US military air base in Okinawa Japan",
-    "National Diet Building Tokyo 1960s => archival photograph of National Diet Tokyo",
-    "music:stories/media/music/owner-flute-1-long.mp3"
+    "music:file:stories/media/music/owner-flute-1-long.mp3"
   ],
   "music": {
-    "pick": "17-1",
+    "pick": "13-1",
     "volume": 0.22
   },
   "scenes": [
