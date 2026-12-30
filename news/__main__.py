@@ -38,7 +38,7 @@ NO_CEILING = ("uchu", "fushi", "xpost", "kiroku", "meiga", "chiri", "neon", "edo
 # Every video since 11/12/2026 (owner, asked whether the 聖断 script of #205, 82 s, was kept or cut to 64 s: "đã bỏ luật
 # cũ rồi cơ mà, giờ chỉ cần trên 60s là đc"): no ceiling for any style; the floors above stay.
 ANY_CEILING = False
-SIXTY = ("uchu", "kiroku", "chiri", "edo", "kagaku", "mukashi", "okane", "shoku", "jinja", "ura", "yasei", "tabi", "jintai",
+SIXTY = ("magazine", "fushi", "uchu", "kiroku", "chiri", "edo", "kagaku", "mukashi", "okane", "shoku", "jinja", "ura", "yasei", "tabi", "jintai",
          "kotoba", "otona", "showa_cinema", "koshitsu", "rekishi", "misuteri")   # floor is 60 s
 
 
@@ -105,7 +105,7 @@ def main():
         use_fx(release.fx)
         use_voice(release.voice)
         use_host(getattr(release, "host", None))
-        use_speaker(getattr(release, "speaker", ""))
+        use_speaker(getattr(release, "speaker", ""), beats=beats)
         if args.stills:
             args.stills.mkdir(parents=True, exist_ok=True)
             stills(beats, release, scene_photos, args.stills)
@@ -143,7 +143,7 @@ def main():
             chap_leads = chapter_leads_of(release)
         intervals, captions = narration(
             beats, wav, speed=release.speed, line_pause=release.line_pause,
-            exact=bool((getattr(release, "fx", None) or {}).get("text")) or release.style in ("neon", "ura", "chiri", "yasei", "kotoba", "otona", "showa_cinema", "koshitsu", "rekishi", "misuteri"),
+            exact=bool((getattr(release, "fx", None) or {}).get("text")) or release.style in ("magazine", "fushi", "neon", "ura", "chiri", "yasei", "kotoba", "otona", "showa_cinema", "koshitsu", "rekishi", "misuteri"),
             scene_pause=release.scene_pause,
             speaker_choice=getattr(release, "speaker", ""),
             warm=(release.style in ("neon", "kotoba", "otona")),
@@ -166,13 +166,20 @@ def main():
         # "kiroku" (channel 6's documentary, owner 9/12/2026: "bỏ luật dựng cũ") runs to about 100 s, 2 s of allowance;
         # "uchu" (channel 4) has no ceiling since 9/12/2026, "fushi" (channel 14) and "xpost" (13) since 11/12/2026
         longest = KIROKU_LONGEST + 2.0 if release.style == "kiroku" else MAXIMUM
-        ceiling = float((getattr(release, "extra", None) or {}).get("max_seconds") or longest)
-        if release.style in NO_CEILING or not ANY_CEILING:
+        explicit_max = (getattr(release, "extra", None) or {}).get("max_seconds")
+        if explicit_max:
+            ceiling = float(explicit_max)
+        elif release.style in ("magazine", "fushi", "misuteri", "chiri", "kotoba", "otona") and release.published.isoformat() >= "2027-01-01":
+            # Abort bloated >74.5s Shorts BEFORE spending Cloud FFmpeg render time (aligns Gate 4 & Gate 5 ceiling).
+            ceiling = 74.5
+        elif release.style in NO_CEILING or not ANY_CEILING:
             ceiling = float("inf")
+        else:
+            ceiling = float(longest)
         if args.story and duration > ceiling and not getattr(release, "trial", False):
-            refuse(f"lời đọc dài {duration:.1f} giây, vượt trần {ceiling:.0f} giây (luật chung số 3; kênh 6 kiroku: 100 giây): "
-                   "cần cắt gọn kịch bản rồi dựng lại", f"the narration is {duration:.1f} s, over {ceiling:.0f} s "
-                   '(common rule 3, 61–65 s): cut the story shorter (a trial or sample video carries "trial": true)')
+            refuse(f"lời đọc dài {duration:.1f} giây, vượt trần {ceiling:.1f} giây: "
+                   "cần cắt gọn kịch bản rồi dựng lại", f"the narration is {duration:.1f} s, over {ceiling:.1f} s: "
+                   'cut the story shorter (a trial or sample video carries "trial": true)')
         with wave.open(str(wav)) as voice:
             if voice.getnframes() == 0:
                 raise RuntimeError("No voice audio produced")

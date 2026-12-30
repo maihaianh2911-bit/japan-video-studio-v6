@@ -281,7 +281,17 @@ _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九
 _WA_YAKU_KANA_RE = re.compile(r"([ぁ-んー])はやく(?=[0-9０-９一二三四五六七八九十百千万億])")
 _RUBY_INLINE_RE = re.compile(
     r"\{([^{}|]+)\|([^{}|]+)\}"
-    r"|([一-龥々ヶヵ]+|[0-9０-９]+[一-龥々ヶヵ]+)\[([ぁ-んァ-ヶー]+)\]"
+    r"|((?:[0-9０-９]+)?[一-龥々ヶヵ]+(?:[ぁ-んァ-ヶー][一-龥々ヶヵ]+)*)\[([^\]\s]+)\]"
+)
+_SHORT_GEO_BOUNDARY_KEYS = frozenset({"下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位"})
+_RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
+_RARE_LONG_PAT = re.compile(
+    "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k not in _SHORT_GEO_BOUNDARY_KEYS)
+)
+_RARE_BOUNDARY_PAT = re.compile(
+    r"(?<![一-龥々ヶヵ])(?:"
+    + "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k in _SHORT_GEO_BOUNDARY_KEYS)
+    + r")(?![一-龥々ヶヵ])"
 )
 
 
@@ -298,11 +308,11 @@ def sanitize_spoken_ja(text: str) -> str:
     return out
 
 
-def _apply_ruby_readings(line: str, ruby_markup: str) -> str:
+def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") -> str:
     """Apply explicit verified `漢字[よみ]` / `{語句|よみ}` readings linearly onto `line` for AivisSpeech.
 
-    Linear token-by-token reconstruction preserves 100% of Japanese particles (`は/が/を/に/で/の/と`)
-    and prevents substring double-replacement bugs (e.g. `清` inside `清国`).
+    Linear single-pass token reconstruction handles mixed kanji+kana counters (e.g. `三か月[さんかげつ]`),
+    preserves 100% of Japanese particles (`は/が/を/に/で/の/と`), and avoids substring/homograph corruption.
     """
     if not ruby_markup or ("[" not in ruby_markup and "{" not in ruby_markup):
         return line
@@ -330,21 +340,11 @@ def _apply_ruby_readings(line: str, ruby_markup: str) -> str:
     reconstructed = "".join(plain_parts)
     if reconstructed == clean_line or re.sub(r"([0-9０-９])パーセント", r"\g<1>％", reconstructed) == clean_line:
         return "".join(spoken_parts)
-    # Safe fallback if ruby_markup had minor punctuation drift: Kanji-only longest-first token swap
-    out = line
-    kanji_pairs = sorted(
-        {
-            (m.group(1) or m.group(3), (m.group(2) or m.group(4)).strip())
-            for m in _RUBY_INLINE_RE.finditer(raw)
-            if (m.group(1) or m.group(3)) and (m.group(2) or m.group(4))
-        },
-        key=lambda kv: len(kv[0]),
-        reverse=True,
-    )
-    for base, rd in kanji_pairs:
-        if base in out and not base.isdigit():
-            out = out.replace(base, rd)
-    return out
+    # Never run unsafe global str.replace() on mismatched ruby_markup (corrupts homographs & dates);
+    # prefer explicit verified fallback_say when provided, else leave line intact for boundary-safe rare-reading pass.
+    if fallback_say and fallback_say.strip():
+        return fallback_say.strip()
+    return line
 
 
 def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "") -> str:
@@ -352,15 +352,17 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
     if not text:
         return sanitize_spoken_ja(fallback_say)
     if ruby_markup:
-        text = _apply_ruby_readings(text, ruby_markup)
-    for kanji, reading in REKISHI_AIVIS_RARE_READINGS:
-        if kanji in text:
-            text = text.replace(kanji, reading)
+        text = _apply_ruby_readings(text, ruby_markup, fallback_say=fallback_say)
+    # Single-pass rare-reading substitution with kanji boundary guards on short 2-char geographic/common terms
+    text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
+    text = _RARE_BOUNDARY_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     return sanitize_spoken_ja(text)
 
 
 def resolve_koshitsu_role_voice(role: str, speakers_cache=None) -> tuple[str, str]:
     r = (role or "").strip()
+    if is_voicevox_choice(r):
+        return parse_voicevox_voice(r)
     rl = r.lower()
     if not r or r.upper() == "A" or rl in ("husband", "male", "narrator", "夫", "男"):
         return SPEAKER, STYLE
@@ -450,9 +452,7 @@ def voice_name(choice=""):
 
 
 def voice_credit(choice="", others=(), beats=(), multi_voice=False):
-    """The credit VOICEVOX / AivisSpeech asks for, on screen and in credits.txt."""
-    if is_aivis_choice(choice):
-        return f"AivisSpeech:{parse_aivis_voice(choice)[0]}"
+    """The credit VOICEVOX / AivisSpeech asks for, on screen and in credits.txt (supports mixed Aivis+VOICEVOX casts)."""
     names = []
     aivis_names = []
     for one in (choice, *others):
@@ -461,9 +461,10 @@ def voice_credit(choice="", others=(), beats=(), multi_voice=False):
             if an not in aivis_names:
                 aivis_names.append(an)
             continue
-        name = voice_name(one)[0]
-        if name not in names:
-            names.append(name)
+        if one or not any(is_aivis_choice(x) for x in (choice, *others)):
+            name = voice_name(one)[0]
+            if name not in names:
+                names.append(name)
     if beats:
         for beat in beats:
             for r_tok in getattr(beat, "voice_roles", ()) or ():
@@ -624,6 +625,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
             if os.environ.get("ALLOW_AIVIS_FALLBACK") == "1":
                 print(f"warning: AivisSpeech unavailable at {aivis_base}; falling back to VOICEVOX", flush=True)
                 use_aivis = False
+                speaker_choice = ""
                 _ACTIVE_BASE_URL = os.environ.get("VOICEVOX_URL") or VOICEVOX
             else:
                 raise RuntimeError(
@@ -665,7 +667,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     ) from exc
             finally:
                 _ACTIVE_BASE_URL = prev_u
-        if role_tok and not use_aivis and not multi_voice:
+        if role_tok and not multi_voice:
             _ACTIVE_BASE_URL = default_vv_base
             if speakers_list is None:
                 speakers_list = json.loads(request("/speakers"))
@@ -679,8 +681,9 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
             if "default" not in ids:
                 if use_aivis:
                     sp_n, st_n = parse_aivis_voice(speaker_choice)
-                    speakers_list = json.loads(request("/speakers"))
-                    ids["default"] = speaker_id_for(sp_n, st_n, speakers_list)
+                    if aivis_speakers_list is None:
+                        aivis_speakers_list = json.loads(request("/speakers"))
+                    ids["default"] = speaker_id_for(sp_n, st_n, aivis_speakers_list)
                 else:
                     ids["default"] = speaker_id(speaker_choice)
             return ids["default"], use_aivis, active_u
@@ -731,10 +734,10 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     output.writeframesraw(frames)
                     times = None
                 else:
-                    if line_is_aivis and (is_rekishi_doc or warm):
+                    b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
+                    ruby_mk = b_rubies[index] if index < len(b_rubies) else ""
+                    if line_is_aivis and (is_rekishi_doc or bool(ruby_mk)):
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
-                        b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
-                        ruby_mk = b_rubies[index] if index < len(b_rubies) else ""
                         spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
                     else:
                         spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line)
@@ -761,9 +764,21 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                                      prePhonemeLength=0.03, postPhonemeLength=0.06,
                                      pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False)
                     elif warm:
-                        query.update(speedScale=speed, pitchScale=-0.015, intonationScale=1.08,
-                                     prePhonemeLength=0.035, postPhonemeLength=0.065,
-                                     pauseLengthScale=0.68, outputSamplingRate=rate, outputStereo=False)
+                        v_roles_ln = getattr(beat, "voice_roles", ()) or ()
+                        r_tok_ln = v_roles_ln[index].strip() if index < len(v_roles_ln) and isinstance(v_roles_ln[index], str) else ""
+                        eff_vv_name = resolve_koshitsu_role_voice(r_tok_ln)[0] if r_tok_ln else voice_name(speaker_choice)[0]
+                        is_baritone = (eff_vv_name == SPEAKER)
+                        q_spd = max(1.02, speed * 0.96) if index in beat.quotes else speed
+                        query.update(
+                            speedScale=q_spd,
+                            pitchScale=-0.015 if is_baritone else 0.0,
+                            intonationScale=1.08 if is_baritone else 1.0,
+                            prePhonemeLength=0.05 if index in beat.quotes else 0.035,
+                            postPhonemeLength=0.09 if index in beat.quotes else 0.065,
+                            pauseLengthScale=0.72 if index in beat.quotes else 0.68,
+                            outputSamplingRate=rate,
+                            outputStereo=False,
+                        )
                     elif is_punch_line:
                         # Comedic ma (間): distinct pre-beat + expressive intonation without turning into rushed 1.31x chatter
                         p_spd = min(1.22, speed * 1.03) if speed <= 1.20 else min(1.34, speed * 1.04)
@@ -803,7 +818,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                 position += duration
                 is_last = (b_idx == len(beats) - 1 and index == len(beat.lines) - 1)
                 is_punch = index < len(b_punch) and bool(b_punch[index])
-                eff_lp = line_pause if is_rekishi_doc else min(line_pause, 0.10 if use_aivis else 0.14)
+                eff_lp = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
                 if is_punch and not is_last:
                     silence(max(0.22, eff_lp * 2.2))
                 elif not is_last:

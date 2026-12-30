@@ -7446,11 +7446,11 @@ def use_voice(volume):
     VOICE = float(volume or 1.0)
 
 
-def use_speaker(choice):
-    """The voice credit printed on the frames: always VOICEVOX:青山龍星 (`voice.voice_name`: "speaker" is not read)."""
+def use_speaker(choice, beats=()):
+    """The voice credit printed on the frames (matches sources.json including per-line voice_roles)."""
     global VOICE_CREDIT
     from .voice import voice_credit
-    VOICE_CREDIT = voice_credit(choice)
+    VOICE_CREDIT = voice_credit(choice, beats=beats)
 
 
 def loudness():

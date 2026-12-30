@@ -143,7 +143,13 @@ def _pick_font_path(prefer: str) -> str:
     for p in order:
         if p.is_file():
             return str(p)
-    for sys_p in (FALLBACK_SERIF if prefer == "mincho" else FALLBACK_SANS, FALLBACK_SANS):
+    for sys_p in (
+        FALLBACK_SERIF if prefer == "mincho" else FALLBACK_SANS,
+        FALLBACK_SANS,
+        "C:/Windows/Fonts/yuminb.ttf",
+        "C:/Windows/Fonts/YuGothB.ttc",
+        "C:/Windows/Fonts/msgothic.ttc",
+    ):
         if Path(sys_p).is_file():
             return sys_p
     return ""
@@ -880,16 +886,20 @@ def _cached_book_story_rows(clean: str):
             if best_k is not None:
                 rows = (clean[:best_k], clean[best_k:])
     sz = 62
-    while sz > 46 and any(measure_text(r, font_path, sz) > 736 for r in rows):
+    while sz > 34 and any(measure_text(r, font_path, sz) > 736 for r in rows):
         sz -= 2
-    rendered = tuple(
-        render_japanese_line_rgba(
-            r, font_path, sz,
-            fill="#ffffff", stroke_fill="#080a0f", stroke_width=5.8,
-            shadow_blur=10.0, shadow_offset=(0, 3), shadow_alpha=232, pad=14,
+    while True:
+        rendered = tuple(
+            render_japanese_line_rgba(
+                r, font_path, sz,
+                fill="#ffffff", stroke_fill="#080a0f", stroke_width=5.8,
+                shadow_blur=10.0, shadow_offset=(0, 3), shadow_alpha=232, pad=14,
+            )
+            for r in rows
         )
-        for r in rows
-    )
+        if sz <= 34 or max((im.width for im in rendered), default=0) <= 740:
+            break
+        sz -= 2
     return rows, sz, rendered
 
 
@@ -952,7 +962,7 @@ def _draw_book_story_caption(
     rgba = frame.convert("RGBA")
     cur_y = y_top
     for im in row_ims:
-        rx = max(148, min(916 - im.width, 540 - im.width // 2))
+        rx = max(124, min(916 - im.width, 540 - im.width // 2))
         rgba.alpha_composite(im, (rx, cur_y))
         cur_y += line_step
     frame.paste(rgba.convert("RGB"))
@@ -1068,7 +1078,7 @@ def _build_shot_timeline(beats, photos, intervals, captions, kicker: str = ""):
     n_caps = len(captions)
 
     def _norm_c(s: str) -> str:
-        return re.sub(r"\s+", "", (s or ""))
+        return re.sub(r"\s+", "", re.sub(r"([0-9０-９])パーセント", r"\g<1>％", (s or "")))
 
     for s_idx, (beat, (s0, s1)) in enumerate(zip(beats, intervals)):
         sc_photos = list((photos or {}).get(s_idx) or [])
@@ -1152,7 +1162,7 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
     # 1. Vertical Open-Book Title (`masthead` 2–4 columns) when opening on book page (v5.1 also permits direct 9:16 anime opener)
     mh = (data.get("masthead") or "").strip()
     mh_rows = [r.strip() for r in mh.splitlines() if r.strip()]
-    if not v5_1 or uses_book_asset or mh:
+    if not v5_1 or uses_book_asset:
         if not (2 <= len(mh_rows) <= 4):
             problems.append(
                 '"kotoba" requires a 2–4 column vertical book-page "masthead" separated by "\\n" '
@@ -1320,14 +1330,16 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
             prev_s_idx = shots[sh_i - 1][3] if sh_i > 0 else s_idx
             next_s_idx = shots[sh_i + 1][3] if (sh_i + 1) < len(shots) else s_idx
             book_tr = 0.22 if prev_is_book else 0.08
-            # Cinema v5.1: crisp 0.16s Dip-to-Black only at major narrative turns (skip when beat.cut == "hard")
-            allow_dip_out = (not is_book_shot and next_s_idx != s_idx and (beat.cut or "").strip().lower() != "hard" and s_idx >= 1)
-            allow_dip_in = (sh_i > 0 and not prev_is_book and prev_s_idx != s_idx and (beat.cut or "").strip().lower() != "hard" and s_idx >= 2)
+            # Cinema v5.1/v6.1: crisp 0.16s Dip-to-Black only at major narrative turns (check ENTERING scene's cut!)
+            next_cut = (shots[sh_i + 1][5].cut or "").strip().lower() if sh_i + 1 < len(shots) else ""
+            cur_cut = (beat.cut or "").strip().lower()
+            allow_dip_out = (not is_book_shot and next_s_idx != s_idx and next_cut != "hard" and s_idx >= 1)
+            allow_dip_in = (sh_i > 0 and not prev_is_book and prev_s_idx != s_idx and cur_cut != "hard" and s_idx >= 2)
             if allow_dip_out and (t_b - moment) < 0.16:
                 frame = _apply_dip_to_black(frame, ease(clamp(1.0 - (t_b - moment) / 0.16)))
             elif allow_dip_in and (moment - t_a) < 0.16:
                 frame = _apply_dip_to_black(frame, ease(clamp(1.0 - (moment - t_a) / 0.16)))
-            elif sh_i > 0 and (moment - t_a) < book_tr:
+            elif sh_i > 0 and (moment - t_a) < book_tr and not (prev_s_idx != s_idx and cur_cut == "hard"):
                 p_ph = shots[sh_i - 1][2]
                 if p_ph is not None:
                     prev_raw = _render_photo_at(
@@ -1426,7 +1438,14 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
     # on cover.jpg instead of a half-cut comma clause (fixes K12 cover "会議で黙って負けた私が、" truncation!).
     if is_kotoba and book_cut_end <= 0.01:
         ph0 = shots[0][2] if shots else None
-        cover_base = _render_shot_at(ph0, 0.05, 0, variant, parallax_cache)
+        cover_base = (
+            _apply_kotoba_warm_motes(
+                _grade_frame(_render_photo_at(ph0, parallax_cache, 0.05, 0.04, 0, variant), variant, 8),
+                0.04,
+            )
+            if ph0 is not None
+            else Image.new("RGB", (W, H), (16, 18, 26))
+        )
         full_cov_title = (raw_masthead or (beats[0].headline if beats else "") or (beats[0].lines[0] if beats and beats[0].lines else "")).strip()
         if full_cov_title:
             _draw_book_story_caption(cover_base, full_cov_title, "#ffffff", 0.0, keywords=story_keywords, full_text=True)

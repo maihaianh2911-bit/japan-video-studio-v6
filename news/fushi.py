@@ -82,8 +82,14 @@ def _pick_mincho_path() -> str:
     for p in (MINCHO_FONT, NOTO_SERIF_FONT, ROUNDED_FONT, BLACK_FONT):
         if p.is_file():
             return str(p)
-    if Path(FALLBACK_SERIF).is_file():
-        return FALLBACK_SERIF
+    for sys_p in (
+        FALLBACK_SERIF,
+        "C:/Windows/Fonts/yuminb.ttf",
+        "C:/Windows/Fonts/YuGothB.ttc",
+        "C:/Windows/Fonts/msgothic.ttc",
+    ):
+        if Path(sys_p).is_file():
+            return sys_p
     return ""
 
 
@@ -356,29 +362,33 @@ def _cached_fushi_rows(clean: str, red_glow: bool = False):
                 rows = (clean[:best_k], clean[best_k:])
 
     sz = 62
-    while sz > 46 and any(measure_text(r, font_path, sz) > 736 for r in rows):
+    while sz > 34 and any(measure_text(r, font_path, sz) > 736 for r in rows):
         sz -= 2
 
-    rendered: list[Image.Image] = []
-    for r in rows:
-        if red_glow:
-            fg = render_japanese_line_rgba(
-                r, font_path, sz,
-                fill="#ffffff", stroke_fill="#b91018", stroke_width=6.4,
-                shadow_blur=0.0, shadow_offset=(0, 0), shadow_alpha=0, pad=18,
-            )
-            alpha = fg.getchannel("A")
-            halo_a = alpha.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9.5))
-            halo = Image.new("RGBA", fg.size, (215, 16, 26, 0))
-            halo.putalpha(halo_a.point(lambda v: min(255, int(round(v * 0.94)))))
-            im = Image.alpha_composite(halo, fg)
-        else:
-            im = render_japanese_line_rgba(
-                r, font_path, sz,
-                fill="#ffffff", stroke_fill="#06070a", stroke_width=7.4,
-                shadow_blur=11.0, shadow_offset=(0, 3), shadow_alpha=242, pad=16,
-            )
-        rendered.append(im)
+    while True:
+        rendered: list[Image.Image] = []
+        for r in rows:
+            if red_glow:
+                fg = render_japanese_line_rgba(
+                    r, font_path, sz,
+                    fill="#ffffff", stroke_fill="#b91018", stroke_width=6.4,
+                    shadow_blur=0.0, shadow_offset=(0, 0), shadow_alpha=0, pad=18,
+                )
+                alpha = fg.getchannel("A")
+                halo_a = alpha.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9.5))
+                halo = Image.new("RGBA", fg.size, (215, 16, 26, 0))
+                halo.putalpha(halo_a.point(lambda v: min(255, int(round(v * 0.94)))))
+                im = Image.alpha_composite(halo, fg)
+            else:
+                im = render_japanese_line_rgba(
+                    r, font_path, sz,
+                    fill="#ffffff", stroke_fill="#06070a", stroke_width=7.4,
+                    shadow_blur=11.0, shadow_offset=(0, 3), shadow_alpha=242, pad=16,
+                )
+            rendered.append(im)
+        if sz <= 34 or max((im.width for im in rendered), default=0) <= 740:
+            break
+        sz -= 2
     return rows, sz, tuple(rendered)
 
 
@@ -500,16 +510,16 @@ def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: floa
 
     _, sz, row_ims = _cached_fushi_rows(active, red_glow=red_glow)
     line_step = sz + 16
-    total_h = len(row_ims) * line_step
-    y_top = y_center - total_h // 2
+    actual_h = (len(row_ims) - 1) * line_step + (row_ims[-1].height if row_ims else sz)
+    y_top = min(1418 - actual_h, max(230, y_center - actual_h // 2))
 
     max_w = max((im.width for im in row_ims), default=320)
     sc_w = min(784, max(360, max_w + 84))
-    sc_h = total_h + 58
-    sx0 = max(132, min(916 - sc_w, 540 - sc_w // 2))
-    sy0 = max(200, y_top - 28)
+    sc_h = actual_h + 46
+    sx0 = max(124, min(916 - sc_w, 540 - sc_w // 2))
+    sy0 = max(200, y_top - 22)
     sx1 = min(916, sx0 + sc_w)
-    sy1 = min(1450, sy0 + sc_h)
+    sy1 = min(1456, sy0 + sc_h)
     pw, ph = sx1 - sx0, sy1 - sy0
     if pw > 40 and ph > 30:
         scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
@@ -523,7 +533,7 @@ def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: floa
     rgba = frame.convert("RGBA")
     cur_y = y_top
     for im in row_ims:
-        rx = max(148, min(916 - im.width, 540 - im.width // 2))
+        rx = max(124, min(916 - im.width, 540 - im.width // 2))
         rgba.alpha_composite(im, (rx, cur_y))
         cur_y += line_step
     frame.paste(rgba.convert("RGB"))
@@ -536,7 +546,7 @@ def _match_line_starts_and_red_flags(beats, release, intervals, captions) -> tup
     strongs = extra.get("line_strongs") or ()
 
     def _norm(s: str) -> str:
-        return re.sub(r"\s+", "", (s or ""))
+        return re.sub(r"\s+", "", re.sub(r"([0-9０-９])パーセント", r"\g<1>％", (s or "")))
 
     cap_ptr = 0
     n_caps = len(captions)
@@ -624,9 +634,9 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
 
         if is_cover_shot:
             frame = _render_cover_at(ph, raw_masthead, raw_kicker, u)
-            # Cinema v6.1: show verbatim spoken subtitles on Scene 1 (0..3.5s) during video playback for muted commuters,
-            # while keeping cover.jpg (for_cover=True) 100% clean without subtitle duplication!
-            if not for_cover and captions and moment >= 0.06:
+            # Cinema v6.1: show verbatim spoken subtitles on Scene 1 from Frame 0 (zero 2-frame pop-in blink!)
+            # during video playback for muted commuters, while keeping cover.jpg (for_cover=True) 100% clean.
+            if not for_cover and captions:
                 c0_i = 0
                 for idx, cp in enumerate(captions):
                     if moment >= cp.start - 0.005:
@@ -640,7 +650,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
                         frame, cap0.text, is_red0,
                         max(0.0, moment - cap0.start),
                         span=max(0.10, cap0.end - cap0.start),
-                        y_center=1335,
+                        y_center=1365,
                     )
         else:
             # Pure 0-frame hard cut between caricature shots (eliminates 1-frame 50/50 double-exposure ghost flash!)
