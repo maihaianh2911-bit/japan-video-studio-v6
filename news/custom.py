@@ -563,6 +563,7 @@ def validate(data, name=None):
         problems += ai_prose_problems(data, name)
         problems += script_craft_problems(data, name)
         problems += tts_homophone_and_typo_problems(data)
+        problems += cinema_v61_selfcheck_problems(data)
     return problems
 
 
@@ -598,6 +599,132 @@ def tts_homophone_and_typo_problems(data: dict) -> list[str]:
                 found.append(
                     f"scene {sc_i} line {ln_i} say: kana boundary 'はやく<number>' merges into 早く; insert comma 'は、やく'"
                 )
+    return found
+
+
+_SAY_GOUTEN_DECIMAL_RE = re.compile(r"ごうてん(?:いち|に|さん|よん|ご|ろく|なな|はち|きゅう)")
+CINEMA_V6_1_FROM = "2027-01-02"
+
+
+def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
+    """Cinema v6.1 automatic pre-render self-check guards calibrated from Dot 1 45-agent Gate 5 audit.
+
+    Enforced strictly from `date >= 2027-01-02` (non-trial) so legacy stories stay valid while all new
+    batches automatically block recurring defects BEFORE spending Cloud render minutes:
+      1. Decimal `say` typo guard (`ごうてんなな` for 5.7 -> should be `ごてんなな`).
+      2. K13 (`otona`) narrator gender/POV mismatch guard (blocks male default voice reading wife's first-person `私+夫`).
+      3. K06/K08 (`rekishi`) non-Japan map `region: "japan"` coordinate mismatch blocker.
+      4. K01 (`magazine`) bloated Short spoken-char ceiling (`<= 365` chars -> prevents 74s+ duration overflow).
+      5. K12 (`kotoba`) dangling-comma cover headline guard (prevents half-cut `cover.jpg` titles).
+      6. K11 (`chiri` world) narration-vs-map animation sync guard (blocks saying Russia drags to equator without `RU` layer).
+    """
+    found: list[str] = []
+    if not isinstance(data, dict) or data.get("trial"):
+        return found
+    d_str = str(data.get("date") or "")[:10]
+    enforce = d_str >= CINEMA_V6_1_FROM
+    if not enforce:
+        return found
+
+    style = str(data.get("style") or "").strip().lower()
+    scenes = [sc for sc in (data.get("scenes") or ()) if isinstance(sc, dict)]
+
+    # 1. Universal `say` decimal reading typo guard (e.g. 5.7 -> ごうてんなな instead of ごてんなな)
+    for sc_i, sc in enumerate(scenes, 1):
+        for ln_i, ln in enumerate(sc.get("lines") or (), 1):
+            if isinstance(ln, dict):
+                txt = str(ln.get("text") or "")
+                say = str(ln.get("say") or "")
+                if say and _SAY_GOUTEN_DECIMAL_RE.search(say) and re.search(r"5\.[0-9]", txt):
+                    found.append(
+                        f"scene {sc_i} line {ln_i} say: decimal '5.x' miswritten as 'ごうてん…' in say (use 'ごてん…')"
+                    )
+
+    # 2. K13 (`otona`) narrator gender/POV mismatch guard
+    if style == "otona":
+        sp = str(data.get("speaker") or "").strip().lower()
+        narrator_is_female = sp.startswith("aivis:まお") or "no.7" in sp or "めたん" in sp or "ひまり" in sp
+        if not narrator_is_female:
+            narr_lines = []
+            for sc in scenes:
+                for ln in sc.get("lines") or ():
+                    txt = ln if isinstance(ln, str) else str(ln.get("text") or "")
+                    vrole = "" if isinstance(ln, str) else str(ln.get("voice_role") or "").strip()
+                    t_strip = txt.strip()
+                    if not t_strip or t_strip.startswith(("「", "『")) or vrole:
+                        continue
+                    narr_lines.append(t_strip)
+            joined_narr = "\n".join(narr_lines)
+            has_otto = bool(re.search(r"夫(?:の|は|が|と|に)", joined_narr))
+            has_first_person = bool(re.search(r"私(?:は|が|の|も)|わたし(?:は|が|の|も)", joined_narr))
+            has_third_wife = bool(re.search(r"妻(?:は|が|の)", joined_narr))
+            if has_otto and has_first_person and not has_third_wife:
+                found.append(
+                    "K13 otona POV/voice mismatch: male default narrator is reading wife's first-person ('私'+'夫') "
+                    "narration — rewrite from husband/father/3rd-person POV or set female speaker (e.g. 'voicevox:No.7/アナウンス')"
+                )
+
+    # 3. K06/K08 (`rekishi`) non-Japan 3D map region coordinate guard
+    if style == "rekishi":
+        for sc_i, sc in enumerate(scenes, 1):
+            rk = sc.get("rekishi") if isinstance(sc.get("rekishi"), dict) else {}
+            mp = rk.get("map") if isinstance(rk.get("map"), dict) else None
+            if mp and isinstance(mp.get("box"), list) and len(mp["box"]) == 4:
+                west, south, east, north = [float(v) for v in mp["box"]]
+                in_jp = (122.0 <= west and east <= 154.0 and 24.0 <= south and north <= 46.5)
+                reg = str(mp.get("region") or "").strip().lower()
+                if not in_jp and reg == "japan":
+                    found.append(
+                        f'scene {sc_i} rekishi.map: box {mp["box"]} is outside Japan but sets region="japan" '
+                        f'(use region="world" so GSI Japan-only tiles never render a black map)'
+                    )
+
+    # 4. K01 (`magazine`) Short duration spoken-char budget guard (prevents 74s+ bloat)
+    if style == "magazine":
+        spoken_chars = sum(
+            len(re.sub(r"[\s、。！？「」『』（）()・―—…]", "", ln if isinstance(ln, str) else str(ln.get("text") or "")))
+            for sc in scenes for ln in (sc.get("lines") or ())
+        )
+        if spoken_chars > 365:
+            found.append(
+                f"K01 magazine duration guard: {spoken_chars} spoken chars exceeds 365-char budget (~68s target; "
+                f"trim redundant lines so final video stays safely under 70s)"
+            )
+
+    # 5. K12 (`kotoba`) cover headline completeness guard
+    if style == "kotoba" and scenes:
+        cov_txt = (
+            str(data.get("masthead") or "").strip()
+            or str(scenes[0].get("headline") or "").strip()
+            or (str(scenes[0]["lines"][0].get("text") if isinstance(scenes[0]["lines"][0], dict) else scenes[0]["lines"][0]).strip()
+                if scenes[0].get("lines") else "")
+        )
+        if cov_txt.endswith(("、", "，")):
+            found.append(
+                f"K12 kotoba cover guard: opening cover title ends with dangling comma {cov_txt!r} "
+                f"(provide a complete punchy masthead or scene 1 headline)"
+            )
+
+    # 6. K11 (`chiri` world) narration-vs-map layer sync guard
+    if style == "chiri":
+        scope = str((data.get("chiri") if isinstance(data.get("chiri"), dict) else {}).get("scope") or "").strip().lower()
+        if scope == "world":
+            for sc_i, sc in enumerate(scenes, 1):
+                sc_text = " ".join(
+                    (ln if isinstance(ln, str) else str(ln.get("text") or ""))
+                    for ln in (sc.get("lines") or ())
+                )
+                if re.search(r"ロシア(?:も|を)赤道", sc_text):
+                    mp = sc.get("map") if isinstance(sc.get("map"), dict) else {}
+                    layer_codes = {
+                        str(ly.get("code") or ly.get("iso") or "").upper()
+                        for ly in (mp.get("layers") or ()) if isinstance(ly, dict)
+                    }
+                    if "RU" not in layer_codes:
+                        found.append(
+                            f"scene {sc_i} chiri sync guard: narration says Russia moves to equator, "
+                            f"but scene map.layers lacks 'RU' polygon animation"
+                        )
     return found
 
 

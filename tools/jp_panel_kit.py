@@ -874,8 +874,8 @@ def analyze_video_objective(
 # 6. Blind Prompt Builders (Channel-Dedicated Personas & Channel-Dedicated Directors)
 # ---------------------------------------------------------------------------
 
-def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: float = 32.0) -> Path:
-    """Create a lightweight 540p/720p QC proxy (`qc_video.mp4`, ~4-18 MB) whenever master `video.mp4` > max_mb.
+def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: float = 15.0) -> Path:
+    """Create a lightweight 540p/720p QC proxy (`qc_video.mp4`, ~2-13 MB) whenever master `video.mp4` > max_mb.
 
     Preserves 100% of original audio/visual auditability while preventing `read_file` media size limits
     (>45 MB returning `omitted: unavailable`) and slashing local RAM/CPU decoding load by ~6-10x.

@@ -174,12 +174,23 @@ def test_chapter_chime_narration():
     assert abs(caps[1].start - 3.35) < 0.02
 
 
+def test_v61_world_map_and_hook_subtitles():
+    import inspect
+    plate_src = inspect.getsource(rekishi.build_live_3d_relief_plate)
+    enc_src = inspect.getsource(rekishi.encode_rekishi)
+    vis_src = inspect.getsource(rekishi.RekishiEngine.render_visual_at)
+    assert "in_jp_bounds" in plate_src and "World_Shaded_Relief" in plate_src
+    assert "if captions and not is_chap:" in enc_src and "and not is_hook" not in enc_src
+    assert "hook_hold =" in vis_src
+
+
 def main():
     test_ruby_and_chunking()
     test_themes_and_schema()
     test_rendering_and_covers()
     test_chapter_chime_narration()
-    print("rekishi_test: all 4 test groups (ruby, themes, 1920x1080 stills + 9:16 cover, 1.7s chapter chime) passed.")
+    test_v61_world_map_and_hook_subtitles()
+    print("rekishi_test: all 5 test groups (ruby, themes, 1920x1080 stills + 9:16 cover, 1.7s chapter chime, v6.1 world map & hook subtitles) passed.")
 
 
 if __name__ == "__main__":

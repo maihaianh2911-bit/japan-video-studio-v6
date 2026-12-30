@@ -143,8 +143,9 @@ def main() -> int:
     checks.append((
         "1280 - total_h // 2" in kot_sub_src
         and center_diff == 0 and lower_max > 180
-        and 'aivis_pitch = -0.05 if (sp_aivis == "まお" and warm) else 0.0' in voice_nar_src,
-        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched) and applies -0.05 mature pitch on まお",
+        and 'aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0' in voice_nar_src
+        and voice.voice_name("voicevox:No.7/アナウンス") == ("No.7", "アナウンス"),
+        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched), deepens まお to -0.08, and supports voicevox:No.7",
     ))
 
     # 8. K01 `magazine` clean cover + warm newsprint #f5f1e8 + Broadcast -14.5 LUFS + SNR05 preflight gate
@@ -186,6 +187,66 @@ def main() -> int:
             render.stills([b0, b1], rel, {0: [p], 1: [p]}, out_d)
             assert (out_d / "sheet.jpg").is_file(), f"missing sheet.jpg for {st}"
     checks.append((True, "All 5 Short image renderers (magazine, fushi, misuteri, kotoba, otona) generate stills & sheet.jpg cleanly"))
+
+    # 11. Cinema v6.1 Dot-1 Root Fixes: Aivis ruby-aware TTS, otona zero-clipping pill, kotoba complete cover, magazine Frame-0 & hard-cut text
+    sp_k08 = voice._rekishi_aivis_spoken(
+        "隣国の清国が敗れ、草履の裏に薩賊と書き、大坂で岩倉具視が動いた。",
+        ruby_markup="隣国[りんごく]の清国[しんこく]が敗[やぶ]れ、草履[ぞうり]の裏[うら]に薩賊[さつぞく]と書[か]き、大坂[おおさか]で岩倉具視[いわくらともみ]が動[うご]いた。",
+    )
+    sp_k06 = voice._rekishi_aivis_spoken(
+        "銃を杖にした近衛兵が手記を綴り、ナポレオンは退位した。",
+        ruby_markup="銃[じゅう]を杖[つえ]にした近衛兵[このえへい]が手記[しゅき]を綴[つづ]り、ナポレオンは退位[たいい]した。",
+    )
+    _, _, ot_rows, _ = kotoba._cached_glass_pill_rows("「……俺も、さっきから同じこと考えてた」", "otona", "#ffffff", ())
+    ot_max_w = max(im.width for im in ot_rows)
+    kot_enc_src = inspect.getsource(kotoba.encode_cinema_v3)
+    ren_dp_src = inspect.getsource(render.Scene.draw_parts)
+    ren_fa_src = inspect.getsource(render.frame_at)
+    checks.append((
+        all(w in sp_k08 for w in ("しんこく", "ぞうり", "さつぞく", "おおさか", "いわくらともみ"))
+        and all(w not in sp_k08 for w in ("清国", "薩賊", "岩倉具視"))
+        and all(w in sp_k06 for w in ("つえ", "このえへい", "しゅき", "たいい"))
+        and ot_max_w <= 708
+        and "full_text=True" in kot_enc_src
+        and 'self.index == 0 and style.layout == "magazine"' in ren_dp_src
+        and 'style.layout == "magazine" and cut not in ("dip", "flash")' in ren_fa_src,
+        "Cinema v6.1 fixes Aivis ruby TTS, K13 otona right-edge clipping, K12 complete cover, and K01 magazine Frame-0/cut ghosting",
+    ))
+
+    # 12. Cinema v6.1 Automatic Pre-Render Self-Check Guards (`custom.cinema_v61_selfcheck_problems` for date >= 2027-01-02)
+    sc_otona = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "otona",
+        "scenes": [{"lines": [{"text": "私は夫の向かいに座れなかった。", "say": "わたしはおっとのむかいにすわれなかった。"}]}],
+    })
+    sc_dec = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "misuteri",
+        "scenes": [{"lines": [{"text": "高さ5.7メートルある。", "say": "たかさごうてんななめーとるある。"}]}],
+    })
+    sc_rk = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "rekishi",
+        "scenes": [{"rekishi": {"map": {"region": "japan", "box": [20.0, 52.0, 41.5, 61.0]}}, "lines": [{"text": "進軍した。"}]}],
+    })
+    sc_k01 = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "magazine",
+        "scenes": [{"lines": [{"text": "あ" * 380}]}],
+    })
+    sc_k12 = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "kotoba", "masthead": "会議で黙って負けた私が、",
+        "scenes": [{"lines": [{"text": "会議で黙って負けた私が、勝ちでした。"}]}],
+    })
+    sc_k11 = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "chiri", "chiri": {"scope": "world"},
+        "scenes": [{"map": {"layers": [{"code": "JP"}]}, "lines": [{"text": "ロシアも赤道へ下ろせば縮む。"}]}],
+    })
+    checks.append((
+        any("POV/voice mismatch" in p for p in sc_otona)
+        and any("ごうてん" in p for p in sc_dec)
+        and any('region="world"' in p for p in sc_rk)
+        and any("duration guard" in p for p in sc_k01)
+        and any("dangling comma" in p for p in sc_k12)
+        and any("'RU'" in p for p in sc_k11),
+        "Cinema v6.1 self-check guards auto-block K13 POV mismatch, 5.x say typo, non-JP map region, K01 bloat, K12 cut cover, K11 RU sync",
+    ))
 
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:

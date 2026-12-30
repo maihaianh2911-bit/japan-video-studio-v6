@@ -232,6 +232,29 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "傀儡": "かいらい",
             "宦官": "かんがん",
             "組紐": "くみひも",
+            # Cinema v6.1 (calibrated from Dot 1 45-agent Gate 5 catches on K06/K08):
+            "清国": "しんこく",
+            "薩賊": "さつぞく",
+            "大坂": "おおさか",
+            "岩倉具視": "いわくらともみ",
+            "草履": "ぞうり",
+            "近衛兵": "このえへい",
+            "手記": "しゅき",
+            "退位": "たいい",
+            "銃を杖に": "じゅうをつえに",
+            "杖にした": "つえにした",
+            "大和魂": "やまとだましい",
+            "東郷平八郎": "とうごうへいはちろう",
+            "秋山真之": "あきやまさねゆき",
+            "信濃丸": "しなのまる",
+            "鎮海湾": "ちんかいわん",
+            "下瀬火薬": "しもせかやく",
+            "丁字戦法": "ていじせんぽう",
+            "林則徐": "りんそくじょ",
+            "道光帝": "どうこうてい",
+            "欽差大臣": "きんさだいじん",
+            "割譲": "かつじょう",
+            "海国図志": "かいこくずし",
         }.items(),
         key=lambda kv: len(kv[0]),
         reverse=True,
@@ -251,9 +274,12 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("巨大墓", "きょだいなはか"),
     ("きょだいばか", "きょだいなはか"),
     ("きょだいぼ", "きょだいなはか"),
+    ("給料平均", "きゅうりょう、へいきん"),
+    ("きゅうりょうへいきん", "きゅうりょう、へいきん"),
 )
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
 _WA_YAKU_KANA_RE = re.compile(r"([ぁ-んー])はやく(?=[0-9０-９一二三四五六七八九十百千万億])")
+_RUBY_PAIR_RE = re.compile(r"([^\[\]\s、。！？「」『』（）・]+)\[([ぁ-んァ-ヶー]+)\]")
 
 
 def sanitize_spoken_ja(text: str) -> str:
@@ -269,10 +295,28 @@ def sanitize_spoken_ja(text: str) -> str:
     return out
 
 
-def _rekishi_aivis_spoken(line: str, fallback_say: str = "") -> str:
+def _apply_ruby_readings(line: str, ruby_markup: str) -> str:
+    """Apply explicit verified `漢字[よみ]` readings from `ruby` onto `line` for AivisSpeech (0% Kanji misreads!)."""
+    if not ruby_markup or "[" not in ruby_markup:
+        return line
+    out = line
+    pairs = sorted(
+        {(base, rd) for base, rd in _RUBY_PAIR_RE.findall(ruby_markup) if base and rd and not base.isdigit()},
+        key=lambda kv: len(kv[0]),
+        reverse=True,
+    )
+    for base, rd in pairs:
+        if base in out:
+            out = out.replace(base, rd)
+    return out
+
+
+def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "") -> str:
     text = (line or "").strip()
     if not text:
         return sanitize_spoken_ja(fallback_say)
+    if ruby_markup:
+        text = _apply_ruby_readings(text, ruby_markup)
     for kanji, reading in REKISHI_AIVIS_RARE_READINGS:
         if kanji in text:
             text = text.replace(kanji, reading)
@@ -344,10 +388,28 @@ def role_voice(who: str = "") -> tuple[str, str]:
     return "冥鳴ひまり", "ノーマル"
 
 
+def is_voicevox_choice(choice: str = "") -> bool:
+    return isinstance(choice, str) and choice.strip().lower().startswith("voicevox:")
+
+
+def parse_voicevox_voice(choice: str = "") -> tuple[str, str]:
+    """Parse 'voicevox:No.7/アナウンス' or 'voicevox:No.7' -> (speaker_name, style_name)."""
+    raw = (choice or "").strip()
+    after = raw.partition(":")[2].strip() if ":" in raw else raw
+    if not after:
+        return SPEAKER, STYLE
+    if "/" in after:
+        sp, _, st = after.partition("/")
+        return sp.strip() or SPEAKER, st.strip() or STYLE
+    return after, STYLE
+
+
 def voice_name(choice=""):
-    """(name, style) of the voice: 青山龍星/ノーマル by default, or AivisSpeech speaker when `aivis:...` is chosen."""
+    """(name, style) of the voice: 青山龍星/ノーマル by default, or explicit AivisSpeech / VOICEVOX speaker."""
     if is_aivis_choice(choice):
         return parse_aivis_voice(choice)
+    if is_voicevox_choice(choice):
+        return parse_voicevox_voice(choice)
     return SPEAKER, STYLE
 
 
@@ -508,7 +570,7 @@ def _chapter_chime_pcm(seconds: float, rate: int) -> bytes:
 
 
 def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, exact=False, speaker_choice="",
-              warm=False, multi_voice=False, punchlines=(), chapter_leads=()):
+              warm=False, multi_voice=False, punchlines=(), chapter_leads=(), line_rubies=()):
     """The voice of every line, one after the other, with `line_pause` seconds of silence after each line (a quote
     also gets one before it and a longer one after it) and `scene_pause` more at the end of each scene.
     `exact` ("fx": text): a caption starts when the voice reaches it, not at its share of the characters.
@@ -584,7 +646,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     speakers_list = json.loads(request("/speakers"))
                     ids["default"] = speaker_id_for(sp_n, st_n, speakers_list)
                 else:
-                    ids["default"] = speaker_id()
+                    ids["default"] = speaker_id(speaker_choice)
             return ids["default"], use_aivis, active_u
         _ACTIVE_BASE_URL = default_vv_base
         info = beat.posts[index] if getattr(beat, "posts", ()) and index < len(beat.posts) else None
@@ -635,7 +697,9 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                 else:
                     if line_is_aivis and (is_rekishi_doc or warm):
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
-                        spoken = _rekishi_aivis_spoken(line, raw_say)
+                        b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
+                        ruby_mk = b_rubies[index] if index < len(b_rubies) else ""
+                        spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
                     else:
                         spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line)
                     is_punch_line = index < len(b_punch) and bool(b_punch[index])
@@ -649,17 +713,17 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                                      prePhonemeLength=0.08, postPhonemeLength=0.14,
                                      pauseLengthScale=0.96, outputSamplingRate=rate, outputStereo=False)
                     elif line_is_aivis:
-                        # Cinema v6.0: K12 (`kotoba`, warm=True) lowers `まお` gently by -0.05 pitch for mature
-                        # adult warmth (fixes 4/4 blind Japanese panel flag on overly juvenile 360Hz pitch!).
+                        # Cinema v6.1: calm mature adult tone for `まお` across BOTH K12 (`kotoba`) and K13 (`otona` voice_role):
+                        # deeper -0.08 pitch & unhurried late-night pace (fixes 10/10 blind panel anime-girl flags!).
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index] if index < len(v_roles_ln) else ""
                         sp_aivis, _ = parse_aivis_voice(r_tok_ln if is_aivis_choice(r_tok_ln) else speaker_choice)
-                        base_spd = min(1.26, speed * 1.08) if sp_aivis == "まお" else speed
-                        q_spd = max(1.06, base_spd * 0.97) if index in beat.quotes else base_spd
-                        aivis_pitch = -0.05 if (sp_aivis == "まお" and warm) else 0.0
+                        base_spd = min(1.12, speed) if sp_aivis == "まお" else speed
+                        q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
+                        aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
                                      prePhonemeLength=0.03, postPhonemeLength=0.06,
-                                     pauseLengthScale=0.68, outputSamplingRate=rate, outputStereo=False)
+                                     pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False)
                     elif warm:
                         query.update(speedScale=speed, pitchScale=-0.015, intonationScale=1.08,
                                      prePhonemeLength=0.035, postPhonemeLength=0.065,

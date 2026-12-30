@@ -150,6 +150,7 @@ def main():
             multi_voice=(release.style == "2ch"),
             punchlines=((getattr(release, "extra", None) or {}).get("line_yellows") or ()) if release.style == "yasei" else (),
             chapter_leads=chap_leads,
+            line_rubies=((getattr(release, "extra", None) or {}).get("line_rubies") or ()),
         )
         duration = intervals[-1][1]
         if duration > 90 and not args.story:

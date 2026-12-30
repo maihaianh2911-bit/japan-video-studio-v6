@@ -375,8 +375,8 @@ def _cached_fushi_rows(clean: str, red_glow: bool = False):
         else:
             im = render_japanese_line_rgba(
                 r, font_path, sz,
-                fill="#ffffff", stroke_fill="#06070a", stroke_width=6.6,
-                shadow_blur=10.5, shadow_offset=(0, 3), shadow_alpha=235, pad=16,
+                fill="#ffffff", stroke_fill="#06070a", stroke_width=7.4,
+                shadow_blur=11.0, shadow_offset=(0, 3), shadow_alpha=242, pad=16,
             )
         rendered.append(im)
     return rows, sz, tuple(rendered)
@@ -480,7 +480,7 @@ def _render_fushi_stat_card(card_spec: dict) -> Image.Image:
     return card
 
 
-def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: float, span: float = 0.0) -> None:
+def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: float, span: float = 0.0, y_center: int = 1135) -> None:
     """Draw instant 100%-opacity Heavy Mincho subtitle backed by a soft dark contrast pillow (never washes out on gold art)."""
     clean = (text or "").strip()
     if not clean:
@@ -501,7 +501,7 @@ def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: floa
     _, sz, row_ims = _cached_fushi_rows(active, red_glow=red_glow)
     line_step = sz + 16
     total_h = len(row_ims) * line_step
-    y_top = 1135 - total_h // 2
+    y_top = y_center - total_h // 2
 
     max_w = max((im.width for im in row_ims), default=320)
     sc_w = min(784, max(360, max_w + 84))
@@ -514,7 +514,7 @@ def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: floa
     if pw > 40 and ph > 30:
         scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
         sd = ImageDraw.Draw(scrim)
-        sd.rounded_rectangle((16, 14, pw - 16, ph - 14), radius=30, fill=(10, 12, 16, 134))
+        sd.rounded_rectangle((16, 14, pw - 16, ph - 14), radius=30, fill=(10, 12, 16, 168))
         scrim = scrim.filter(ImageFilter.GaussianBlur(radius=14.0))
         patch = frame.crop((sx0, sy0, sx1, sy1)).convert("RGBA")
         patch.alpha_composite(scrim)
@@ -611,7 +611,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
             if sc_im.width > 10:
                 rendered_stat_cards[si_f] = sc_im
 
-    def compose_at(moment: float, frame_idx: int) -> Image.Image:
+    def compose_at(moment: float, frame_idx: int, for_cover: bool = False) -> Image.Image:
         sh_i = 0
         for idx, sh in enumerate(shots):
             if moment >= sh[0] or idx == 0:
@@ -624,6 +624,24 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
 
         if is_cover_shot:
             frame = _render_cover_at(ph, raw_masthead, raw_kicker, u)
+            # Cinema v6.1: show verbatim spoken subtitles on Scene 1 (0..3.5s) during video playback for muted commuters,
+            # while keeping cover.jpg (for_cover=True) 100% clean without subtitle duplication!
+            if not for_cover and captions and moment >= 0.06:
+                c0_i = 0
+                for idx, cp in enumerate(captions):
+                    if moment >= cp.start - 0.005:
+                        c0_i = idx
+                    else:
+                        break
+                cap0 = captions[c0_i]
+                if moment <= cap0.end + 0.45:
+                    is_red0 = red_flags[c0_i] if c0_i < len(red_flags) else False
+                    _draw_fushi_caption(
+                        frame, cap0.text, is_red0,
+                        max(0.0, moment - cap0.start),
+                        span=max(0.10, cap0.end - cap0.start),
+                        y_center=1335,
+                    )
         else:
             # Pure 0-frame hard cut between caricature shots (eliminates 1-frame 50/50 double-exposure ghost flash!)
             frame = _render_body_shot_at(ph, u, sh_i)
@@ -663,7 +681,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
                         _draw_fushi_caption(frame, cap.text, is_red, age, span=span)
         return frame
 
-    cover = compose_at(0.04, 1)
+    cover = compose_at(0.04, 1, for_cover=True)
     cover.save(out / "cover.jpg", quality=93)
 
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4")

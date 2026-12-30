@@ -1215,15 +1215,21 @@ def _gaussian_blur_f32(arr: np.ndarray, sigma: float = 1.4) -> np.ndarray:
 _LIVE_RELIEF_CACHE: dict[tuple, Image.Image] = {}
 
 
-def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: str = "japan", out_size=(2560, 1440)) -> Image.Image:
+def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: str = "", out_size=(2560, 1440)) -> Image.Image:
     """Synthesize a high-resolution `2560x1440` 3D shaded-relief topographic map live from GSI DEM + Hillshade/Satellite."""
     key = (tuple(round(v, 4) for v in box), region, out_size)
     if key in _LIVE_RELIEF_CACHE:
         return _LIVE_RELIEF_CACHE[key]
 
     west, south, east, north = box
-    is_jp = (region == "japan") or (128.0 <= west <= 146.0 and 30.0 <= south <= 46.0 and (east - west) <= 2.5)
-    z_dem = 12 if (is_jp and (east - west) <= 0.6) else (10 if is_jp else 8)
+    span_deg = max(abs(east - west), abs(north - south))
+    in_jp_bounds = (122.0 <= west and east <= 154.0 and 24.0 <= south and north <= 46.5 and span_deg <= 18.0)
+    # Never let a missing/default `region="japan"` send non-Japan coordinates (e.g. Russia/Europe/China) to Japan-only GSI layers!
+    is_jp = in_jp_bounds and (str(region or "").strip().lower() != "world")
+    if is_jp:
+        z_dem = 12 if (east - west) <= 0.6 else (10 if (east - west) <= 3.5 else 8)
+    else:
+        z_dem = 6 if span_deg > 14.0 else (7 if span_deg > 6.5 else 8)
     dem_layer = "dem_png" if is_jp else "demgm_png"
 
     def stitch(z_use: int, url_fn, is_dem: bool = False):
@@ -1262,11 +1268,19 @@ def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: s
         if is_jp:
             sat = np.asarray(stitch(z_dem, lambda z, x, y: f"https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"), dtype=np.float32)
             pale = np.asarray(stitch(z_dem, lambda z, x, y: f"https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"), dtype=np.float32)
+            world_relief = None
         else:
-            sat = np.asarray(stitch(max(4, z_dem - 1), lambda z, x, y: f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"), dtype=np.float32)
+            z_sat = min(8, max(4, z_dem))
+            sat = np.asarray(stitch(z_sat, lambda z, x, y: f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"), dtype=np.float32)
             pale = None
+            world_relief = None
+            if float(np.mean(nodata)) > 0.90:
+                world_relief = np.asarray(
+                    stitch(min(7, z_sat), lambda z, x, y: f"https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}"),
+                    dtype=np.float32,
+                )
     except Exception:
-        fallback = Image.new("RGB", out_size, (10, 22, 40))
+        fallback = Image.new("RGB", out_size, (26, 44, 66))
         _LIVE_RELIEF_CACHE[key] = fallback
         return fallback
 
@@ -1297,15 +1311,22 @@ def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: s
         is_w = ((pale[..., 2] - pale[..., 0]) > 24.0) & (pale[..., 2] > 185.0)
         wm = np.asarray(Image.fromarray(is_w.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32)[..., None] / 255.0
         comp = land * (1.0 - wm * 0.90) + np.array([26.0, 84.0, 136.0], dtype=np.float32) * (wm * 0.90)
+    elif world_relief is not None:
+        # Anti-blackout fallback when global GSI DEM tiles are mostly nodata: blend Esri World Shaded Relief + World Imagery
+        rel_lum = np.clip((0.299 * world_relief[..., 0] + 0.587 * world_relief[..., 1] + 0.114 * world_relief[..., 2]) / 255.0, 0.22, 1.0)[..., None]
+        comp = (world_relief * 0.58 + sat * 0.42) * (0.55 + 0.65 * rel_lum)
     else:
         land_raw = (~nodata & (elev > -5.0)).astype(np.uint8) * 255
         lim = Image.fromarray(land_raw)
         lm = np.asarray(lim.filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32)[..., None] / 255.0
         sn = np.asarray(lim.filter(ImageFilter.GaussianBlur(14.0)), dtype=np.float32)[..., None] / 255.0
         sw = np.asarray(lim.filter(ImageFilter.GaussianBlur(46.0)), dtype=np.float32)[..., None] / 255.0
-        sea = np.array([6.0, 15.0, 30.0]) * (1.0 - sw) + np.array([14.0, 42.0, 74.0]) * sw
-        sea = sea * (1.0 - sn * 0.74) + np.array([34.0, 92.0, 140.0]) * (sn * 0.74) + sat * 0.10
+        sea = np.array([10.0, 24.0, 46.0]) * (1.0 - sw) + np.array([20.0, 56.0, 94.0]) * sw
+        sea = sea * (1.0 - sn * 0.74) + np.array([38.0, 98.0, 148.0]) * (sn * 0.74) + sat * 0.16
         comp = land * lm + sea * (1.0 - lm)
+        # Safety lift: if global DEM still yielded a dark canvas, lift satellite detail so map never renders pitch-black
+        if float(comp.mean()) < 26.0 and float(sat.mean()) > 26.0:
+            comp = np.maximum(comp, sat * 0.78 + 12.0)
 
     plate = Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8), "RGB")
     _LIVE_RELIEF_CACHE[key] = plate
@@ -1560,7 +1581,7 @@ def render_3d_relief_map_scene(
     if sphotos:
         plate = _extract_photo_image(sphotos[0], u)
     else:
-        plate = build_live_3d_relief_plate(box, region=str(mspec.get("region") or "japan"))
+        plate = build_live_3d_relief_plate(box, region=str(mspec.get("region") or ""))
 
     pw, ph = float(plate.width), float(plate.height)
     ez = cinema_drive(u)
@@ -1821,7 +1842,8 @@ def draw_opening_paradox_hook(
 
     x_left = 108
     max_w = 1040 if layout_mode != "bottom_left" else 1380
-    y_eyebrow = 595 if layout_mode == "bottom_left" else 318
+    # Cinema v6.1: keep opening paradox headline comfortably above bottom Furigana subtitle bar (y ~ 900..1050)
+    y_eyebrow = 505 if layout_mode == "bottom_left" else 248
 
     # Eyebrow series badge
     f_eb = get_font(29, "mincho")
@@ -2277,8 +2299,18 @@ class RekishiEngine:
                     fallback_idx=hp_i, frame_idx=frame_idx, for_hook=True,
                 )
             else:
+                n_hp = 0
                 base = Image.new("RGB", (W, H), self.theme["bg"])
-            hook_frame = draw_opening_paradox_hook(base, self.release, beat, self.rk_top, cfg, self.theme)
+            # Cinema v6.1: hold opening paradox title cleanly across the first shot (~5.5-7.5s), then dissolve away
+            # on multi-photo intro scenes so subsequent archival shots breathe full-screen without stuck left text!
+            hook_hold = min(7.5, max(4.5, s_dur / max(1, n_hp))) if n_hp >= 2 else s_dur + 1.0
+            if local_t <= hook_hold:
+                hook_frame = draw_opening_paradox_hook(base, self.release, beat, self.rk_top, cfg, self.theme)
+            elif local_t < hook_hold + 0.45:
+                hook_ov = draw_opening_paradox_hook(base, self.release, beat, self.rk_top, cfg, self.theme)
+                hook_frame = Image.blend(hook_ov, base, ease((local_t - hook_hold) / 0.45))
+            else:
+                hook_frame = base
             return hook_frame, True, False
 
         # 2. Optional Tight `1.5–1.8s` Cinema Chapter Card lead-in before scene's spoken body
@@ -2414,8 +2446,8 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
                         )
                         frame = Image.blend(p_frame, frame, ease(local_t / scene_fade))
 
-                    # Subtitle selection: hold cleanly across tiny inter-sentence breath pauses (< 0.45s), hide on Hook & Chapter Cards
-                    if captions and not is_hook and not is_chap:
+                    # Cinema v6.1: ALWAYS show Furigana subtitles during Opening Hook too (fixes 22-24s mute-viewer blackout on K06/K08); hide only on 1.7s Chapter Cards
+                    if captions and not is_chap:
                         active_idx = None
                         if captions[cue].start - 0.03 <= moment <= captions[cue].end + 0.04:
                             active_idx = cue
@@ -2476,7 +2508,7 @@ def stills_rekishi(beats, release, photos, out):
         for p_i in range(n_shots):
             local_t = chap_dur + 10.0 * ((p_i + 0.55) / n_shots)
             frame, is_hook, _ = engine.render_visual_at(s_idx, local_t, sim_dur, s_idx * 10.0 + local_t)
-            if not is_hook and beat.lines:
+            if beat.lines:
                 ln_idx = min(len(beat.lines) - 1, p_i)
                 clean_ln = re.sub(r"([0-9０-９])パーセント", r"\g<1>％", beat.lines[ln_idx])
                 rmark = rubies_s[ln_idx] if ln_idx < len(rubies_s) else ""

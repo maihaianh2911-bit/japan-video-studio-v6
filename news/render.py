@@ -5202,13 +5202,17 @@ class Scene:
             if kind in ("fixed", "point", "card", "title") or only and kind != only:
                 continue
             if kind in ("tag", "rule"):
-                amount = ease((age - start - (0.0 if kind == "tag" else 0.12)) / (0.3 if kind == "tag" else 0.4))
+                # Cinema v6.1: show K01 magazine Frame-0 era tag & rule at 100% width immediately (kills mid-word "■ 1972年・第" crop!)
+                if self.index == 0 and style.layout == "magazine":
+                    amount = 1.0
+                else:
+                    amount = ease((age - start - (0.0 if kind == "tag" else 0.12)) / (0.3 if kind == "tag" else 0.4))
                 width = round(picture.width * amount)
                 if width > 0:
                     part = picture.crop((0, 0, width, picture.height))
                     frame.paste(part, (x, y), part)
                 continue
-            if self.index == 0 and (style.tabi or style.jintai or style.shoku or style.edo or style.jinja or style.kagaku):
+            if self.index == 0 and (style.layout == "magazine" or style.tabi or style.jintai or style.shoku or style.edo or style.jinja or style.kagaku):
                 amount = 1.0
             else:
                 amount = (age - start - 0.22 - 0.13 * order) / 0.45
@@ -7409,7 +7413,14 @@ def frame_at(scenes, number, moment):
     if number and moment - scenes[number].start < length:
         old = scenes[number - 1].render(moment)
         amount = (moment - scenes[number].start) / length
-        frame = transition(old, frame, amount if cut in ("dip", "flash") else ease(amount), cut)
+        if style.layout == "magazine" and cut not in ("dip", "flash"):
+            # Cinema v6.1: cross-dissolve ONLY the top archival photo stage (0..MAG_HEIGHT) on magazine cuts;
+            # keep the lower white editorial text page hard-cut so two headlines NEVER ghost/overlap each other!
+            blended_top = transition(old, frame, ease(amount), cut).crop((0, 0, W, MAG_HEIGHT))
+            frame = frame.copy()
+            frame.paste(blended_top, (0, 0))
+        else:
+            frame = transition(old, frame, amount if cut in ("dip", "flash") else ease(amount), cut)
         if staged_fast and cut not in ("dip", "flash"):
             for kind, part, at, _ in scenes[number].parts:
                 if kind == "fixed" and at[1] < 220:

@@ -580,15 +580,21 @@ def _cached_glass_pill_rows(clean: str, variant: str, fill_hex: str, keywords: t
         return tuple(segs)
 
     seg_fn = _segment_otona_row if variant == "otona" else _segment_showa_row
-    active_rows = tuple(
-        render_multicolor_line_rgba(
-            seg_fn(r, fill_hex, keywords),
-            font_path, base_sz,
-            stroke_fill="#05070b" if variant != "showa_cinema" else "#120b06", stroke_width=sw,
-            shadow_blur=6.0, shadow_offset=(0, 3), shadow_alpha=168, pad=12,
+    # Cinema v6.1: guarantee rendered stroked+padded row width NEVER exceeds glass pill interior (kills K13 right-edge clip!)
+    max_rendered_px = 708 if variant == "otona" else 712
+    while True:
+        active_rows = tuple(
+            render_multicolor_line_rgba(
+                seg_fn(r, fill_hex, keywords),
+                font_path, base_sz,
+                stroke_fill="#05070b" if variant != "showa_cinema" else "#120b06", stroke_width=sw,
+                shadow_blur=6.0, shadow_offset=(0, 3), shadow_alpha=168, pad=12,
+            )
+            for r in rows
         )
-        for r in rows
-    )
+        if base_sz <= 32 or max((im.width for im in active_rows), default=0) <= max_rendered_px:
+            break
+        base_sz -= 2
     return rows, base_sz, active_rows, active_rows
 
 
@@ -603,14 +609,14 @@ def _draw_glass_pill_caption(frame: Image.Image, text: str, variant: str, fill_h
     rows, base_sz, pale_rows, active_rows = _cached_glass_pill_rows(clean, variant, fill_hex, kw_tuple)
     max_rw = max(im.width for im in active_rows)
     line_step = base_sz + 18
-    pill_w = min(724, max(320, max_rw + 36))
+    pill_w = min(756, max(320, max_rw + 40))
     pill_h = len(rows) * line_step + 38
     otona_yc = 1228 if has_bottom_pill else 1288
     y_center = otona_yc if variant == "otona" else 1366
 
     pop = 1.0 if variant == "otona" else ease(min(1.0, max(0.0, age / 0.14)))
     y_shift = 0 if variant == "otona" else int(round(8 * (1.0 - pop)))
-    x0 = max(172, min(908 - pill_w, 540 - pill_w // 2))
+    x0 = max(152, min(912 - pill_w, 540 - pill_w // 2))
     max_y_bot = (1356 if has_bottom_pill else 1424) if variant == "otona" else 1456
     y0 = max(188, min(max_y_bot - pill_h, y_center - pill_h // 2 + y_shift))
 
@@ -895,24 +901,28 @@ def _draw_book_story_caption(
     keywords: tuple[str, ...] = (),
     span: float = 0.0,
     min_visible_start: float = 0.0,
+    full_text: bool = False,
 ) -> None:
-    """Draw Cinema v5.1 dead-center (`cx = 540, cy = 960`) pure snow-white Mincho breath-clause subtitles
+    """Draw Cinema v5.1/v6.1 lower safe-zone (`y ~ 1280`) pure snow-white Mincho breath-clause subtitles
     backed by a localized feathered shadow scrim (clamped inside x=132..916) with 100% solid instant switches (zero blink)."""
     clean = (text or "").strip()
     if not clean:
         return
-    clauses = _split_book_breath_clauses(clean)
-    active_clause = clauses[0]
-    if len(clauses) > 1 and span > 0.15:
-        weights = [_clause_speech_weight(c) for c in clauses]
-        tot_w = sum(weights)
-        acc = 0.0
-        for idx, (cl, w) in enumerate(zip(clauses, weights)):
-            t1 = span * ((acc + w) / tot_w)
-            acc += w
-            if age < t1 or idx == len(clauses) - 1:
-                active_clause = cl
-                break
+    if full_text:
+        active_clause = clean
+    else:
+        clauses = _split_book_breath_clauses(clean)
+        active_clause = clauses[0]
+        if len(clauses) > 1 and span > 0.15:
+            weights = [_clause_speech_weight(c) for c in clauses]
+            tot_w = sum(weights)
+            acc = 0.0
+            for idx, (cl, w) in enumerate(zip(clauses, weights)):
+                t1 = span * ((acc + w) / tot_w)
+                acc += w
+                if age < t1 or idx == len(clauses) - 1:
+                    active_clause = cl
+                    break
 
     _, sz, row_ims = _cached_book_story_rows(active_clause)
     line_step = sz + 16
@@ -1412,6 +1422,15 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
 
     cover_t = 0.04 if is_kotoba else min(1.2, duration * 0.15)
     cover = compose_at(cover_t, 8)
+    # Cinema v6.1: for portrait-hook K12 (`kotoba` without open-book cover), render the COMPLETE opening hook/title
+    # on cover.jpg instead of a half-cut comma clause (fixes K12 cover "会議で黙って負けた私が、" truncation!).
+    if is_kotoba and book_cut_end <= 0.01:
+        ph0 = shots[0][2] if shots else None
+        cover_base = _render_shot_at(ph0, 0.05, 0, variant, parallax_cache)
+        full_cov_title = (raw_masthead or (beats[0].headline if beats else "") or (beats[0].lines[0] if beats and beats[0].lines else "")).strip()
+        if full_cov_title:
+            _draw_book_story_caption(cover_base, full_cov_title, "#ffffff", 0.0, keywords=story_keywords, full_text=True)
+            cover = cover_base
     cover.save(out / "cover.jpg", quality=93)
 
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4")
