@@ -364,6 +364,18 @@ def main() -> int:
             "v7.0 Lock: Batch 1+ Gate 6 update with flaw_recall_pct=None preserves baseline proof with zero TypeError",
         ))
 
+    # 25. v7.0 Lock: Auto-proxy resolver prefers lightweight qc_video.mp4 when present (prevents >45MB read_file unavailable)
+    with tempfile.TemporaryDirectory() as td:
+        pdir_q = Path(td) / "K05"
+        pdir_q.mkdir()
+        (pdir_q / "video.mp4").write_bytes(b"0" * 1024)
+        (pdir_q / "qc_video.mp4").write_bytes(b"1" * 150_000)
+        resolved_v = kit._resolve_audit_video_path(pdir_q)
+        checks.append((
+            resolved_v.name == "qc_video.mp4",
+            "v7.0 Lock: Gate 5 resolves lightweight qc_video.mp4 proxy when present to avoid >45MB read_file unavailable",
+        ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")
