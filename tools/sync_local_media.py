@@ -35,13 +35,13 @@ def main() -> int:
         if not qs.startswith(("file:", "music:file:")):
             continue
         cur = by_k.get(k)
-        if cur and cur.get("search") == qs and cur.get("results"):
+        if cur and cur.get("query") == qs and cur.get("results"):
             continue
         if qs.startswith("music:file:"):
             res = music_file(qs[len("music:file:"):].strip(), k, out)
         else:
             res = file_find(qs[len("file:"):].strip(), k, out)
-        by_k[k] = {"k": k, "search": qs, "results": res}
+        by_k[k] = {"k": k, "query": qs, "results": res}
         changed = True
     if changed:
         save_index([by_k[k] for k in sorted(by_k)], idx_p)

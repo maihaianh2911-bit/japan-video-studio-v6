@@ -550,13 +550,14 @@ def check_cover_and_stills(
                     gray = np.asarray(im.convert("L"), dtype=np.float32)
                     if float(gray.std()) < 8.0:
                         problems.append(f"stills/{sf.name}: frame looks blank/corrupt (luma std={gray.std():.1f})")
-                    # Channel 13 ('otona') body shots: white subtitle glyphs inside the subtitle pill band
-                    # (y=1215..1365, x=210..870) must have dark frosted pill backing (avoids false positives on
-                    # bright sunlit 35mm Kodak Portra background photography above the subtitle pill).
+                    # Channel 13 ('otona') body shots: check strictly inside the guaranteed core interior of the dark
+                    # frosted subtitle pill (x=390..690 always inside pill_w>=320 centered at 540; y=1234..1282 always
+                    # inside both y_center=1228 [1171..1285] and y_center=1288 [1231..1345]), preventing false positives
+                    # on sunlit shirts/bowls outside short 1-line gold quote pills while still catching missing backing.
                     if style_name == "otona" and not sf.name.endswith(("01.jpg", "scene-01.jpg")):
-                        band = gray[1215:1365, 210:870]
+                        band = gray[1234:1282, 390:690]
                         bright_mask = band >= 244.0
-                        if int(bright_mask.sum()) >= 180:
+                        if int(bright_mask.sum()) >= 120:
                             padded = np.pad(band, 9, mode="edge")
                             local_min = np.minimum.reduce([
                                 padded[9 + dy:9 + dy + band.shape[0], 9 + dx:9 + dx + band.shape[1]]
