@@ -244,7 +244,13 @@ def main(argv: list[str] | None = None) -> int:
         pcm = obj.get("pcm_audio", {})
         mot = obj.get("motion", {})
 
-        ch_tag = f"{row['channel']} (#{row['issue']}) — {cid}" if row else cid
+        meta = json.loads((sub / "meta.json").read_text(encoding="utf-8")) if (sub / "meta.json").is_file() else {}
+        if row:
+            ch_tag = f"{row['channel']} (#{row['issue']}) — {cid}"
+        elif meta.get("channel") and meta.get("issue"):
+            ch_tag = f"{meta['channel']} (#{meta['issue']}) — {meta.get('style', '')}"
+        else:
+            ch_tag = cid
         lines = [
             f"Blind Panel: {agg.get('composite_score', '?')}/10 | Dir: {agg.get('director_score', '?')} | 3s: {agg.get('predicted_3s_hold_pct', '?')}% | Watch: {agg.get('predicted_avg_watch_s', '?')}s",
         ]
@@ -261,20 +267,26 @@ def main(argv: list[str] | None = None) -> int:
         flags = agg.get("critical_flags") or []
         if flags:
             lines.append(f"FLAGS: {', '.join(flags)[:62]}")
+        failed_th = agg.get("failed_thresholds") or []
+        if failed_th and not flags:
+            lines.append(f"GATES: {', '.join(failed_th)[:62]}")
         fixes = agg.get("top_3_fixes") or []
         if fixes:
             lines.append(f"Fix1: {str(fixes[0])[:62]}")
 
+        cov_9x16 = sub / "cover_9x16.png"
+        chosen_cover = cov_9x16 if cov_9x16.is_file() else (sub / "cover.jpg")
         items.append({
             "candidate_id": cid,
             "label": ch_tag,
             "verdict": agg.get("gate_verdict", "REVISE"),
-            "cover_path": str(sub / "cover.jpg"),
+            "cover_path": str(chosen_cover),
             "video_path": str(sub / "video.mp4"),
             "lines": lines,
         })
 
-    out = render_qc_board(items, Path(args.out), title=args.title, cols=args.cols)
+    eff_cols = 3 if (args.cols == 4 and len(items) == 9) else args.cols
+    out = render_qc_board(items, Path(args.out), title=args.title, cols=eff_cols)
     print(f"QC board saved: {out}")
     return 0
 

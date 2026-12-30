@@ -23,6 +23,7 @@ editorial & audience studios — one per active Content Channel (`K01, K05, K10,
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import io
 import json
 import math
@@ -930,7 +931,8 @@ def build_blind_persona_prompt(
 ) -> str:
     p = PERSONAS[persona_id]
     video_path = (packet_dir / "video.mp4").resolve()
-    cover_path = (packet_dir / "cover.jpg").resolve()
+    cover_9x16 = (packet_dir / "cover_9x16.png").resolve()
+    cover_path = cover_9x16 if (format_kind == "long_16x9" and cover_9x16.is_file()) else (packet_dir / "cover.jpg").resolve()
 
     media_steps = ""
     if multimodal and video_path.is_file():
@@ -1019,7 +1021,8 @@ def build_blind_director_prompt(
     """Build a 100% blind multimodal technical+editorial audit prompt for the channel's DEDICATED specialist Director."""
     d = CHANNEL_DIRECTORS.get(channel_id, DIRECTOR_KURODA)
     video_path = (packet_dir / "video.mp4").resolve()
-    cover_path = (packet_dir / "cover.jpg").resolve()
+    cover_9x16 = (packet_dir / "cover_9x16.png").resolve()
+    cover_path = cover_9x16 if (format_kind == "long_16x9" and cover_9x16.is_file()) else (packet_dir / "cover.jpg").resolve()
     checks = "\n".join(f"- {c}" for c in d["audit_checklist"])
 
     if format_kind == "long_16x9":
@@ -1226,14 +1229,26 @@ def aggregate_candidate_verdicts(
     min_dir = float(thresh.get("director_score_min", 7.5))
     min_hold_key = "watch_past_15s_rate_min" if format_kind == "long_16x9" else "watch_past_3s_rate_min"
     min_3s = float(thresh.get(min_hold_key, 0.75)) * 100.0
+    min_watch = float(thresh.get("predicted_avg_watch_s_min", 120.0 if format_kind == "long_16x9" else 18.0))
+    min_engage = float(thresh.get("organic_comment_or_save_rate_min", 0.45 if format_kind == "long_16x9" else 0.40))
     max_ai = float(thresh.get("max_ai_smell_score", 3.5))
-    if (
-        median_p_score >= min_med
-        and director_score >= min_dir
-        and pred_3s_pct >= min_3s
-        and avg_ai_smell <= max_ai
-        and len(critical_flags) == 0
-    ):
+    failed_thresholds: list[str] = []
+    if median_p_score < min_med:
+        failed_thresholds.append(f"median_score {median_p_score} < {min_med}")
+    if director_score < min_dir:
+        failed_thresholds.append(f"director_score {director_score:.2f} < {min_dir}")
+    if pred_3s_pct < min_3s:
+        failed_thresholds.append(f"hold_rate {pred_3s_pct}% < {min_3s:.0f}%")
+    if pred_avg_watch < min_watch:
+        failed_thresholds.append(f"avg_watch {pred_avg_watch}s < {min_watch:.0f}s")
+    if engage_rate < min_engage:
+        failed_thresholds.append(f"save_or_comment {engage_rate:.2f} < {min_engage:.2f}")
+    if avg_ai_smell > max_ai:
+        failed_thresholds.append(f"ai_smell {avg_ai_smell} > {max_ai}")
+    if critical_flags:
+        failed_thresholds.append(f"critical_flags={len(critical_flags)}")
+
+    if not failed_thresholds:
         gate_verdict = "PASS"
     elif composite_score < 5.5 or (director_verdict and director_verdict.get("verdict") == "KILL"):
         gate_verdict = "KILL"
@@ -1242,6 +1257,7 @@ def aggregate_candidate_verdicts(
 
     return {
         "candidate_id": candidate_id,
+        "format_kind": format_kind,
         "composite_score": composite_score,
         "rank_score": rank_score,
         "median_persona_score": median_p_score,
@@ -1258,6 +1274,7 @@ def aggregate_candidate_verdicts(
         "avg_ai_smell": avg_ai_smell,
         "audio_noise_flag_risk": (director_verdict or {}).get("audio_noise_flag_risk", "UNKNOWN"),
         "critical_flags": critical_flags,
+        "failed_thresholds": failed_thresholds,
         "predicted_jp_comments": jp_comments,
         "top_3_fixes": (director_verdict or {}).get("top_3_fixes", []),
         "sample_flaws": all_flaws[:8],
@@ -1377,7 +1394,11 @@ def evaluate_backtest(
         }
 
     rows.sort(key=lambda r: r["actual_rank_retention"])
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return {
+        "batch_id": str(ground_truth.get("batch_id") or f"batch_{today_iso}"),
+        "date": str(ground_truth.get("date") or today_iso),
+        "label": str(ground_truth.get("label") or ""),
         "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, true_watch_map),
         "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_map, true_watch_map),
         "spearman_rho_score_vs_views": compute_spearman_rho(pred_score_map, true_views_map),
@@ -1400,17 +1421,25 @@ def evaluate_backtest(
 def apply_calibration_to_memory(
     backtest_summary: dict[str, Any],
     memory_path: Path = CALIBRATION_MEMORY_PATH,
+    batch_id: str | None = None,
+    date_str: str | None = None,
 ) -> dict[str, Any]:
     mem = load_calibration_memory(memory_path)
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    eff_date = str(date_str or backtest_summary.get("date") or today_iso)
+    eff_batch = str(batch_id or backtest_summary.get("batch_id") or f"batch_{eff_date}")
+    mem["updated_at"] = eff_date
+
     pcal = mem.setdefault("persona_calibration", {})
     for pid, adj in backtest_summary.get("persona_adjustments", {}).items():
         entry = pcal.setdefault(pid, {"weight": 1.0, "score_bias_offset": 0.0, "notes": ""})
         entry["score_bias_offset"] = adj["recommended_bias_offset"]
-        entry["notes"] = f"Calibrated via blind backtest (mean_err={adj['mean_error_vs_truth']:+.2f}, n={adj['n_samples']})"
+        entry["notes"] = f"Calibrated via {eff_batch} (mean_err={adj['mean_error_vs_truth']:+.2f}, n={adj['n_samples']})"
+
     history = mem.setdefault("backtest_history", [])
-    history.append({
-        "date": "2026-12-31",
-        "batch_id": "batch_0_2026_12_30",
+    entry_hist = {
+        "date": eff_date,
+        "batch_id": eff_batch,
         "mode": "100% Blind Multimodal",
         "spearman_rho_score_vs_retention": backtest_summary["spearman_rho_score_vs_retention"],
         "spearman_rho_watch_vs_retention": backtest_summary["spearman_rho_watch_vs_retention"],
@@ -1418,7 +1447,45 @@ def apply_calibration_to_memory(
         "flaw_recall_pct": backtest_summary["flaw_recall_pct"],
         "avg_watch_mae_s": backtest_summary["avg_watch_mae_s"],
         "hold_3s_mae_pct": backtest_summary["hold_3s_mae_pct"],
-    })
+    }
+    replaced = False
+    for idx, old in enumerate(history):
+        if old.get("batch_id") == eff_batch:
+            history[idx] = entry_hist
+            replaced = True
+            break
+    if not replaced:
+        history.append(entry_hist)
+
+    if backtest_summary.get("rows"):
+        batches = mem.setdefault("batches", [])
+        b_rec = {
+            "batch_id": eff_batch,
+            "label": backtest_summary.get("label") or f"{eff_batch} ({eff_date})",
+            "engine_version": "Cinema v6.0 + Tokyo Studio v7.0",
+            "records": [
+                {
+                    "issue": r.get("issue"),
+                    "channel": r.get("channel"),
+                    "views": r.get("actual_views"),
+                    "avg_watch_s": r.get("actual_avg_watch_s"),
+                    "full_watch_pct": r.get("actual_full_watch_pct"),
+                    "hold_3s_pct": r.get("actual_hold_3s_pct"),
+                    "likes": r.get("actual_likes"),
+                    "quality_flags": r.get("actual_quality_flags") or [],
+                }
+                for r in backtest_summary["rows"]
+            ],
+        }
+        b_replaced = False
+        for idx, old_b in enumerate(batches):
+            if old_b.get("batch_id") == eff_batch:
+                batches[idx] = b_rec
+                b_replaced = True
+                break
+        if not b_replaced:
+            batches.append(b_rec)
+
     memory_path.write_text(json.dumps(mem, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return mem
 
@@ -1513,8 +1580,9 @@ def prepare_blind_jobs(
         format_map[cid] = fmt
         channel_map[cid] = ch
 
+        cov_for_measure = (sub / "cover_9x16.png") if (fmt == "long_16x9" and (sub / "cover_9x16.png").is_file()) else (sub / "cover.jpg")
         obj = analyze_video_objective(
-            sub / "video.mp4", sub / "cover.jpg", caption_text=cap, script_text=scr, genre_jp=genre_jp,
+            sub / "video.mp4", cov_for_measure, caption_text=cap, script_text=scr, genre_jp=genre_jp,
         )
         objective_map[cid] = obj
 

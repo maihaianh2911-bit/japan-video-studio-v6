@@ -232,6 +232,62 @@ def main() -> int:
         "v7.0 Lock: All 3 workflows (Gate 2/3/5) pass AST check, enforce gentle concurrency + resume, and wire Gate 3 CLI",
     ))
 
+    # 16. v7.0 Lock: Long 16:9 Gate 5 prefers vertical cover_9x16.png when present (zero 16:9 crop distortion)
+    with tempfile.TemporaryDirectory() as td:
+        pdir_c = Path(td) / "K08"
+        pdir_c.mkdir()
+        (pdir_c / "cover.jpg").write_bytes(b"")
+        (pdir_c / "cover_9x16.png").write_bytes(b"")
+        (pdir_c / "video.mp4").write_bytes(b"x")
+        d_prompt_c = kit.build_blind_director_prompt(
+            "K08", pdir_c, kit.CHANNEL_ROUTING["K08"]["genre_jp"],
+            kit.CHANNEL_ROUTING["K08"]["viral_anchor_jp"], "テスト", "テスト #日本史",
+            format_kind="long_16x9", channel_id="K08",
+        )
+        checks.append((
+            "cover_9x16.png" in d_prompt_c,
+            "v7.0 Lock: Long 16:9 (K06/K08) inspects vertical cover_9x16.png when present",
+        ))
+
+    # 17. v7.0 Lock: aggregate_candidate_verdicts enforces predicted_avg_watch_s_min & organic_comment_or_save_rate_min
+    low_eng_personas = [dict(p, would_save=False, would_comment=False) for p in good_personas]
+    agg_low_eng = kit.aggregate_candidate_verdicts("K01", low_eng_personas, good_dir, format_kind="short_9x16")
+    low_watch_dir = dict(good_dir, overall_score=8.5, predicted_avg_watch_s=45.0, persona_id="director_k06_takayanagi")
+    hi_long_personas = [dict(p, overall_score=8.5, swipe_second=40.0) for p in good_personas]
+    agg_low_watch = kit.aggregate_candidate_verdicts("K06", hi_long_personas, low_watch_dir, format_kind="long_16x9")
+    checks.append((
+        agg_low_eng["gate_verdict"] == "REVISE"
+        and any("save_or_comment" in x for x in agg_low_eng.get("failed_thresholds", []))
+        and agg_low_watch["gate_verdict"] == "REVISE"
+        and any("avg_watch" in x for x in agg_low_watch.get("failed_thresholds", [])),
+        "v7.0 Lock: aggregate enforces predicted_avg_watch_s_min (18s/120s) & organic_comment_or_save_rate_min (0.40/0.45)",
+    ))
+
+    # 18. v7.0 Lock: Gate 6 apply_calibration_to_memory records dynamic batch_id & date (never hardcodes batch_0)
+    with tempfile.TemporaryDirectory() as td:
+        mem_copy = Path(td) / "CAL.json"
+        mem_copy.write_text(kit.CALIBRATION_MEMORY_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        fake_summary = {
+            "batch_id": "batch_1_2027_01_03",
+            "date": "2027-01-03",
+            "label": "Dot 1 48h Truth",
+            "spearman_rho_score_vs_retention": 0.86,
+            "spearman_rho_watch_vs_retention": 0.81,
+            "top1_hit": True,
+            "flaw_recall_pct": 100.0,
+            "avg_watch_mae_s": 2.9,
+            "hold_3s_mae_pct": 9.5,
+            "persona_adjustments": {},
+            "rows": [],
+        }
+        updated_mem = kit.apply_calibration_to_memory(fake_summary, memory_path=mem_copy)
+        checks.append((
+            updated_mem.get("updated_at") == "2027-01-03"
+            and updated_mem["backtest_history"][-1]["batch_id"] == "batch_1_2027_01_03"
+            and updated_mem["backtest_history"][-1]["date"] == "2027-01-03",
+            "v7.0 Lock: Gate 6 apply_calibration_to_memory writes dynamic batch_id & date cleanly",
+        ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

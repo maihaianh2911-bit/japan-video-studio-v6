@@ -15,8 +15,8 @@ Args:
   long_max_concurrent (int, optional): Max simultaneous Long 16:9 agents (default: 1).
   candidate_ids (list[str], optional): Optional subset of candidate_ids to run in this wave.
   resume (bool, optional): Skip jobs already completed in out_path checkpoint (default: True).
-  max_seconds (int, optional): Wall-clock safety cap in seconds (default: 2400).
-  per_agent_seconds (int, optional): Per-agent wall-clock cap in seconds (default: 420).
+  max_seconds (int, optional): Wall-clock safety cap in seconds (default: 3600).
+  per_agent_seconds (int, optional): Per-agent wall-clock cap in seconds (default: 600).
 """
 import json
 from pathlib import Path
@@ -29,8 +29,8 @@ max_concurrent = max(1, int(args.get("max_concurrent", 2)))
 long_max_concurrent = max(1, int(args.get("long_max_concurrent", 1)))
 candidate_filter = set(args.get("candidate_ids") or [])
 resume = bool(args.get("resume", True))
-max_seconds = int(args.get("max_seconds", 2400))
-per_agent_seconds = int(args.get("per_agent_seconds", 420))
+max_seconds = int(args.get("max_seconds", 3600))
+per_agent_seconds = int(args.get("per_agent_seconds", 600))
 
 doc = json.loads(jobs_path.read_text(encoding="utf-8"))
 all_jobs = doc["jobs"]
