@@ -1506,6 +1506,118 @@ def prepare_blind_jobs(
     }
 
 
+IMAGE_QC_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": [
+        "channel_id", "director_id", "overall_visual_score", "character_consistency_score",
+        "historical_cultural_accuracy_score", "rejected_shots", "visual_flaws",
+        "must_regenerate_before_render", "verdict",
+    ],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "director_id": {"type": "string"},
+        "overall_visual_score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "character_consistency_score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "historical_cultural_accuracy_score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "rejected_shots": {"type": "array", "items": {"type": "string"}},
+        "visual_flaws": {"type": "array", "items": {"type": "string"}},
+        "must_regenerate_before_render": {"type": "boolean"},
+        "verdict": {"type": "string", "enum": ["PASS", "REVISE", "KILL"]},
+    },
+}
+
+
+def build_image_qc_prompt(
+    channel_id: str,
+    sheet_path: Path,
+    topic_ja: str,
+    script_summary_ja: str = "",
+) -> str:
+    """Gate 3 Pre-Render Visual & Cultural Accuracy Audit by the channel's Dedicated Specialist Director.
+
+    Catches AI anachronisms (e.g. Chinese terracotta warriors instead of Japanese Haniwa on K10),
+    broken AI Japanese text, Western interiors in K12/K13 Japanese family dramas, face drift across shots,
+    and blurry/unusable photos BEFORE spending Cloud render time.
+    """
+    d = CHANNEL_DIRECTORS[channel_id]
+    cfg = CHANNEL_ROUTING[channel_id]
+    return f"""あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。
+本レンダリング（MP4書き出し）に入る前の **Gate 3（画像・素材・時代考証チェック）** を担当します。
+
+【必須手順】
+1. `read_file` でコンタクトシート／素材一覧画像 `{sheet_path.resolve()}`（ImageOptions: MediaResolution='high'）を1ターン目で確認せよ（外部コマンド不要）。
+2. 以下を厳格査定し、2ターン目で直ちに `finish` ツールにJSONを返せ：
+   - **時代・文化考証（日本らしさ）**: 日本の古墳なのに中国兵馬俑風、日本の家庭なのに欧米キッチン・左ハンドル車、AI生成の崩壊した謎漢字・ロゴが混入していないか。
+   - **人物・作画の一貫性**: 連続シーンで同一人物（夫婦・主人公）の顔・髪型・服装・色調がバラバラになっていないか。
+   - **スマホ35%縮小での訴求力**: 暗すぎて潰れていないか、白余白だらけで弱くないか、テキスト被り・切れがないか。
+   - **ジャンル基準**: {cfg['viral_anchor_jp']}
+
+【審査対象】
+- チャンネル: `{channel_id}` ({cfg['genre_jp']})
+- 企画タイトル: {topic_ja}
+- 脚本要旨: {script_summary_ja or '（画像シートとタイトル基準で査定）'}
+
+問題ショットがあれば `rejected_shots` に番号/特徴を明記し、1枚でも致命的考証ミスや文字崩壊があれば `must_regenerate_before_render=true`、`verdict="REVISE"` または `"KILL"` を出せ。
+`channel_id`="{channel_id}"、`director_id`="{d['id']}" を必ず入れよ。
+"""
+
+
+def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
+    """Build a complete Gate 2 multi-channel tournament spec (3 writers + 5 specialist judges per channel)."""
+    channels_out: list[dict[str, Any]] = []
+    for item in topics:
+        ch = str(item["channel_id"]).upper()
+        cfg = CHANNEL_ROUTING[ch]
+        d = CHANNEL_DIRECTORS[ch]
+        writers = build_script_tournament_prompts(ch, item["topic_brief"], item.get("research_notes", ""))
+        judges: list[dict[str, str]] = []
+        for pid in cfg["personas"]:
+            p = PERSONAS[pid]
+            judges.append({
+                "judge_id": pid,
+                "role": f"{ch} Judge | {p['name_ja']} ({p['age']}{p['gender']}·{p['archetype']})",
+                "prompt_prefix": (
+                    f"あなたは日本の視聴者「{p['name_ja']}（{p['age']}歳・{p['gender']}・{p['location']}・{p['job']}）」です。\n"
+                    f"視聴習慣: {p['viewing_habit']}\n"
+                    f"即スワイプ地雷: {' ／ '.join(p['swipe_triggers'])}\n"
+                    f"保存・コメントしたくなるツボ: {' ／ '.join(p['engagement_triggers'])}\n"
+                    f"基準（9.0点アンカー）: {cfg['viral_anchor_jp']}\n"
+                    "【厳格比較ルール】3案すべてに甘い点をつけるな。冒頭0.0秒の掴み、翻訳調/AI臭のなさ、TTS誤読リスク（巨大墓/は約等）、保存・コメント誘発力で1〜10点の明確な差をつけよ。\n"
+                ),
+            })
+        judges.append({
+            "judge_id": d["id"],
+            "role": f"{ch} Director | {d['name_ja']} (Specialist)",
+            "prompt_prefix": (
+                f"あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。\n"
+                f"専門チェック基準:\n" + "\n".join(f"- {c}" for c in d["audit_checklist"]) + "\n"
+                f"ジャンル9.0点アンカー: {cfg['viral_anchor_jp']}\n"
+                "【厳格比較ルール】編集長として3案を厳しく採点し、勝者案に対しても必ず2つ以上の具体的な磨き上げ修正指示（秒数・フレーズ・TTS読み注意）を出せ。\n"
+            ),
+        })
+        channels_out.append({
+            "channel_id": ch,
+            "topic_brief": item["topic_brief"],
+            "writers": writers,
+            "judges": judges,
+        })
+    return {"channels": channels_out}
+
+
+def _cmd_prepare_tournament(args: argparse.Namespace) -> int:
+    topics = json.loads(Path(args.topics).read_text(encoding="utf-8"))
+    if isinstance(topics, dict):
+        topics = topics.get("topics", [])
+    doc = prepare_tournament_spec(topics)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    n_w = sum(len(c["writers"]) for c in doc["channels"])
+    n_j = sum(len(c["judges"]) for c in doc["channels"])
+    print(f"Prepared Gate 2 tournament: {len(doc['channels'])} channels ({n_w} writers + {n_j} specialist judges) -> {out}")
+    return 0
+
+
 def _cmd_measure(args: argparse.Namespace) -> int:
     pdir = Path(args.dir)
     meta = json.loads((pdir / "meta.json").read_text(encoding="utf-8")) if (pdir / "meta.json").is_file() else {}
@@ -1573,6 +1685,11 @@ def main(argv: list[str] | None = None) -> int:
     p_pb.add_argument("--script-only", action="store_true")
     p_pb.add_argument("--use-calibration-notes", action="store_true")
     p_pb.set_defaults(func=_cmd_prepare_blind_jobs)
+
+    p_pt = sub.add_parser("prepare-tournament")
+    p_pt.add_argument("--topics", required=True)
+    p_pt.add_argument("--out", required=True)
+    p_pt.set_defaults(func=_cmd_prepare_tournament)
 
     p_ag = sub.add_parser("aggregate")
     p_ag.add_argument("--verdicts", required=True)

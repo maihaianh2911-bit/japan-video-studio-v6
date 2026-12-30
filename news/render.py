@@ -132,7 +132,7 @@ STYLES = {
                    layout="album"),
     # "magazine" (same day): a clean white weekly-magazine page for today's stories: the picture across the top,
     # a red rule, the era in red, a bold black headline set left, dark captions; the kicker as a red tag on the picture.
-    "magazine": Style(family="Sans", background="#fbfaf7", text="#111111", muted="#6b6b6b", accent="#c8102e",
+    "magazine": Style(family="Sans", background="#f5f1e8", text="#111111", muted="#6b6b6b", accent="#c8102e",
                       tag="#c8102e", tag_text="#ffffff", photo_bed="#fbfaf7", photo_tag="#fbfaf7",
                       photo_tag_text="#111111", value="#c8102e", card="#f2f0eb", card_ink="#111111",
                       card_muted="#6b6b6b", rule="#d8d4cc", caption_box="", caption_text="#1b1b1b", grain=False,

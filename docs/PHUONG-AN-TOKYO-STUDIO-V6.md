@@ -73,10 +73,13 @@
 ## 4. Lệnh Vận Hành Nhanh (`CLI`)
 
 ```bash
-# 1. Đo tín hiệu toán học (LUFS, Speech-to-Bed SNR, Frame-0 Motion, Cover 35%) cho 1 gói video:
+# 0. Gate 2 — Đóng gói giải đấu 27 biên kịch x 45 tác tử Nhật chuyên ngành (chạy qua run_workflow với tools/script_tournament_workflow.py):
+python tools/jp_panel_kit.py prepare-tournament --topics batch_topics.json --out tournament_spec.json
+
+# 1. Đo tín hiệu toán học (LUFS, Speech-to-Bed SNR05, Frame-0 Motion, Cover 35%) cho 1 gói video:
 python tools/jp_panel_kit.py measure --dir <packet_dir>
 
-# 2. Đóng gói job chấm mù không rò rỉ dữ liệu cho run_workflow:
+# 2. Đóng gói job chấm mù không rò rỉ dữ liệu cho run_workflow (Gate 5):
 python tools/jp_panel_kit.py prepare-blind-jobs --packets-dir <dir> --out blind_jobs.json --use-calibration-notes
 
 # 3. Chạy Hội đồng Nhật Đa Phương Thức song song qua tool run_workflow với tools/tokyo_studio_workflow.py

@@ -714,11 +714,11 @@ def stills_fushi(beats, release, photos, out: Path) -> None:
                 if law_val and p_i == 0 and stat_card is None:
                     card = _cached_law_banner(law_val)
                     cx0 = max(144, min(916 - card.width, 540 - card.width // 2))
-                    cy0 = 1115 - card.height // 2
+                    cy0 = max(210, 310 - card.height // 2)
                     rgba = frame.convert("RGBA")
                     rgba.alpha_composite(card, (cx0, cy0))
                     frame = rgba.convert("RGB")
-                elif beat.lines:
+                if beat.lines:
                     l_idx = min(len(beat.lines) - 1, p_i)
                     raw_ln = beat.lines[l_idx]
                     clauses = [cl for ch in R.caption_chunks(raw_ln) for cl in _split_fushi_clauses(ch)]

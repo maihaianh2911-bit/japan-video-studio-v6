@@ -146,6 +146,23 @@ def main() -> int:
             "tools/side_by_side_qc.py renders crisp mobile 35% safe-zone QC board PNG",
         ))
 
+    # 9. Gate 2 multi-channel tournament spec builds 27 writers + 45 specialist judges for all 9 channels
+    all_topics = [{"channel_id": ch, "topic_brief": f"テスト企画 {ch}"} for ch in sorted(expected_channels)]
+    t_spec = kit.prepare_tournament_spec(all_topics)
+    n_writers = sum(len(c["writers"]) for c in t_spec["channels"])
+    n_judges = sum(len(c["judges"]) for c in t_spec["channels"])
+    checks.append((
+        len(t_spec["channels"]) == 9 and n_writers == 27 and n_judges == 45,
+        "Gate 2 prepare_tournament_spec builds 27 divergent writers + 45 specialist Japanese judges across all 9 channels",
+    ))
+
+    # 10. Gate 3 Pre-Render Image & Cultural Accuracy QC prompt routes exact channel specialist Director
+    img_qc = kit.build_image_qc_prompt("K10", Path("sheet.jpg"), "仁徳天皇陵の謎")
+    checks.append((
+        "神谷怜" in img_qc and "director_k10_kamiya" in img_qc and "中国兵馬俑" in img_qc,
+        "Gate 3 build_image_qc_prompt routes channel specialist Director to guard cultural/historical accuracy before render",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

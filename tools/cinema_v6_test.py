@@ -86,8 +86,9 @@ def main() -> int:
         "custom.tts_homophone_and_typo_problems catches 巨大墓, 罷権, 話しても無職, and はやく<num>",
     ))
 
-    # 4. K05 `fushi.py`: upper law banner + simultaneous spoken captions (zero 25s blackout!) + Yen stat card
+    # 4. K05 `fushi.py`: upper law banner + simultaneous spoken captions in BOTH encode_fushi & stills_fushi + Yen stat card
     fushi_src = inspect.getsource(fushi.encode_fushi)
+    fushi_stills_src = inspect.getsource(fushi.stills_fushi)
     law_im = fushi._cached_law_banner("第1の罠：手取りが減る構造")
     stat_im = fushi._render_fushi_stat_card({
         "title": "年収と手取り比較",
@@ -97,9 +98,11 @@ def main() -> int:
     checks.append((
         "elif captions" not in fushi_src
         and "if captions and moment >= cover_end" in fushi_src
+        and "elif beat.lines:" not in fushi_stills_src
         and "310 - card.height // 2" in fushi_src
+        and "310 - card.height // 2" in fushi_stills_src
         and law_im.width > 200 and stat_im.width > 200 and cover_hdr.size == (1080, 1920),
-        "K05 fushi.py fixes 25s subtitle blackout (upper law banner + active captions) and renders crimson cover + Yen card",
+        "K05 fushi.py fixes 25s subtitle blackout in BOTH encode & stills (upper banner + active captions) + crimson cover + Yen card",
     ))
 
     # 5. K10 `misuteri.py`: heading capped <= 3.8s/3.0s + clean cover without subtitle
@@ -111,14 +114,16 @@ def main() -> int:
         "K10 misuteri.py caps center reveal to <=3.8s/3.0s and exports clean cover without mid-sentence subtitle",
     ))
 
-    # 6. K11/K14 `chiri.py`: +-1 basemap tile padding + clean cover without subtitle + cross_section labels
+    # 6. K11/K14 `chiri.py`: +-1 basemap tile padding + clean cover (zero subtitle, zero credit) + safe credit y=1418
     bm_src = inspect.getsource(chiri.SatelliteCanvas.__init__)
     enc_ch_src = inspect.getsource(chiri.encode_chiri)
+    cr_src = inspect.getsource(chiri.draw_caption_and_credit)
     checks.append((
         "int(math.floor(x0f)) - 1" in bm_src
         and "int(math.floor(y0f)) - 1" in bm_src
-        and 'engine.compose(vis0, "", cr0' in enc_ch_src,
-        "K11/K14 chiri.py pads basemap tiles (+-1) to eliminate north-edge seam and removes subtitle from cover.jpg",
+        and 'engine.compose(vis0, "", "",' in enc_ch_src
+        and "(cr_x0, 1418)" in cr_src,
+        "K11/K14 chiri.py pads basemap tiles (+-1), cleans cover (no subtitle/credit), and lifts credit to safe y=1418",
     ))
 
     # 7. K12 `kotoba.py` & `voice.py`: lower safe-zone subtitles (y >= 1120) + mature -0.05 pitch for まお
@@ -142,16 +147,17 @@ def main() -> int:
         "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched) and applies -0.05 mature pitch on まお",
     ))
 
-    # 8. K01 `magazine` clean cover + Broadcast -14.5 LUFS vocal-first audio mixer + SNR05 preflight gate
+    # 8. K01 `magazine` clean cover + warm newsprint #f5f1e8 + Broadcast -14.5 LUFS + SNR05 preflight gate
     ren_src = inspect.getsource(render.encode)
     mus_src = inspect.getsource(render.music_args)
     pf_src = inspect.getsource(preflight.check_audio_broadcast)
     checks.append((
         'style.layout == "magazine"' in ren_src
+        and render.STYLES["magazine"].background == "#f5f1e8"
         and "loudnorm=I=-14.5:TP=-1.5:LRA=6" in mus_src
         and "measure_audio_snr05" in pf_src
         and "snr05_db" in pf_src,
-        "K01 clean cover + Broadcast -14.5 LUFS vocal-first mixer + PCM SNR05 >= 13.0 dB preflight gate active",
+        "K01 clean cover + warm newsprint #f5f1e8 + Broadcast -14.5 LUFS vocal-first mixer + PCM SNR05 >= 13.0 dB gate active",
     ))
 
     # 9. Clean native TikTok caption gate + video_issue.py 9-channel routing & new v6 repo target

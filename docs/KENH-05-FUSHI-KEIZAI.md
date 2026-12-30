@@ -33,7 +33,7 @@
 | **Scene 1 — Bìa Trắng v5.1** | `"masthead"`: `3–4` dòng ngăn bởi `\n` (`<= 12` chữ/dòng), dòng chốt bọc trong `[...]` để tô hộp Đỏ Tạp Chí `#C8102E` chữ trắng (`74–82px`). `scenes[0].lines` gồm **1 câu cực gọn `<= 28` chữ (`<= 2.2s`)** đọc khớp bìa; khung tranh `912×864` zoom `+22.5%` mượt C1. |
 | **Scenes 2..N — Tranh Biếm Họa & `stat_card`** | `>= 6` scenes, **`>= 14` shots `file:` tranh biếm họa `9:16`** (`strictly zero text inside artwork`). Khuyến nghị chèn `1–2` thẻ bảng tiền Yên `"fushi": {"card": {"title": "...", "rows": [{"label": "...", "value": "...", "accent": true}]}}` ở các cảnh công bố phép tính thuế/thực lĩnh để tăng tỷ lệ Save! |
 | **Toán Kinh Tế & Văn Thể** | Bắt buộc **`>= 3` con số Yên / `%` / Năm cụ thể** (`万円`, `億円`, `兆円`, `円`, `%`, `割`, `年`), `100%` câu có `"say"` thuần kana, thống nhất văn thể **`常体` sắc gọn** (`<= 44` chữ/câu), tổng **`420 – 520` chữ (`530 – 660` mora) = `61 – 69 giây`**. |
-| **Giọng đọc, Audio & Caption** | `VOICEVOX:青山龍星` · `"pace": {"speed": 1.15, "line_pause": 0.18, "scene_pause": 0.28}` · `"voice": 2.4` · BGM `kagaku-scifi-tension.mp3` (`"volume": 0.24`, Broadcast `-14.5 LUFS` / BGM `-35.5 LUFS`). Caption sạch `4–6` hashtag + câu hỏi cuối, **CẤM `credits.txt`**. |
+| **Giọng đọc, Audio & Caption** | `VOICEVOX:青山龍星` · `"pace": {"speed": 1.15, "line_pause": 0.18, "scene_pause": 0.28}` · `"voice": 2.4` · BGM **`chiri-pulse-discovery.mp3`** hoặc **`satie-gnossienne-1.ogg`** (thay `kagaku-scifi-tension.mp3` bị hội đồng Nhật chê nặng như phim kinh dị; `"volume": 0.24`, Broadcast `-14.5 LUFS` / BGM `-35.5 LUFS`, `SNR05 >= 13.0 dB`). Caption sạch `4–6` hashtag + câu hỏi cuối, **CẤM `credits.txt`**. |
 
 ---
 

@@ -1878,7 +1878,7 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
             cr_txt = head_cr + suffix
         cr_w = d.textlength(cr_txt, font=fcr)
         cr_x0 = max(float(CHIRI_SAFE_LEFT), CHIRI_SAFE_CX - cr_w / 2.0)
-        d.text((cr_x0, 1460), cr_txt, font=fcr, fill=(224, 232, 244, 175), anchor="ls",
+        d.text((cr_x0, 1418), cr_txt, font=fcr, fill=(224, 232, 244, 175), anchor="ls",
                stroke_width=3, stroke_fill=(0, 0, 0, 205))
     return Image.alpha_composite(frame, layer)
 
@@ -2342,8 +2342,8 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
         scene_line_starts.append(starts)
 
     vis0, cr0 = engine.render_scene_visual(0, min(0.8, intervals[0][1] * 0.25), intervals[0][1], 0.4, scene_line_starts[0])
-    # Cinema v6.0: clean cover WITHOUT mid-sentence narration subtitle fragment baked in!
-    cover = engine.compose(vis0, "", cr0, reveal_share=1.0, scene_index=0, local_t=0.8)
+    # Cinema v6.0: clean cover WITHOUT mid-sentence narration subtitle OR bottom credit baked in!
+    cover = engine.compose(vis0, "", "", reveal_share=1.0, scene_index=0, local_t=0.8)
     cover.save(out / "cover.jpg", quality=92)
 
     duration = intervals[-1][1]
