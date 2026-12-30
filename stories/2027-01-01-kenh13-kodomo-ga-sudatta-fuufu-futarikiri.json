@@ -1,0 +1,197 @@
+{
+  "stage": "render",
+  "issue": 6,
+  "style": "otona",
+  "date": "2027-01-01",
+  "title": "20年ぶりに二人きりになった食卓。無言の夜を変えた夫の一言",
+  "masthead": "二人きりの食卓",
+  "kicker": "90センチが近くなる夜",
+  "source": "50代・60代夫婦の暮らしと家族心理エピソード",
+  "voice": 2.4,
+  "pace": {
+    "speed": 1.13,
+    "line_pause": 0.24,
+    "scene_pause": 0.4
+  },
+  "fx": {
+    "motion": true,
+    "depth": false,
+    "text": true,
+    "face": false,
+    "enhance": true
+  },
+  "searches": [
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_01.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_02.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_03.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_04.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_05.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_06.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_07.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_08.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_09.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_10.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_11.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_12.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_13.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_14.jpg",
+    "file:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_15.jpg",
+    "music:stories/media/music/kotoba-modern-rhodes.mp3"
+  ],
+  "music": {
+    "pick": "16-1",
+    "volume": 0.22
+  },
+  "scenes": [
+    {
+      "label": "茶碗ふたつ",
+      "lines": [
+        {
+          "text": "20年ぶりに茶碗をふたつだけ並べた夜、夫の向かいに座れなかった。",
+          "say": "にじゅうねんぶりにちゃわんをふたつだけならべたよる、おっとのむかいにすわれなかった。"
+        },
+        {
+          "text": "その日の昼、東京駅の新幹線ホームで末っ子を見送った。",
+          "say": "そのひのひる、とうきょうえきのしんかんせんほーむですえっこをみおくった。"
+        },
+        {
+          "text": "手を振る背中が見えなくなり、家の静けさが急に胸へ迫った。",
+          "say": "てをふるせなかがみえなくなり、いえのしずけさがきゅうにむねへせまった。"
+        }
+      ],
+      "photo": [
+        {"pick": "1-1", "move": "push-in"},
+        {"pick": "2-1", "move": "pull-back"}
+      ]
+    },
+    {
+      "label": "やけに広い食卓",
+      "lines": [
+        {
+          "text": "20年前に買ったテーブルが、今夜はやけに広い。",
+          "say": "にじゅうねんまえにかったてーぶるが、こんやはやけにひろい。"
+        },
+        {
+          "text": "つい正面を避け、子どもが座っていた斜めの席についた。",
+          "say": "ついしょうめんをさけ、こどもがすわっていたななめのせきについた。"
+        },
+        {
+          "text": "湯気の立つ味噌汁と、半分に減ったおかず、時計の音だけが響く。",
+          "say": "ゆげのたつみそしると、はんぶんにへったおかず、とけいのおとだけがひびく。"
+        }
+      ],
+      "photo": [
+        {"pick": "3-1", "move": "pull-back"},
+        {"pick": "4-1", "move": "push-in"},
+        {"pick": "5-1", "move": "pan-right"},
+        {"pick": "6-1", "move": "push-in"}
+      ]
+    },
+    {
+      "label": "止まった会話",
+      "lines": [
+        {
+          "text": "「……ご飯、足りる？」",
+          "say": "ごはん、たりる？",
+          "voice_role": "aivis:まお/おちつき"
+        },
+        {
+          "text": "「うん。ちょうどいいよ」",
+          "say": "うん。ちょうどいいよ。"
+        },
+        {
+          "text": "そこで会話が止まった。向かい合えば、テーブルの幅はたった90センチ。",
+          "say": "そこでかいわがとまった。むかいあえば、てーぶるのはばはたったきゅうじっせんち。"
+        }
+      ],
+      "photo": [
+        {"pick": "7-1", "move": "push-in"},
+        {"pick": "8-1", "move": "push-in"},
+        {"pick": "9-1", "move": "pull-back"}
+      ]
+    },
+    {
+      "label": "20年間の空白",
+      "lines": [
+        {
+          "text": "なのに、子どもの話が消えたとたん、何を話せばいいのか浮かばない。",
+          "say": "なのに、こどものはなしがきえたとたん、なにをはなせばいいのかうかばない。"
+        },
+        {
+          "text": "20年間、親ばかりやってきて、夫婦の話し方を忘れていた。",
+          "say": "にじゅうねんかん、おやばかりやってきて、ふうふのはなしかたをわすれていた。"
+        },
+        {
+          "text": "部活の予定も進学の相談も消えた食卓は、思ったより静かだった。",
+          "say": "ぶかつのよていもしんがくのそうだんもきえたしょくたくは、おもったよりしずかだった。"
+        },
+        {
+          "text": "誰もいない椅子を見て、ぽつりと声が出た。",
+          "say": "だれもいないいすをみて、ぽつりとこえがでた。"
+        },
+        {
+          "text": "「ねえ、これから毎日、こんな感じなのかな」",
+          "say": "ねえ、これからまいにち、こんなかんじなのかな。",
+          "voice_role": "aivis:まお/おちつき"
+        }
+      ],
+      "photo": [
+        {"pick": "10-1", "move": "pan-left"},
+        {"pick": "11-1", "move": "push-in"}
+      ]
+    },
+    {
+      "label": "夫のひとこと",
+      "lines": [
+        {
+          "text": "夫は少し黙って、ゆっくり箸を置いた。",
+          "say": "おっとはすこしだまって、ゆっくりはしをおいた。"
+        },
+        {
+          "text": "「……俺も、さっきから同じこと考えてた」",
+          "say": "おれも、さっきからおなじことかんがえてた。"
+        },
+        {
+          "text": "そう言って、照れくさそうに笑った。",
+          "say": "そういって、てれくさそうにわらった。"
+        },
+        {
+          "text": "「なあ。お前の好きなもの、もう一回、最初から教えてくれよ」",
+          "say": "なあ。おまえのすきなもの、もういっかい、さいしょからおしえてくれよ。",
+          "yellow": true
+        }
+      ],
+      "photo": [
+        {"pick": "12-1", "move": "push-in"},
+        {"pick": "13-1", "move": "push-in"}
+      ]
+    },
+    {
+      "label": "90センチの距離",
+      "lines": [
+        {
+          "text": "「……なにそれ、急に」",
+          "say": "なにそれ、きゅうに。",
+          "voice_role": "aivis:まお/おちつき"
+        },
+        {
+          "text": "思わず吹き出したのに、目頭がじんわり熱くなった。",
+          "say": "おもわずふきだしたのに、めがしらがじんわりあつくなった。"
+        },
+        {
+          "text": "次の日の夜、私は迷わず夫の正面に座った。",
+          "say": "つぎのひのよる、わたしはまよわずおっとのしょうめんにすわった。"
+        },
+        {
+          "text": "湯気の向こうで90センチの距離が、少し近く見えた。",
+          "say": "ゆげのむこうできゅうじっせんちのきょりが、すこしちかくみえた。",
+          "yellow": true
+        }
+      ],
+      "photo": [
+        {"pick": "14-1", "move": "push-in"},
+        {"pick": "15-1", "move": "pull-back"}
+      ]
+    }
+  ]
+}
