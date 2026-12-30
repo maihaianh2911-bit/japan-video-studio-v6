@@ -291,6 +291,45 @@ class ReupPipelineUnitTests(unittest.TestCase):
         norm_pcm = reup_pipeline.normalize_pcm_s16le_exact(raw_pcm)
         self.assertEqual(len(norm_pcm), len(raw_pcm))
 
+    def test_hybrid_orig_audio_hook_5s_copyright_cap(self):
+        good_hybrid = {
+            "channel": 1,
+            "audio_mode": "narration",
+            "part_badge": "Part 1",
+            "beats": [
+                {
+                    "orig_audio": True,
+                    "text": "「日本ではやっている…**遊離空腸再建**！」",
+                    "shots": [{"src_start": 114.8, "src_end": 116.2}, {"src_start": 120.7, "src_end": 123.3}],
+                },
+                {
+                    "say": "オペ室を飛び出した研修医が叫んだのは、日本の最高難度手術だった。",
+                    "shots": [{"src_start": 4.2, "src_end": 6.8}, {"src_start": 11.6, "src_end": 14.3}],
+                },
+                {
+                    "say": "自分の手柄を捨てて患者を救った一言。あなたなら執刀を譲れますか？",
+                    "shots": [{"src_start": 141.2, "src_end": 143.8}, {"src_start": 163.2, "src_end": 166.0}],
+                },
+            ],
+        }
+        norm = reup_pipeline.validate_and_normalize_spec(good_hybrid, source_duration=177.6)
+        self.assertTrue(norm["beats"][0]["orig_audio"])
+        reup_dispatch.validate_spec_stdlib(good_hybrid)
+
+        # Reject > 5.0s total original audio hook!
+        bad_hybrid = dict(good_hybrid, beats=[
+            {
+                "orig_audio": True,
+                "text": "長すぎる元音声テスト",
+                "shots": [{"src_start": 114.0, "src_end": 117.2}, {"src_start": 120.0, "src_end": 123.0}],
+            },
+            *good_hybrid["beats"][1:],
+        ])
+        with self.assertRaises(ValueError):
+            reup_pipeline.validate_and_normalize_spec(bad_hybrid, source_duration=177.6)
+        with self.assertRaises(ValueError):
+            reup_dispatch.validate_spec_stdlib(bad_hybrid)
+
     def test_live_motion_guard_rejects_static_slideshow_even_with_single_cut_spike(self):
         from PIL import Image
         import numpy as np

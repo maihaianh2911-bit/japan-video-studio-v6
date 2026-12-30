@@ -75,6 +75,16 @@ def validate_spec_stdlib(spec: dict) -> None:
         raise ValueError("sub_vocal spec requires non-empty 'subtitles'")
     if mode == "narration" and not (beats or narr or subs):
         raise ValueError("narration spec requires 'beats', 'narration_segments', 'narration', or 'subtitles'")
+    if beats:
+        orig_sec = 0.0
+        for b_i, b_obj in enumerate(beats):
+            if isinstance(b_obj, dict) and bool(b_obj.get("orig_audio")):
+                for sh in b_obj.get("shots") or []:
+                    s0 = float(sh["src_start"] if "src_start" in sh else sh.get("start", 0))
+                    s1 = float(sh["src_end"] if "src_end" in sh else sh.get("end", 0))
+                    orig_sec += max(0.0, s1 - s0)
+        if orig_sec > 5.05:
+            raise ValueError(f"Copyright guardrail: total orig_audio hook duration {orig_sec:.2f}s exceeds 5.0s cap")
     for idx, s in enumerate(subs):
         if not isinstance(s, dict) or not str(s.get("text") or "").strip():
             raise ValueError(f"subtitles[{idx}] missing 'text'")

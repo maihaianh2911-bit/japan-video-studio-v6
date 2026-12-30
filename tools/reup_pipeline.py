@@ -722,6 +722,34 @@ def validate_anti_dedup_clips(
     return norm_clips
 
 
+MAX_HOOK_ORIG_AUDIO_SEC = 5.0
+
+
+def _extract_orig_audio_pcm_exact(
+    raw_video: Path,
+    abs_start: float,
+    abs_end: float,
+    want_samples: int,
+    sample_rate: int = 24000,
+) -> bytes:
+    """Extract clean dialogue-band original audio for a <=5.0s Hook beat, padded/trimmed to exact PCM length."""
+    cmd = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
+        "-ss", f"{abs_start:.4f}",
+        "-to", f"{abs_end:.4f}",
+        "-i", str(raw_video),
+        "-vn",
+        "-af", "highpass=f=90,lowpass=f=7600",
+        "-ac", "1", "-ar", str(sample_rate), "-f", "s16le", "-",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, check=True)
+    pcm = proc.stdout or b""
+    want_bytes = want_samples * 2
+    if len(pcm) >= want_bytes:
+        return pcm[:want_bytes]
+    return pcm + (b"\x00\x00" * ((want_bytes - len(pcm)) // 2))
+
+
 def validate_and_normalize_spec(spec: dict, source_duration: float | None = None) -> dict:
     """Validate `<job_id>_spec.json` and fill channel-aware defaults. Raises `ValueError` on bad schema."""
     if not isinstance(spec, dict):
@@ -810,12 +838,14 @@ def validate_and_normalize_spec(spec: dict, source_duration: float | None = None
             raise ValueError("'beats' must be a list of beat objects")
         flat_beat_shots: list[dict] = []
         norm_beats: list[dict] = []
+        total_orig_audio_sec = 0.0
         for b_i, b_obj in enumerate(beats_spec):
             if not isinstance(b_obj, dict):
                 raise ValueError(f"beats[{b_i}] must be an object")
+            is_orig = bool(b_obj.get("orig_audio", False))
             say_txt = str(b_obj.get("say") or b_obj.get("text") or "").strip()
             disp_txt = str(b_obj.get("text") or say_txt).strip()
-            if not say_txt:
+            if not disp_txt:
                 raise ValueError(f"beats[{b_i}] requires non-empty 'say' or 'text'")
             b_shots = b_obj.get("shots") or []
             if not isinstance(b_shots, list) or not b_shots:
@@ -831,8 +861,15 @@ def validate_and_normalize_spec(spec: dict, source_duration: float | None = None
                 sh_norm = dict(sh, src_start=round(s0, 3), src_end=round(s1, 3))
                 clean_b_shots.append(sh_norm)
                 flat_beat_shots.append(sh_norm)
-            nb = dict(b_obj, say=say_txt, text=disp_txt, shots=clean_b_shots)
+                if is_orig:
+                    total_orig_audio_sec += (s1 - s0)
+            nb = dict(b_obj, say=say_txt, text=disp_txt, shots=clean_b_shots, orig_audio=is_orig)
             norm_beats.append(nb)
+        if total_orig_audio_sec > MAX_HOOK_ORIG_AUDIO_SEC + 0.05:
+            raise ValueError(
+                f"Copyright guardrail: total orig_audio hook duration {total_orig_audio_sec:.2f}s exceeds "
+                f"MAX_HOOK_ORIG_AUDIO_SEC={MAX_HOOK_ORIG_AUDIO_SEC:.1f}s"
+            )
         # Validate anti-dedup non-linearity & <=36% total window usage across all beat shots
         # (individual candidate windows may offer up to 5.5s headroom; rendered sub-shots are capped at max_clip_sec)
         if len(flat_beat_shots) >= 3:
@@ -1913,6 +1950,7 @@ def mix_voice_and_bgm(
     out_master_wav: Path,
     ambient_wav: Path | None = None,
     ambient_duck_pct: float = 0.0,
+    bgm_delay_sec: float = 0.0,
 ) -> None:
     """Mix primary voice/dialogue track + optional ducked ambient sound + looped royalty-free BGM."""
     inputs = ["-i", str(voice_wav)]
@@ -1933,13 +1971,16 @@ def mix_voice_and_bgm(
     if bgm_path is not None and bgm_path.is_file():
         inputs.extend(["-stream_loop", "-1", "-i", str(bgm_path)])
         fade_out_st = max(0.5, out_Duration - 1.4)
-        # Normalize BGM around reference level before applying `bgm_db` (e.g. -26 dB)
+        # Normalize BGM around reference level before applying `bgm_db` (e.g. -33.5 dB broadcast clean)
         bgm_gain = float(bgm_db)
+        delay_ms = max(0, int(round(float(bgm_delay_sec) * 1000.0)))
+        bgm_dur = max(0.5, out_Duration - (delay_ms / 1000.0))
+        delay_flt = f",adelay={delay_ms}|{delay_ms}" if delay_ms >= 50 else ""
         filter_parts.append(
-            f"[{idx}:a]atrim=0:{out_Duration:.4f},asetpts=PTS-STARTPTS,"
+            f"[{idx}:a]atrim=0:{bgm_dur:.4f},asetpts=PTS-STARTPTS,"
             f"aresample=48000,pan=stereo|c0=c0|c1=c1,"
             f"volume={bgm_gain:.2f}dB,"
-            f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_st:.4f}:d=1.3[bgm]"
+            f"afade=t=in:st=0:d=0.45,afade=t=out:st={max(0.1, bgm_dur - 1.2):.4f}:d=1.1{delay_flt}[bgm]"
         )
         mix_labels.append("[bgm]")
         idx += 1
@@ -2022,6 +2063,11 @@ def synthesize_japanese_line_pcm(
     """
     plain, _ = parse_styled_chars(text)
     spoken = plain.strip()
+    try:
+        from news.voice import sanitize_spoken_ja
+        spoken = sanitize_spoken_ja(spoken)
+    except Exception:
+        pass
     if not spoken:
         n_sil = int(sample_rate * 0.3)
         return b"\x00\x00" * n_sil, 0.3, None
@@ -2209,39 +2255,68 @@ def build_narration_track_and_timeline(
             spk = str(b.get("speaker") or speaker)
             say_txt = str(b["say"])
             disp_txt = str(b.get("text") or say_txt)
-            pcm_raw, _, query_obj = synthesize_japanese_line_pcm(say_txt, spk, v_speed, sr, work_dir)
-            pcm_norm = normalize_pcm_s16le_exact(pcm_raw)
-            n_speech_samples = len(pcm_norm) // 2
+            is_orig = bool(b.get("orig_audio", False))
 
-            # 2-frame (0.067s) gentle lead-in on Beat 0 only
-            pre_samples = (2 * samples_per_frame) if b_idx == 0 else 0
-            pause_sec = 0.22 if b_idx == len(beats_spec) - 1 else line_pause
-            want_samples = pre_samples + n_speech_samples + int(round(pause_sec * sr))
-            beat_frames = max(15, int(round(want_samples / float(samples_per_frame))))
-            while beat_frames * samples_per_frame < (pre_samples + n_speech_samples):
-                beat_frames += 1
-            post_samples = (beat_frames * samples_per_frame) - (pre_samples + n_speech_samples)
+            if is_orig:
+                # Reup Studio v1.0 Hybrid Hook (<= 5.0s hard cap): keep exact 1.0x lip-synced original actor voice!
+                sub_segs: list[TimelineSegment] = []
+                shot_pcms: list[bytes] = []
+                for sh in b["shots"]:
+                    s0 = max(0.0, min(clip_dur - 0.35, float(sh["src_start"]) - trim_start))
+                    s1 = max(s0 + 0.35, min(clip_dur, float(sh["src_end"]) - trim_start))
+                    f_cnt = max(6, int(round((s1 - s0) * OUT_FPS)))
+                    exact_end = min(clip_dur, s0 + f_cnt / float(OUT_FPS))
+                    pcm_s = _extract_orig_audio_pcm_exact(
+                        raw_video, trim_start + s0, trim_start + exact_end, f_cnt * samples_per_frame, sr,
+                    )
+                    shot_pcms.append(pcm_s)
+                    sub_segs.append(TimelineSegment(src_start=round(s0, 4), src_end=round(exact_end, 4), speed=1.0, exact_frames=f_cnt))
+                beat_frames = sum(s.exact_frames or 0 for s in sub_segs)
+                beat_pcm = normalize_pcm_s16le_exact(b"".join(shot_pcms), target_dbfs=-15.2)
+                assert len(beat_pcm) == beat_frames * samples_per_frame * 2
+                all_pcm_parts.append(beat_pcm)
+                b_start_frame = cur_frame
+                b_end_frame = cur_frame + beat_frames
+                bt0 = b_start_frame / float(OUT_FPS)
+                bt1 = b_end_frame / float(OUT_FPS)
+                all_t_segments.extend(sub_segs)
+                pre_samples = 0
+                n_speech_samples = len(beat_pcm) // 2
+                query_obj = None
+            else:
+                pcm_raw, _, query_obj = synthesize_japanese_line_pcm(say_txt, spk, v_speed, sr, work_dir)
+                pcm_norm = normalize_pcm_s16le_exact(pcm_raw)
+                n_speech_samples = len(pcm_norm) // 2
 
-            beat_pcm = (b"\x00\x00" * pre_samples) + pcm_norm + (b"\x00\x00" * post_samples)
-            assert len(beat_pcm) == beat_frames * samples_per_frame * 2
-            all_pcm_parts.append(beat_pcm)
+                # 2-frame (0.067s) gentle lead-in on Beat 0 only
+                pre_samples = (2 * samples_per_frame) if b_idx == 0 else 0
+                pause_sec = 0.22 if b_idx == len(beats_spec) - 1 else line_pause
+                want_samples = pre_samples + n_speech_samples + int(round(pause_sec * sr))
+                beat_frames = max(15, int(round(want_samples / float(samples_per_frame))))
+                while beat_frames * samples_per_frame < (pre_samples + n_speech_samples):
+                    beat_frames += 1
+                post_samples = (beat_frames * samples_per_frame) - (pre_samples + n_speech_samples)
 
-            b_start_frame = cur_frame
-            b_end_frame = cur_frame + beat_frames
-            bt0 = b_start_frame / float(OUT_FPS)
-            bt1 = b_end_frame / float(OUT_FPS)
+                beat_pcm = (b"\x00\x00" * pre_samples) + pcm_norm + (b"\x00\x00" * post_samples)
+                assert len(beat_pcm) == beat_frames * samples_per_frame * 2
+                all_pcm_parts.append(beat_pcm)
 
-            # Allocate exact `beat_frames` across `b["shots"]`
-            sub_segs = allocate_beat_subshots(
-                b["shots"],
-                beat_frames=beat_frames,
-                trim_start=trim_start,
-                clip_dur=clip_dur,
-                base_spd=base_spd,
-                max_clip_sec=max_clip_sec,
-            )
-            assert sum(s.exact_frames or 0 for s in sub_segs) == beat_frames
-            all_t_segments.extend(sub_segs)
+                b_start_frame = cur_frame
+                b_end_frame = cur_frame + beat_frames
+                bt0 = b_start_frame / float(OUT_FPS)
+                bt1 = b_end_frame / float(OUT_FPS)
+
+                # Allocate exact `beat_frames` across `b["shots"]`
+                sub_segs = allocate_beat_subshots(
+                    b["shots"],
+                    beat_frames=beat_frames,
+                    trim_start=trim_start,
+                    clip_dur=clip_dur,
+                    base_spd=base_spd,
+                    max_clip_sec=max_clip_sec,
+                )
+                assert sum(s.exact_frames or 0 for s in sub_segs) == beat_frames
+                all_t_segments.extend(sub_segs)
 
             # Build frame-snapped subtitles strictly inside `[bt0, bt1]` (ZERO bleed across beat cuts!)
             sub_cards = _split_long_japanese_card(disp_txt, max_card_chars=25)
@@ -2925,6 +3000,11 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
             else:
                 ambient_wav = None
 
+            bgm_delay = 0.0
+            if beat_records and (spec.get("beats") or []) and bool(spec["beats"][0].get("orig_audio")):
+                # Delay BGM fade-in until the <=5s original-audio Hook finishes so actor voice pops cleanly!
+                bgm_delay = float(beat_records[0]["end_sec"])
+
             mix_voice_and_bgm(
                 voice_wav=narr_wav,
                 out_Duration=out_dur,
@@ -2933,8 +3013,9 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
                 out_master_wav=master_audio_wav,
                 ambient_wav=ambient_wav,
                 ambient_duck_pct=ambient_duck,
+                bgm_delay_sec=bgm_delay,
             )
-            isolation_used = "narration_tts"
+            isolation_used = "hybrid_hook_narration" if bgm_delay > 0 else "narration_tts"
 
         # 1b. Hard Live-Motion Guard: verify every sub-shot in `beats`/`clips` has real moving actors/camera!
         motion_scores: list[float] = []
@@ -2984,11 +3065,15 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
 
         # 3. Pre-render `static_chrome.png` (`1080x1920` RGBA) + unique `820x280` Skia Subtitle Cards
         chrome_png = work / "static_chrome.png"
+        ch_tag = str(spec.get("channel_tag") or "").strip()
+        p_badge = str(spec.get("part_badge") or "").strip()
+        if p_badge:
+            ch_tag = f"【{p_badge}】{ch_tag}" if ch_tag else f"【{p_badge}】"
         chrome_im = render_static_chrome_rgba(
             geom=geom,
             hook_lines=spec["hook_lines"],
             hook_accent_color=str(spec.get("hook_accent_color") or "#FFD43B"),
-            channel_tag=str(spec.get("channel_tag") or ""),
+            channel_tag=ch_tag,
             mask_band_canvas=mask_band_canvas,
             font_style=str(spec.get("font_style") or "gothic"),
         )
