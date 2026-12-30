@@ -245,6 +245,7 @@ Bản đồ vệ tinh tối 47 tỉnh thành Nhật Bản `@nekosukizugi`.
 | 11/12/2026 | 優しい人ほど一生貧乏な残酷な理由3選 | 3 lý do tàn nhẫn khiến người tốt mãi nghèo | #202 | `2026-12-11-yasashii-binbou` |
 | 13/12/2026 | ダ・ヴィンチ「最後の晩餐」から、イエスの足が消えた理由 | Bữa tiệc ly của Leonardo: đôi chân Chúa mất năm 1652 khi tu sĩ khoét cửa | #209 | `2026-12-13-saigo-no-bansan` |
 | 14/12/2026 | ムンク「叫び」の人は、実は叫んでいない | Tiếng thét của Munch: người bịt tai trước tiếng thét thiên nhiên, dòng bút chì 2021, vụ trộm 1994 | #217 | `2026-12-14-sakebi` |
+| 01/01/2027 | 新潟県を太平洋側へ倒すと東京〜大阪手前！？佐渡島も東京23区の約1.4倍だった | Đặt tỉnh Niigata dài ~330km sang bờ Thái Bình Dương kéo từ Tokyo qua Nagoya tới sát Osaka & đảo Sado lớn gấp 1,36 lần 23 quận Tokyo | #7 | `2027-01-01-kenh14-niigata-nagasugi-tokyo-osaka-hikaku` |
 
 ### Kênh 8 — Bước ngoặt Lịch sử Nhật Bản (`Long-01` `16:9` · `style: "rekishi"` `theme: "nihonshi"`)
 
