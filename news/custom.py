@@ -4410,10 +4410,14 @@ def ai_fleet_problems(data):
 
     if locked and st == "kotoba":
         sp = str(data.get("speaker") or "").strip()
-        if not sp.lower().startswith("aivis"):
+        sp_l = sp.lower()
+        is_allowed_female_vv = sp_l.startswith("voicevox:") and any(
+            nm in sp_l for nm in ("no.7", "四国めたん", "冥鳴ひまり", "九州そら", "もち子", "小夜", "whitecul")
+        )
+        if not (sp_l.startswith("aivis") or is_allowed_female_vv):
             problems.append(
-                '"kotoba" (Channel 12 marital/family psychology) requires "speaker": "aivis:まお/おちつき" '
-                "(warm female AivisSpeech narrator; silent fallback to male VOICEVOX is forbidden)"
+                '"kotoba" (Channel 12 marital/family psychology) requires a female narrator '
+                '("aivis:まお/おちつき" or "voicevox:No.7/アナウンス"; silent fallback to male VOICEVOX is forbidden)'
             )
 
     if data.get("stage") != "render":
@@ -4832,11 +4836,11 @@ def speakers_named(data):
 
 
 def voice_warnings(data):
-    """Default voice is VOICEVOX:青山龍星; Cinema v3.0 also supports AivisSpeech (`"speaker": "aivis:..."`)."""
-    return [f'{where}: "speaker": {speaker!r} is not used: use 青山龍星 (default) or "aivis:<name>"'
+    """Default voice is VOICEVOX:青山龍星; Cinema v3.0/v6.1 also supports `aivis:...` and `voicevox:<Name>/<Style>`."""
+    return [f'{where}: "speaker": {speaker!r} is not used: use 青山龍星 (default), "aivis:<name>", or "voicevox:<name>/<style>"'
             for where, speaker in speakers_named(data)
             if isinstance(speaker, str) and speaker.split("/")[0] not in ("", "青山龍星")
-            and not speaker.strip().lower().startswith("aivis")]
+            and not speaker.strip().lower().startswith(("aivis", "voicevox:"))]
 
 
 def hook_warnings(data):

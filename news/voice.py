@@ -279,7 +279,10 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
 )
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
 _WA_YAKU_KANA_RE = re.compile(r"([ぁ-んー])はやく(?=[0-9０-９一二三四五六七八九十百千万億])")
-_RUBY_PAIR_RE = re.compile(r"([^\[\]\s、。！？「」『』（）・]+)\[([ぁ-んァ-ヶー]+)\]")
+_RUBY_INLINE_RE = re.compile(
+    r"\{([^{}|]+)\|([^{}|]+)\}"
+    r"|([一-龥々ヶヵ]+|[0-9０-９]+[一-龥々ヶヵ]+)\[([ぁ-んァ-ヶー]+)\]"
+)
 
 
 def sanitize_spoken_ja(text: str) -> str:
@@ -296,17 +299,50 @@ def sanitize_spoken_ja(text: str) -> str:
 
 
 def _apply_ruby_readings(line: str, ruby_markup: str) -> str:
-    """Apply explicit verified `漢字[よみ]` readings from `ruby` onto `line` for AivisSpeech (0% Kanji misreads!)."""
-    if not ruby_markup or "[" not in ruby_markup:
+    """Apply explicit verified `漢字[よみ]` / `{語句|よみ}` readings linearly onto `line` for AivisSpeech.
+
+    Linear token-by-token reconstruction preserves 100% of Japanese particles (`は/が/を/に/で/の/と`)
+    and prevents substring double-replacement bugs (e.g. `清` inside `清国`).
+    """
+    if not ruby_markup or ("[" not in ruby_markup and "{" not in ruby_markup):
         return line
+    raw = ruby_markup.replace("\n", "").strip()
+    clean_line = line.replace("\n", "").strip()
+    plain_parts: list[str] = []
+    spoken_parts: list[str] = []
+    pos = 0
+    for m in _RUBY_INLINE_RE.finditer(raw):
+        if m.start() > pos:
+            seg = raw[pos:m.start()]
+            plain_parts.append(seg)
+            spoken_parts.append(seg)
+        if m.group(1) is not None:
+            base, rd = m.group(1), m.group(2).strip()
+        else:
+            base, rd = m.group(3), m.group(4).strip()
+        plain_parts.append(base)
+        spoken_parts.append(rd or base)
+        pos = m.end()
+    if pos < len(raw):
+        tail = raw[pos:]
+        plain_parts.append(tail)
+        spoken_parts.append(tail)
+    reconstructed = "".join(plain_parts)
+    if reconstructed == clean_line or re.sub(r"([0-9０-９])パーセント", r"\g<1>％", reconstructed) == clean_line:
+        return "".join(spoken_parts)
+    # Safe fallback if ruby_markup had minor punctuation drift: Kanji-only longest-first token swap
     out = line
-    pairs = sorted(
-        {(base, rd) for base, rd in _RUBY_PAIR_RE.findall(ruby_markup) if base and rd and not base.isdigit()},
+    kanji_pairs = sorted(
+        {
+            (m.group(1) or m.group(3), (m.group(2) or m.group(4)).strip())
+            for m in _RUBY_INLINE_RE.finditer(raw)
+            if (m.group(1) or m.group(3)) and (m.group(2) or m.group(4))
+        },
         key=lambda kv: len(kv[0]),
         reverse=True,
     )
-    for base, rd in pairs:
-        if base in out:
+    for base, rd in kanji_pairs:
+        if base in out and not base.isdigit():
             out = out.replace(base, rd)
     return out
 

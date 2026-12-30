@@ -197,20 +197,29 @@ def main() -> int:
         "銃を杖にした近衛兵が手記を綴り、ナポレオンは退位した。",
         ruby_markup="銃[じゅう]を杖[つえ]にした近衛兵[このえへい]が手記[しゅき]を綴[つづ]り、ナポレオンは退位[たいい]した。",
     )
+    sp_overlap = voice._rekishi_aivis_spoken(
+        "清国は清の帝国で、大坂と大阪がある。",
+        ruby_markup="清国[しんこく]は清[しん]の帝国[ていこく]で、大坂[おおさか]と大阪[おおさか]がある。",
+    )
     _, _, ot_rows, _ = kotoba._cached_glass_pill_rows("「……俺も、さっきから同じこと考えてた」", "otona", "#ffffff", ())
     ot_max_w = max(im.width for im in ot_rows)
     kot_enc_src = inspect.getsource(kotoba.encode_cinema_v3)
     ren_dp_src = inspect.getsource(render.Scene.draw_parts)
     ren_fa_src = inspect.getsource(render.frame_at)
+    # Verify custom.py accepts voicevox:No.7/アナウンス on kotoba with 0 speaker/voice warnings
+    k12_no7_probs = [
+        p for p in custom.ai_fleet_problems({"date": "2027-01-02", "style": "kotoba", "speaker": "voicevox:No.7/アナウンス", "stage": "script", "scenes": []})
+    ] + custom.voice_warnings({"speaker": "voicevox:No.7/アナウンス", "scenes": []})
     checks.append((
-        all(w in sp_k08 for w in ("しんこく", "ぞうり", "さつぞく", "おおさか", "いわくらともみ"))
-        and all(w not in sp_k08 for w in ("清国", "薩賊", "岩倉具視"))
-        and all(w in sp_k06 for w in ("つえ", "このえへい", "しゅき", "たいい"))
+        sp_k08 == "りんごくのしんこくがやぶれ、ぞうりのうらにさつぞくとかき、おおさかでいわくらともみがうごいた。"
+        and sp_k06 == "じゅうをつえにしたこのえへいがしゅきをつづり、ナポレオンはたいいした。"
+        and sp_overlap == "しんこくはしんのていこくで、おおさかとおおさかがある。"
+        and not k12_no7_probs
         and ot_max_w <= 708
         and "full_text=True" in kot_enc_src
         and 'self.index == 0 and style.layout == "magazine"' in ren_dp_src
         and 'style.layout == "magazine" and cut not in ("dip", "flash")' in ren_fa_src,
-        "Cinema v6.1 fixes Aivis ruby TTS, K13 otona right-edge clipping, K12 complete cover, and K01 magazine Frame-0/cut ghosting",
+        "Cinema v6.1 fixes Aivis ruby TTS (100% particle-safe), K12 voicevox:No.7 validation, K13 otona clip, K12 cover, K01 magazine cuts",
     ))
 
     # 12. Cinema v6.1 Automatic Pre-Render Self-Check Guards (`custom.cinema_v61_selfcheck_problems` for date >= 2027-01-02)
