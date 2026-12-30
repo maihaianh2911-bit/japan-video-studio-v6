@@ -1480,29 +1480,33 @@ def draw_cross_section_card(frame: Image.Image, spec: dict, progress: float = 1.
 
     if tunnel and isinstance(tunnel.get("depth"), (int, float)):
         _, ty_t = map_pt(min_x, float(tunnel["depth"]))
-        ty_t = clamp(ty_t, zero_y + 44, gy1 - 14)
+        t_lo = min(gy1 - 14, zero_y + 44)
+        ty_t = clamp(ty_t, t_lo, gy1 - 14)
         for seg_x in range(int(gx0 + 16), int(gx1 - 24), 28):
             d.line((seg_x, ty_t, min(gx1 - 12, seg_x + 16), ty_t), fill=(56, 228, 255, 248), width=6)
         ftu = font_bold(29 if hero else 21)
         tu_lbl = _clean_cjk_label(tunnel.get("label") or f"海底下 {abs(int(tunnel['depth']))}m")
-        tu_y = max(zero_y + 34, ty_t - 12)
+        tu_y = max(min(gy1 - 14, zero_y + 34), ty_t - 12)
         if fault_y is not None and abs(tu_y - fault_y) < 32:
-            tu_y = min(gy1 - 8, ty_t + 30) if ty_t + 32 <= gy1 else max(zero_y + 34, fault_y - 34)
+            tu_y = min(gy1 - 8, ty_t + 30) if ty_t + 32 <= gy1 else max(min(gy1 - 14, zero_y + 34), fault_y - 34)
         d.text((gx0 + 14, tu_y), tu_lbl, font=ftu, fill=(125, 242, 255, 255),
                anchor="ls", stroke_width=4, stroke_fill=(0, 0, 0, 240))
 
     if marker and isinstance(marker.get("depth"), (int, float)):
-        my = clamp(map_pt(min_x, float(marker["depth"]))[1], zero_y + 24, gy1)
+        m_val = float(marker["depth"])
+        my_raw = map_pt(min_x, m_val)[1]
+        my = clamp(my_raw, gy0 + 14, gy1 - 10) if m_val >= 0 else clamp(my_raw, min(gy1 - 10, zero_y + 24), gy1)
         d.line((gx0, my, gx1, my), fill=(255, 68, 68, 235), width=4 if hero else 3)
         mlbl = _clean_cjk_label(marker.get("label") or f"{marker['depth']}m")
         fm = font_bold(34 if hero else 23)
         d.text((gx0 + 14, max(gy0 + 26, my - 10)), mlbl, font=fm, fill=(255, 152, 138, 255), anchor="ls",
                stroke_width=4 if hero else 3, stroke_fill=(0, 0, 0, 240))
     elif not (tower or fault or tunnel or ref_pier):
-        # Cinema v5.1: prevent bare unlabeled grey triangles when only `points` are supplied — auto-annotate peak/trough & sea level
+        # Cinema v5.1/v6.1: auto-annotate peak/trough & sea level without colliding with banks[0]
         f_auto = font_bold(24 if hero else 21)
         sea_lbl = "海面 0m"
-        if gy0 + 28 < zero_y < gy1 - 18:
+        has_left_bank = isinstance(banks, (list, tuple)) and len(banks) >= 1 and bool(_clean_cjk_label(banks[0]))
+        if gy0 + 28 < zero_y < gy1 - 18 and not has_left_bank:
             d.text((gx0 + 8, zero_y - 6), sea_lbl, font=f_auto, fill=(186, 230, 253, 245), anchor="ls",
                    stroke_width=3, stroke_fill=(0, 0, 0, 230))
         peak_pt = max(pts_raw, key=lambda p: p[1])
@@ -1824,7 +1828,8 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
             size -= 2
         fc = font_bold(size)
         line_h = round(size * 1.34)
-        base_y = min(1332 - (len(wrapped) - 1) * (line_h // 2), 1394 - (len(wrapped) - 1) * line_h)
+        # Cinema v6.1: ensure 2-row and 3-row stroked subtitles (with +12px stroke & +4px shadow) clear credit at y=1418 (top ~1400)!
+        base_y = min(1306 - (len(wrapped) - 1) * (line_h // 2), 1356 - (len(wrapped) - 1) * line_h)
         cx_mid = float(CHIRI_SAFE_CX)
 
         for idx, ln in enumerate(wrapped):
@@ -1986,10 +1991,24 @@ class ChiriEngine:
             z = int(cinfo.get("z", 5 if self.scope == "world" else 9))
             c_scope = str(cinfo.get("scope") or self.scope).strip().lower()
             source = cinfo.get("source") or ("esri" if c_scope == "world" else "gsi")
+            # Cinema v6.1: query land_mask rings across the FULL +-1 padded tile footprint so landmasses
+            # visible inside 9:16 pans/zooms are NEVER drowned in 94% solid navy ocean!
+            x0f, y0f = lonlat_to_tile_xy(w, n, z)
+            x1f, y1f = lonlat_to_tile_xy(e, s, z)
+            max_tile = (1 << z) - 1
+            ptx0 = max(0, int(math.floor(x0f)) - 1)
+            pty0 = max(0, int(math.floor(y0f)) - 1)
+            ptx1 = min(max_tile, int(math.ceil(x1f)) + 1)
+            pty1 = min(max_tile, int(math.ceil(y1f)) + 1)
+            ntiles = float(1 << z)
+            pw_lon = (ptx0 / ntiles) * 360.0 - 180.0
+            pe_lon = ((ptx1 + 1) / ntiles) * 360.0 - 180.0
+            pn_lat = math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * pty0 / ntiles))))
+            ps_lat = math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * (pty1 + 1) / ntiles))))
             if c_scope == "world":
-                lrings = world_rings_in_box(w - 2.0, s - 2.0, e + 2.0, n + 2.0)
+                lrings = world_rings_in_box(pw_lon - 1.0, ps_lat - 1.0, pe_lon + 1.0, pn_lat + 1.0)
             else:
-                lrings = rings_in_box(w - 0.3, s - 0.3, e + 0.3, n + 0.3) if source != "esri" else []
+                lrings = rings_in_box(pw_lon - 0.2, ps_lat - 0.2, pe_lon + 0.2, pn_lat + 0.2) if source != "esri" else []
             self.canvases[cname] = SatelliteCanvas(
                 w, s, e, n, z=z, local_rings=lrings, source=source, offline=offline,
                 theme="nekosuki" if self.nekosuki else "classic",
@@ -2078,7 +2097,9 @@ class ChiriEngine:
                         float(drag_cfg["from"][0]) + (float(drag_cfg["to"][0]) - float(drag_cfg["from"][0])) * d_prog,
                         float(drag_cfg["from"][1]) + (float(drag_cfg["to"][1]) - float(drag_cfg["from"][1])) * d_prog,
                     )
-                    rot_now = float(drag_cfg.get("rotate_from", -35.0)) + (float(drag_cfg.get("rotate", 0.0)) - float(drag_cfg.get("rotate_from", -35.0))) * d_prog
+                    rot_to = float(drag_cfg.get("rotate", 0.0))
+                    rot_from = float(drag_cfg.get("rotate_from", rot_to))
+                    rot_now = rot_from + (rot_to - rot_from) * d_prog
                     rings_draw = _shift_rings_equal_area(
                         rings_draw,
                         tuple(drag_cfg["src_ref"]),

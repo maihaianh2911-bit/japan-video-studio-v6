@@ -1193,7 +1193,10 @@ def _fetch_tile_bytes(url: str) -> bytes | None:
 def _decode_gsi_dem_tile(png_bytes: bytes | None) -> tuple[np.ndarray, np.ndarray]:
     if not png_bytes:
         return np.zeros((256, 256), dtype=np.float32), np.ones((256, 256), dtype=bool)
-    im = Image.open(BytesIO(png_bytes)).convert("RGB")
+    try:
+        im = Image.open(BytesIO(png_bytes)).convert("RGB")
+    except Exception:
+        return np.zeros((256, 256), dtype=np.float32), np.ones((256, 256), dtype=bool)
     arr = np.asarray(im, dtype=np.int32)
     x = arr[..., 0] * 65536 + arr[..., 1] * 256 + arr[..., 2]
     invalid = (x == 8388608)
@@ -1842,8 +1845,8 @@ def draw_opening_paradox_hook(
 
     x_left = 108
     max_w = 1040 if layout_mode != "bottom_left" else 1380
-    # Cinema v6.1: keep opening paradox headline comfortably above bottom Furigana subtitle bar (y ~ 900..1050)
-    y_eyebrow = 505 if layout_mode == "bottom_left" else 248
+    # Cinema v6.1: keep opening paradox headline + sub_note comfortably above 2-row bottom Furigana subtitle bar (bar_y0 = 830)
+    y_eyebrow = (432 if len(h_rows) >= 3 else 472) if layout_mode == "bottom_left" else 248
 
     # Eyebrow series badge
     f_eb = get_font(29, "mincho")
@@ -1870,13 +1873,13 @@ def draw_opening_paradox_hook(
         )
         cur_y += step_y
 
-    # Antique Gold / Amber-Bronze hairline rule + archival subject caption
-    rule_y = cur_y - round(step_y * 0.62) + 18
+    # Antique Gold / Amber-Bronze hairline rule + archival subject caption (strictly clear of y=830 subtitle bar)
+    rule_y = min(762, cur_y - round(step_y * 0.62) + 18) if layout_mode == "bottom_left" else (cur_y - round(step_y * 0.62) + 18)
     rule_w = min(max_w, int(max(d.textlength(r, font=f_h) for r in h_rows)))
     d.line((x_left, rule_y, x_left + max(320, rule_w), rule_y), fill=(*theme["gold"], 195), width=2)
     if sub_note:
         f_sub = get_font(24, "mincho")
-        d.text((x_left, rule_y + 38), sub_note, font=f_sub, fill=(*theme["muted"], 238), anchor="ls",
+        d.text((x_left, min(800, rule_y + 38) if layout_mode == "bottom_left" else rule_y + 38), sub_note, font=f_sub, fill=(*theme["muted"], 238), anchor="ls",
                stroke_width=3, stroke_fill=(0, 0, 0, 215))
 
     combined_hook = Image.alpha_composite(vig_rgba, lay)
@@ -2151,8 +2154,8 @@ def generate_rekishi_cover_9x16(release, beats, photos: dict, theme: dict) -> Im
     d.text((cw * 0.5 - wk * 0.5, ky0 + 37), kicker, font=f_kk, fill=(255, 255, 255, 255), anchor="ls",
            stroke_width=2, stroke_fill=(0, 0, 0, 180))
 
-    # Giant Hero Title (e.g. 新選組 / 朝鮮戦争)
-    main_title = str(cov_cfg.get("title") or rk_top.get("topic") or release.masthead or release.title).strip()
+    # Giant Hero Title (e.g. 新選組 / 朝鮮戦争) — flatten accidental newlines so textlength() never raises ValueError
+    main_title = " ".join(str(cov_cfg.get("title") or rk_top.get("topic") or release.masthead or release.title).splitlines()).strip()
     t_sz = 152 if len(main_title) <= 4 else (126 if len(main_title) <= 6 else 96)
     f_mt = get_font(t_sz, "mincho")
     while t_sz > 64 and d.textlength(main_title, font=f_mt) > 940:
@@ -2215,8 +2218,12 @@ def generate_rekishi_cover_16x9(release, beats, photos: dict, theme: dict) -> Im
     rk_top = extra.get("rekishi") or {}
     scene_rks = extra.get("scene_rekishis") or []
     rk_sc0 = (scene_rks[0] if scene_rks and isinstance(scene_rks[0], dict) else {}) or {}
-    p0_list = (photos or {}).get(0) or []
-    base = render_archival_shot(p0_list[0], 0.35, theme, fallback_idx=0, for_hook=True) if p0_list else Image.new("RGB", (W, H), theme["bg"])
+    cov16 = rk_top.get("cover_16x9") if isinstance(rk_top.get("cover_16x9"), dict) else {}
+    want_sc = int(cov16.get("scene_index", 0))
+    want_ph = int(cov16.get("photo_index", 0))
+    cand_list = (photos or {}).get(want_sc) or (photos or {}).get(0) or []
+    ph_sel = cand_list[min(max(0, want_ph), len(cand_list) - 1)] if cand_list else None
+    base = render_archival_shot(ph_sel, 0.35, theme, fallback_idx=want_ph, for_hook=True) if ph_sel is not None else Image.new("RGB", (W, H), theme["bg"])
     return draw_opening_paradox_hook(base, release, beats[0], rk_top, rk_sc0, theme)
 
 
@@ -2289,26 +2296,33 @@ class RekishiEngine:
 
         # 1. Scene 0 Opening Paradox Hook — strictly ONE unbroken continuous camera move per photo (ZERO double-zoom!)
         if kind == "hook":
+            n_hp = len(sphotos)
+            # Cinema v6.1: hold opening paradox title cleanly across the first shot (~4.5-7.5s), then dissolve away
+            # on multi-photo intro scenes so subsequent archival shots breathe full-screen without stuck left text!
+            hook_hold = min(7.5, max(4.5, s_dur / max(1, n_hp))) if n_hp >= 2 else s_dur + 1.0
             if sphotos:
-                n_hp = len(sphotos)
                 h_seg = max(0.2, s_dur) / n_hp
                 hp_i = min(n_hp - 1, int(local_t / h_seg))
                 sub_u = (local_t - hp_i * h_seg) / max(0.1, h_seg)
+                use_hook_stage = (local_t < hook_hold + 0.45)
                 base = render_archival_shot(
                     sphotos[hp_i], clamp(sub_u), self.theme,
-                    fallback_idx=hp_i, frame_idx=frame_idx, for_hook=True,
+                    fallback_idx=hp_i, frame_idx=frame_idx, for_hook=use_hook_stage,
                 )
             else:
-                n_hp = 0
                 base = Image.new("RGB", (W, H), self.theme["bg"])
-            # Cinema v6.1: hold opening paradox title cleanly across the first shot (~5.5-7.5s), then dissolve away
-            # on multi-photo intro scenes so subsequent archival shots breathe full-screen without stuck left text!
-            hook_hold = min(7.5, max(4.5, s_dur / max(1, n_hp))) if n_hp >= 2 else s_dur + 1.0
             if local_t <= hook_hold:
                 hook_frame = draw_opening_paradox_hook(base, self.release, beat, self.rk_top, cfg, self.theme)
             elif local_t < hook_hold + 0.45:
                 hook_ov = draw_opening_paradox_hook(base, self.release, beat, self.rk_top, cfg, self.theme)
-                hook_frame = Image.blend(hook_ov, base, ease((local_t - hook_hold) / 0.45))
+                base_full = (
+                    render_archival_shot(
+                        sphotos[hp_i], clamp(sub_u), self.theme,
+                        fallback_idx=hp_i, frame_idx=frame_idx, for_hook=False,
+                    )
+                    if sphotos else base
+                )
+                hook_frame = Image.blend(hook_ov, base_full, ease((local_t - hook_hold) / 0.45))
             else:
                 hook_frame = base
             return hook_frame, True, False
@@ -2506,7 +2520,11 @@ def stills_rekishi(beats, release, photos, out):
         rubies_s = engine.line_rubies[s_idx] if s_idx < len(engine.line_rubies) else ()
 
         for p_i in range(n_shots):
-            local_t = chap_dur + 10.0 * ((p_i + 0.55) / n_shots)
+            if s_idx == 0:
+                # Sample well inside photo[0] & hook_hold so scene-01.jpg always showcases the Opening Paradox Hook!
+                local_t = min(2.0, (10.0 / max(1, len(sphotos))) * 0.5)
+            else:
+                local_t = chap_dur + 10.0 * ((p_i + 0.55) / n_shots)
             frame, is_hook, _ = engine.render_visual_at(s_idx, local_t, sim_dur, s_idx * 10.0 + local_t)
             if beat.lines:
                 ln_idx = min(len(beat.lines) - 1, p_i)

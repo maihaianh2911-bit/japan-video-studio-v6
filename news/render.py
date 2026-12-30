@@ -295,7 +295,7 @@ KEYWORDS = ()   # "nazo": the words printed in colour in the captions and the ho
 
 def board_frame():
     """Retired board/xpost modules are purged in Cinema v6.0."""
-    raise RuntimeError(f"Retired board style {style.name!r} is disabled in Cinema v6.0")
+    raise RuntimeError(f"Retired board style {style.layout!r} is disabled in Cinema v6.0")
 
 
 def clear_uchu_caches():
@@ -2258,9 +2258,6 @@ def _kagaku_fast_grade(picture: Image.Image) -> Image.Image:
 
 
 def nazo_grade(picture):
-    if getattr(style, "rekishi", False):
-        from .rekishi import rekishi_caption_chunks
-        return rekishi_caption_chunks(line)
     if style.jintai:   # "jintai": natural clinical clarity, zero plastic oversharpening, deep MRI-slate top/foot veil
         if picture.info.get("zu_exact"):
             graded = picture.convert("RGBA")
@@ -2803,9 +2800,6 @@ def uchu_mark():
         return IKIMONO_YELLOW
     if style.yasei:
         return "#ffd43b"
-    if getattr(style, "rekishi", False):
-        from .rekishi import rekishi_caption_chunks
-        return rekishi_caption_chunks(line)
     if style.jintai:
         return "#4ff0c8"
     if style.tabi:
@@ -5202,8 +5196,8 @@ class Scene:
             if kind in ("fixed", "point", "card", "title") or only and kind != only:
                 continue
             if kind in ("tag", "rule"):
-                # Cinema v6.1: show K01 magazine Frame-0 era tag & rule at 100% width immediately (kills mid-word "■ 1972年・第" crop!)
-                if self.index == 0 and style.layout == "magazine":
+                # Cinema v6.1: show K01 magazine era tag & rule at 100% width across ALL scenes (kills 0.40s vanish on cuts & post-quote resets!)
+                if style.layout == "magazine":
                     amount = 1.0
                 else:
                     amount = ease((age - start - (0.0 if kind == "tag" else 0.12)) / (0.3 if kind == "tag" else 0.4))
@@ -5452,6 +5446,11 @@ def draw_spoken_caption(image, caption, age, span, marks=()):
             spoken.paste(255, (0, band[0], max(0, x - SWEEP // 2), band[1]))
             spoken.paste(sweep_edge(band[1] - band[0]), (x - SWEEP // 2, band[0]))
         done -= row_total
+    if style.layout == "magazine":
+        # Cinema v6.1: pale and full are identical on magazine; paste full once (avoid double-compositing anti-aliased edges!)
+        mag_layer = faded(full, amount) if amount < 1 else full
+        image.paste(mag_layer, (0, max(1254, top) if len(rows) >= 3 else top), mag_layer)
+        return
     if style.layout != "full":   # "full": nothing before the voice reaches it, the words come as they are spoken
         pale_layer = faded(pale, amount) if amount < 1 else pale
         image.paste(pale_layer, (0, top), pale_layer)
@@ -5717,9 +5716,6 @@ def draw_kagaku_hud(frame: Image.Image, cfg: dict, scene_age: float, scene_span:
 
 
 def _clean_2tier_palette():
-    if getattr(style, "rekishi", False):
-        from .rekishi import rekishi_caption_chunks
-        return rekishi_caption_chunks(line)
     if style.jintai:
         return "jintai", (6, 18, 24, 198), (79, 240, 200, 145), (153, 246, 228, 170), "#4ff0c8"
     if style.tabi:
@@ -7413,12 +7409,19 @@ def frame_at(scenes, number, moment):
     if number and moment - scenes[number].start < length:
         old = scenes[number - 1].render(moment)
         amount = (moment - scenes[number].start) / length
-        if style.layout == "magazine" and cut not in ("dip", "flash"):
-            # Cinema v6.1: cross-dissolve ONLY the top archival photo stage (0..MAG_HEIGHT) on magazine cuts;
-            # keep the lower white editorial text page hard-cut so two headlines NEVER ghost/overlap each other!
-            blended_top = transition(old, frame, ease(amount), cut).crop((0, 0, W, MAG_HEIGHT))
+        if style.layout == "magazine":
+            # Cinema v6.1: isolate transition strictly to top photo stage (0..MAG_HEIGHT) for ALL cuts (including dip/flash),
+            # pass linear amount to slide/zoom/flip (no double-easing), and re-paste stationary fixed kicker badge!
+            t_amt = amount if cut in ("dip", "flash", "slide", "zoom", "flip") else ease(amount)
+            top_old = old.crop((0, 0, W, MAG_HEIGHT))
+            top_new = frame.crop((0, 0, W, MAG_HEIGHT))
+            blended_top = transition(top_old, top_new, t_amt, cut)
             frame = frame.copy()
             frame.paste(blended_top, (0, 0))
+            if cut not in ("dip", "flash"):
+                for kind, part, at, _ in scenes[number].parts:
+                    if kind == "fixed" and at[1] < MAG_HEIGHT:
+                        frame.paste(part, at, part)
         else:
             frame = transition(old, frame, amount if cut in ("dip", "flash") else ease(amount), cut)
         if staged_fast and cut not in ("dip", "flash"):
@@ -7656,7 +7659,7 @@ def encode(beats, release, photos, demo, intervals, captions, wav, out):
         from . import kotoba
         return kotoba.encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav, out)
     if style.koshitsu or style.neon or style.ura or style.yasei or style.okane or style.showa_cinema:
-        raise RuntimeError(f"Retired style {style.name!r} is disabled in Cinema v6.0")
+        raise RuntimeError(f"Retired style {style.layout!r} is disabled in Cinema v6.0")
     global QUOTE_ON, _SCENE_HAS_RIBBON
     board = None
     if style.talk:   # the board frames: where the board stands, before the scenes are laid out
@@ -7791,7 +7794,7 @@ def stills(beats, release, photos, out):
         from . import kotoba
         return kotoba.stills_cinema_v3(beats, release, photos, out)
     if style.koshitsu or style.neon or style.ura or style.yasei or style.okane or style.showa_cinema:
-        raise RuntimeError(f"Retired style {style.name!r} is disabled in Cinema v6.0")
+        raise RuntimeError(f"Retired style {style.layout!r} is disabled in Cinema v6.0")
     global QUOTE_ON, _SCENE_HAS_RIBBON
     grain = Grain() if style.grain else None
     tiles = []

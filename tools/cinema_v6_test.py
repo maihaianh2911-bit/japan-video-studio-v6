@@ -217,8 +217,8 @@ def main() -> int:
         and not k12_no7_probs
         and ot_max_w <= 708
         and "full_text=True" in kot_enc_src
-        and 'self.index == 0 and style.layout == "magazine"' in ren_dp_src
-        and 'style.layout == "magazine" and cut not in ("dip", "flash")' in ren_fa_src,
+        and 'if style.layout == "magazine":' in ren_dp_src
+        and 'if style.layout == "magazine":' in ren_fa_src,
         "Cinema v6.1 fixes Aivis ruby TTS (100% particle-safe), K12 voicevox:No.7 validation, K13 otona clip, K12 cover, K01 magazine cuts",
     ))
 

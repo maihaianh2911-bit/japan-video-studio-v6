@@ -466,8 +466,13 @@ def _cached_center_reveal_layer(lead: str, title: str, ruby_pairs: tuple[tuple[s
         )
 
     has_ruby = bool(ruby_pairs and title)
-    title_yc = 874 if lead_im is not None else 846
-    lead_yc = (title_yc - (124 if has_ruby else 96)) if lead_im is not None else 756
+    title_yc = 884 if lead_im is not None else 846
+    # Compute dynamic lead separation from actual title+ruby vertical metrics so 122px titles NEVER collide with lead!
+    t_top_est = title_yc - (title_im.height // 2) + (title_im.getbbox()[1] if (title_im and title_im.getbbox()) else title_pad)
+    base_r_sz_est = max(25, min(33, int(round(t_sz * 0.35))))
+    ruby_band_h = (base_r_sz_est + 22) if has_ruby else 0
+    lead_h_half = ((lead_im.getbbox()[3] - lead_im.getbbox()[1]) // 2) if (lead_im and lead_im.getbbox()) else (l_sz // 2)
+    lead_yc = min(title_yc - (124 if has_ruby else 96), t_top_est - ruby_band_h - 18 - lead_h_half) if lead_im is not None else 756
 
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow, "RGBA")
@@ -531,9 +536,8 @@ def _cached_center_reveal_layer(lead: str, title: str, ruby_pairs: tuple[tuple[s
                     cur_cx = span_cx - tot_tracked_w * 0.5
                     for cim, adv in zip(char_ims, advs):
                         cb = cim.getbbox()
-                        ch_h = (cb[3] - cb[1]) if cb else r_sz
                         rx = int(round(cur_cx + adv * 0.5 - cim.width * 0.5))
-                        ry = int(round(kanji_top_y - 2 - ch_h * 0.5 - cim.height * 0.5))
+                        ry = int(round(kanji_top_y - 6 - (cb[3] if cb else cim.height)))
                         rx = max(SAFE_LEFT, min(SAFE_RIGHT - cim.width, rx))
                         layer.alpha_composite(cim, (rx, ry))
                         cur_cx += adv + extra_gap
@@ -544,9 +548,8 @@ def _cached_center_reveal_layer(lead: str, title: str, ruby_pairs: tuple[tuple[s
                         shadow_blur=4.5, shadow_offset=(0, 2), shadow_alpha=185, pad=10,
                     )
                     rb = rim.getbbox()
-                    rh = (rb[3] - rb[1]) if rb else r_sz
                     rx = int(round(span_cx - rim.width * 0.5))
-                    ry = int(round(kanji_top_y - 2 - rh * 0.5 - rim.height * 0.5))
+                    ry = int(round(kanji_top_y - 6 - (rb[3] if rb else rim.height)))
                     rx = max(SAFE_LEFT, min(SAFE_RIGHT - rim.width, rx))
                     layer.alpha_composite(rim, (rx, ry))
 
@@ -702,13 +705,19 @@ def _build_shot_timeline(beats, photos: dict, intervals: list[tuple[float, float
             continue
 
         n_p = len(sphotos)
-        for p_i, ph in enumerate(sphotos):
+        starts = [s_start]
+        for p_i in range(1, n_p):
+            ph = sphotos[p_i]
             p_line = getattr(ph, "line", -1)
-            if isinstance(p_line, int) and 0 <= p_line < len(line_starts) and p_i > 0:
-                ta = line_starts[p_line]
+            if isinstance(p_line, int) and 0 < p_line < len(line_starts):
+                cand = line_starts[p_line]
             else:
-                ta = s_start + s_dur * p_i / n_p
-            tb = s_end if p_i + 1 == n_p else (s_start + s_dur * (p_i + 1) / n_p)
+                rem = n_p - p_i
+                cand = starts[-1] + (s_end - starts[-1]) / (rem + 1)
+            starts.append(max(starts[-1] + 0.2, min(s_end - 0.2 * (n_p - p_i), cand)))
+        for p_i, ph in enumerate(sphotos):
+            ta = starts[p_i]
+            tb = starts[p_i + 1] if p_i + 1 < n_p else s_end
             shots.append((ta, max(ta + 0.05, tb), ph, s_idx, global_sh_idx))
             global_sh_idx += 1
 
@@ -753,6 +762,9 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
             # Cinema v6.0: cap center heading duration (<= 3.8s Scene 0, <= 3.0s body reveals)
             # so headings never block central artifacts/armor for 12-14s!
             max_hold = 3.8 if s_idx == 0 else 3.0
+            sc_m = scene_misuteris[s_idx] if s_idx < len(scene_misuteris) and isinstance(scene_misuteris[s_idx], dict) else {}
+            if isinstance(sc_m.get("hold"), (int, float)):
+                max_hold = min(max_hold, max(1.0, float(sc_m["hold"])))
             rev_end = min(sc_end, sc_start + max_hold)
             if moment < rev_end:
                 fade_out = clamp((rev_end - moment) / 0.30, 0.0, 1.0)
@@ -814,7 +826,7 @@ def stills_misuteri(beats, release, photos, out: Path) -> None:
         lead, title, ruby_pairs = _resolve_scene_reveal(s_idx, scene_misuteris, release)
         for p_i, ph in enumerate(sphotos):
             frame = _render_shot_at(ph, 0.45, shot_num, moment=shot_num * 4.2 + 1.8)
-            if lead or title:
+            if p_i == 0 and (lead or title):
                 rgba = frame.convert("RGBA")
                 rgba.alpha_composite(_cached_center_reveal_layer(lead, title, ruby_pairs))
                 frame = rgba.convert("RGB")
