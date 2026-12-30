@@ -705,8 +705,8 @@ def audit_single_render(
                 duration=dur_pf,
             )
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        problems.append(f"preflight runner error: {exc}")
     return (len(problems) == 0), problems
 
 

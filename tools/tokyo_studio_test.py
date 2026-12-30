@@ -46,12 +46,12 @@ def main() -> int:
     # 2. Calibration memory JSON valid & contains calibrated backtest proof
     mem = kit.load_calibration_memory()
     checks.append((
-        mem.get("schema_version") in ("6.0", "6.5")
+        mem.get("schema_version") in ("6.0", "6.5", "7.0")
         and len(mem.get("empirical_laws", [])) >= 10
         and len(mem.get("backtest_history", [])) >= 1
         and mem["backtest_history"][-1].get("spearman_rho_score_vs_retention", 0.0) >= 0.75
         and mem["backtest_history"][-1].get("flaw_recall_pct", 0.0) >= 90.0,
-        "docs/CALIBRATION-MEMORY.json holds schema v6.5, >=10 empirical laws, and calibrated blind backtest proof",
+        "docs/CALIBRATION-MEMORY.json holds schema v7.0, >=10 empirical laws, and calibrated blind backtest proof",
     ))
 
     # 3. Blind prompt zero-leakage guarantee + channel-dedicated Director specialization
@@ -161,6 +161,75 @@ def main() -> int:
     checks.append((
         "神谷怜" in img_qc and "director_k10_kamiya" in img_qc and "中国兵馬俑" in img_qc,
         "Gate 3 build_image_qc_prompt routes channel specialist Director to guard cultural/historical accuracy before render",
+    ))
+
+    # 11. v7.0 Frozen Lock: CALIBRATION-MEMORY.json has exact keys for all 36 personas + all 9 specialist directors
+    pcal = mem.get("persona_calibration", {})
+    all_agent_ids = set(kit.PERSONAS.keys()) | {d["id"] for d in kit.CHANNEL_DIRECTORS.values()}
+    missing_cal = sorted(all_agent_ids - set(pcal.keys()))
+    checks.append((
+        len(missing_cal) == 0 and all(float(pcal[d["id"]].get("weight", 0)) >= 1.3 for d in kit.CHANNEL_DIRECTORS.values()),
+        "v7.0 Lock: CALIBRATION-MEMORY.json covers 100% of all 36 personas + 9 specialist directors (0 stale/missing keys)",
+    ))
+
+    # 12. v7.0 Frozen Lock: Long 16:9 (K06/K08) enforces stricter 8.0/7.8 thresholds via _infer_format_kind
+    borderline_p = [dict(p, overall_score=7.85) for p in good_personas]
+    borderline_d = dict(good_dir, overall_score=7.65, persona_id="director_k06_takayanagi")
+    inferred_long = kit._infer_format_kind("K06", {"duration_s": 340.0})
+    agg_short = kit.aggregate_candidate_verdicts("K01", borderline_p, borderline_d, format_kind="short_9x16")
+    agg_long = kit.aggregate_candidate_verdicts("K06", borderline_p, borderline_d, format_kind=inferred_long)
+    checks.append((
+        inferred_long == "long_16x9" and agg_short["gate_verdict"] == "PASS" and agg_long["gate_verdict"] == "REVISE",
+        "v7.0 Lock: Long 16:9 (K06/K08) automatically enforces stricter long_16x9 PASS thresholds (8.0/7.8)",
+    ))
+
+    # 13. v7.0 Frozen Lock: Long 16:9 multimodal prompts cover late Acts 4-5 (210000-450000ms) with zero blind spot
+    with tempfile.TemporaryDirectory() as td:
+        pdir_l = Path(td) / "K06"
+        pdir_l.mkdir()
+        (pdir_l / "cover.jpg").write_bytes(b"")
+        (pdir_l / "video.mp4").write_bytes(b"x")
+        lp_p = kit.build_blind_persona_prompt(
+            "K06", pdir_l, "k06_fujita_koichi", kit.CHANNEL_ROUTING["K06"]["genre_jp"],
+            kit.CHANNEL_ROUTING["K06"]["viral_anchor_jp"], "テスト", "テスト #世界史",
+            multimodal=True, format_kind="long_16x9",
+        )
+        lp_d = kit.build_blind_director_prompt(
+            "K06", pdir_l, kit.CHANNEL_ROUTING["K06"]["genre_jp"],
+            kit.CHANNEL_ROUTING["K06"]["viral_anchor_jp"], "テスト", "テスト #世界史",
+            format_kind="long_16x9", channel_id="K06",
+        )
+        checks.append((
+            "210000〜450000ms" in lp_p and "210000〜450000ms" in lp_d,
+            "v7.0 Lock: Long 16:9 Gate 5 prompts audit full timeline including Acts 4-5 (210000-450000ms)",
+        ))
+
+    # 14. v7.0 Frozen Lock: K01 magazine Short pacing guard active & post_render_gate does not swallow preflight errors
+    from tools import tiktok_preflight as pf_mod
+    k01_bloated = pf_mod.check_pacing_budget({"style": "magazine", "date": "2027-01-01"}, duration=76.0)
+    prg_src = (ROOT / "tools" / "post_render_gate.py").read_text(encoding="utf-8")
+    checks.append((
+        len(k01_bloated) == 1 and "preflight runner error:" in prg_src,
+        "v7.0 Lock: K01 magazine Shorts >74.5s blocked by tiktok_preflight & post_render_gate surfaces preflight errors",
+    ))
+
+    # 15. v7.0 Frozen Lock: All 3 Antigravity workflow scripts parse cleanly & enforce gentle max_concurrent + resume
+    import ast
+    wf_ok = True
+    for wf_name in ("tokyo_studio_workflow.py", "script_tournament_workflow.py", "image_qc_workflow.py"):
+        wf_p = ROOT / "tools" / wf_name
+        if not wf_p.is_file():
+            wf_ok = False
+            break
+        src = wf_p.read_text(encoding="utf-8")
+        compile(src, str(wf_p), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+        if "max_concurrent" not in src or "resume" not in src:
+            wf_ok = False
+            break
+    iq_spec = kit.prepare_image_qc_spec([{"channel_id": "K10", "sheet_path": "sheet.jpg", "topic_ja": "テスト"}])
+    checks.append((
+        wf_ok and len(iq_spec["jobs"]) == 1 and iq_spec["jobs"][0]["director_id"] == "director_k10_kamiya",
+        "v7.0 Lock: All 3 workflows (Gate 2/3/5) pass AST check, enforce gentle concurrency + resume, and wire Gate 3 CLI",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

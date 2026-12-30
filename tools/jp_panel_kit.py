@@ -879,6 +879,43 @@ def load_calibration_memory(path: Path = CALIBRATION_MEMORY_PATH) -> dict[str, A
     return {"persona_calibration": {}, "empirical_laws": [], "pass_thresholds": {}}
 
 
+def _lookup_persona_cal(cal: dict[str, Any], pid: str) -> dict[str, Any]:
+    """Lookup calibration entry by exact v6.5/v7.0 ID, with automatic suffix fallback for legacy v6.0 keys."""
+    if not pid or not isinstance(cal, dict):
+        return {}
+    if pid in cal:
+        return cal[pid]
+    # e.g. 'k01_sato_kenichi' -> 'sato_kenichi'
+    if "_" in pid:
+        tail = pid.split("_", 1)[1]
+        if tail in cal:
+            return cal[tail]
+    if pid.startswith("director_") and "director_kuroda" in cal:
+        return cal["director_kuroda"]
+    return {}
+
+
+def _infer_format_kind(
+    candidate_id: str,
+    objective: dict[str, Any] | None = None,
+    format_map: dict[str, str] | None = None,
+    channel_map: dict[str, str] | None = None,
+) -> str:
+    """Resolve 'long_16x9' vs 'short_9x16' deterministically so Long channels K06/K08 are never graded as Shorts."""
+    if format_map and candidate_id in format_map:
+        return str(format_map[candidate_id])
+    ch = str((channel_map or {}).get(candidate_id) or candidate_id).upper()
+    if ch in CHANNEL_ROUTING:
+        return str(CHANNEL_ROUTING[ch]["format"])
+    for long_code in ("K06", "K08", "KENH06", "KENH08", "LONG-01", "LONG-02"):
+        if long_code in candidate_id.upper():
+            return "long_16x9"
+    dur = float((objective or {}).get("duration_s") or 0.0)
+    if dur >= 180.0:
+        return "long_16x9"
+    return "short_9x16"
+
+
 def build_blind_persona_prompt(
     candidate_id: str,
     packet_dir: Path,
@@ -899,21 +936,25 @@ def build_blind_persona_prompt(
     if multimodal and video_path.is_file():
         if format_kind == "long_16x9":
             media_steps = (
-                "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
+                "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0）】\n"
                 f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n"
-                f"2. `read_file` で実際の動画 `{video_path}` の冒頭20秒を映像＋音声つきで視聴せよ：\n"
-                "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 20000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                f"3. 続いて中盤 `{video_path}`（60000ms〜180000ms, FPS=0.15, ContentLayers=['frames', 'audio']）を確認せよ。\n"
-                "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
+                "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
+                f"3. `read_file` で中盤前半 `{video_path}`（60000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
+                f"4. `read_file` で後半〜結末 `{video_path}`（210000〜450000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
+                "※ 重要: 上記4つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
         else:
+            is_critical = p.get("archetype") == "critical_factchecker"
+            body_fps = 0.5 if is_critical else 0.33
+            body_res = "medium" if is_critical else "low"
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
                 f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）をスマホ一覧画面の感覚で1秒確認せよ。\n"
                 f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}`\n"
-                f"3. 続いて `{video_path}` の**本編（10000ms〜75000ms）**も映像＋音声つきで確認せよ：\n"
-                "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 75000, 'FPS': 0.25, 'MediaResolution': 'low'}`\n"
+                f"3. 続いて `{video_path}` の**本編（10000ms〜78000ms）**も映像＋音声つきで確認せよ：\n"
+                f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 78000, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
                 "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
 
@@ -984,15 +1025,16 @@ def build_blind_director_prompt(
     if format_kind == "long_16x9":
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認。\n"
-            f"2. `read_file` で `{video_path}` の0〜20000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-            f"3. `read_file` で `{video_path}` の60000〜180000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
-            "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+            f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
+            f"3. `read_file` で `{video_path}` の中盤前半60000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+            f"4. `read_file` で `{video_path}` の後半〜結末210000〜450000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
+            "※ 重要: 上記4回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
         )
     else:
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n"
             f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
-            f"3. `read_file` で `{video_path}` の**10000〜80000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 80000, 'FPS': 0.25, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+            f"3. `read_file` で `{video_path}` の**10000〜80000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 80000, 'FPS': 0.5, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
             "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
         )
 
@@ -1108,8 +1150,9 @@ def aggregate_candidate_verdicts(
 
     for v in persona_verdicts:
         pid = v.get("persona_id", "")
-        w = float(cal.get(pid, {}).get("weight", 1.0))
-        bias = float(cal.get(pid, {}).get("score_bias_offset", 0.0))
+        p_cal_entry = _lookup_persona_cal(cal, pid)
+        w = float(p_cal_entry.get("weight", 1.0))
+        bias = float(p_cal_entry.get("score_bias_offset", 0.0))
         adj_score = max(1.0, min(10.0, float(v.get("overall_score", 5.0)) + bias))
         p_scores.append(adj_score)
         weighted_sum += adj_score * w
@@ -1138,8 +1181,8 @@ def aggregate_candidate_verdicts(
     n_p = max(len(persona_verdicts), 1)
     median_p_score = round(statistics.median(p_scores), 2) if p_scores else 0.0
     director_score = float(director_verdict.get("overall_score", median_p_score)) if director_verdict else median_p_score
-    d_pid = (director_verdict or {}).get("persona_id", "director_kuroda")
-    d_w = float(cal.get(d_pid, cal.get("director_kuroda", {})).get("weight", 1.35))
+    d_pid = (director_verdict or {}).get("persona_id", "director_k01_kuroda")
+    d_w = float(_lookup_persona_cal(cal, d_pid).get("weight", 1.35))
     if director_verdict:
         weighted_sum += director_score * d_w
         weight_total += d_w
@@ -1181,7 +1224,8 @@ def aggregate_candidate_verdicts(
 
     min_med = float(thresh.get("median_overall_score_min", 7.8))
     min_dir = float(thresh.get("director_score_min", 7.5))
-    min_3s = float(thresh.get("watch_past_3s_rate_min", 0.75)) * 100.0
+    min_hold_key = "watch_past_15s_rate_min" if format_kind == "long_16x9" else "watch_past_3s_rate_min"
+    min_3s = float(thresh.get(min_hold_key, 0.75)) * 100.0
     max_ai = float(thresh.get("max_ai_smell_score", 3.5))
     if (
         median_p_score >= min_med
@@ -1450,6 +1494,8 @@ def prepare_blind_jobs(
     mem = load_calibration_memory()
     pcal = mem.get("persona_calibration", {})
     objective_map: dict[str, Any] = {}
+    format_map: dict[str, str] = {}
+    channel_map: dict[str, str] = {}
     jobs: list[dict[str, Any]] = []
 
     for sub in sorted(packets_dir.iterdir()):
@@ -1464,6 +1510,8 @@ def prepare_blind_jobs(
         director = CHANNEL_DIRECTORS[ch]
         genre_jp = meta.get("genre_jp") or cfg["genre_jp"]
         fmt = cfg["format"]
+        format_map[cid] = fmt
+        channel_map[cid] = ch
 
         obj = analyze_video_objective(
             sub / "video.mp4", sub / "cover.jpg", caption_text=cap, script_text=scr, genre_jp=genre_jp,
@@ -1473,7 +1521,7 @@ def prepare_blind_jobs(
         for pid in cfg["personas"]:
             cal_note = ""
             if use_calibration_notes:
-                offset = float(pcal.get(pid, {}).get("score_bias_offset", 0.0))
+                offset = float(_lookup_persona_cal(pcal, pid).get("score_bias_offset", 0.0))
                 if offset <= -0.4:
                     cal_note = f"あなたは過去のブラインド審査で甘く採点する傾向があった（補正 {offset:+.2f}）。より辛口に採点せよ。"
             prompt = build_blind_persona_prompt(
@@ -1482,7 +1530,7 @@ def prepare_blind_jobs(
                 multimodal=multimodal, format_kind=fmt, calibration_notes=cal_note,
             )
             jobs.append({
-                "candidate_id": cid, "channel_id": ch, "persona_id": pid, "kind": "persona",
+                "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": pid, "kind": "persona",
                 "role": f"{cid} | {PERSONAS[pid]['name_ja']} ({PERSONAS[pid]['age']}{PERSONAS[pid]['gender']}·{PERSONAS[pid]['archetype']})",
                 "prompt": prompt, "schema": PERSONA_VERDICT_SCHEMA,
             })
@@ -1493,7 +1541,7 @@ def prepare_blind_jobs(
             format_kind=fmt, channel_id=ch, objective=obj,
         )
         jobs.append({
-            "candidate_id": cid, "channel_id": ch, "persona_id": director["id"], "kind": "director",
+            "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": director["id"], "kind": "director",
             "role": f"{cid} | Director {director['name_ja']} ({ch} Specialist)",
             "prompt": dir_prompt, "schema": DIRECTOR_VERDICT_SCHEMA,
         })
@@ -1501,6 +1549,8 @@ def prepare_blind_jobs(
     return {
         "packets_dir": str(packets_dir.resolve()),
         "multimodal": multimodal,
+        "format_map": format_map,
+        "channel_map": channel_map,
         "objective": objective_map,
         "jobs": jobs,
     }
@@ -1562,8 +1612,33 @@ def build_image_qc_prompt(
 """
 
 
+def prepare_image_qc_spec(items: list[dict[str, str]]) -> dict[str, Any]:
+    """Build a Gate 3 Pre-Render Image & Cultural Accuracy QC spec for `tools/image_qc_workflow.py`."""
+    jobs: list[dict[str, Any]] = []
+    for item in items:
+        ch = str(item["channel_id"]).upper()
+        d = CHANNEL_DIRECTORS[ch]
+        sheet_p = Path(item["sheet_path"]).resolve()
+        prompt = build_image_qc_prompt(
+            channel_id=ch,
+            sheet_path=sheet_p,
+            topic_ja=item["topic_ja"],
+            script_summary_ja=item.get("script_summary_ja", ""),
+        )
+        jobs.append({
+            "channel_id": ch,
+            "director_id": d["id"],
+            "role": f"Gate 3 Image QC | {ch} Director {d['name_ja']}",
+            "sheet_path": str(sheet_p),
+            "topic_ja": item["topic_ja"],
+            "prompt": prompt,
+            "schema": IMAGE_QC_SCHEMA,
+        })
+    return {"jobs": jobs}
+
+
 def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
-    """Build a complete Gate 2 multi-channel tournament spec (3 writers + 5 specialist judges per channel)."""
+    """Build a complete Gate 2 multi-channel tournament spec (3 writers + 5 specialist judges + Phase 3 polish metadata)."""
     channels_out: list[dict[str, Any]] = []
     for item in topics:
         ch = str(item["channel_id"]).upper()
@@ -1597,11 +1672,27 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
         })
         channels_out.append({
             "channel_id": ch,
+            "format": cfg["format"],
+            "genre_jp": cfg["genre_jp"],
+            "viral_anchor_jp": cfg["viral_anchor_jp"],
+            "director_name_ja": d["name_ja"],
+            "director_role_ja": d["role_ja"],
             "topic_brief": item["topic_brief"],
             "writers": writers,
             "judges": judges,
         })
     return {"channels": channels_out}
+
+
+def _cmd_prepare_image_qc(args: argparse.Namespace) -> int:
+    raw_items = json.loads(Path(args.items).read_text(encoding="utf-8"))
+    items = raw_items.get("items", raw_items) if isinstance(raw_items, dict) else raw_items
+    doc = prepare_image_qc_spec(items)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Prepared Gate 3 Image QC: {len(doc['jobs'])} specialist director job(s) -> {out}")
+    return 0
 
 
 def _cmd_prepare_tournament(args: argparse.Namespace) -> int:
@@ -1643,12 +1734,23 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
     verdicts_doc = json.loads(Path(args.verdicts).read_text(encoding="utf-8"))
     raw_map = verdicts_doc.get("raw", verdicts_doc)
     obj_map = verdicts_doc.get("objective", {})
+    fmt_map = verdicts_doc.get("format_map", {})
+    ch_map = verdicts_doc.get("channel_map", {})
     aggregated = {
-        cid: aggregate_candidate_verdicts(cid, payload.get("personas", []), payload.get("director"), obj_map.get(cid))
+        cid: aggregate_candidate_verdicts(
+            cid,
+            payload.get("personas", []),
+            payload.get("director"),
+            obj_map.get(cid),
+            format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+        )
         for cid, payload in sorted(raw_map.items())
     }
     if args.out:
-        Path(args.out).write_text(json.dumps({"objective": obj_map, "aggregated": aggregated}, ensure_ascii=False, indent=2), encoding="utf-8")
+        Path(args.out).write_text(
+            json.dumps({"format_map": fmt_map, "objective": obj_map, "aggregated": aggregated}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
     print(json.dumps(aggregated, ensure_ascii=False, indent=2))
     return 0
 
@@ -1658,8 +1760,16 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
     truth_doc = json.loads(Path(args.truth).read_text(encoding="utf-8"))
     raw_map = verdicts_doc.get("raw", verdicts_doc)
     obj_map = verdicts_doc.get("objective", {})
+    fmt_map = verdicts_doc.get("format_map", {})
+    ch_map = verdicts_doc.get("channel_map", {})
     aggregated = {
-        cid: aggregate_candidate_verdicts(cid, payload.get("personas", []), payload.get("director"), obj_map.get(cid))
+        cid: aggregate_candidate_verdicts(
+            cid,
+            payload.get("personas", []),
+            payload.get("director"),
+            obj_map.get(cid),
+            format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+        )
         for cid, payload in raw_map.items()
     }
     summary = evaluate_backtest(aggregated, raw_map, truth_doc)
@@ -1672,7 +1782,7 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Tokyo Studio v6.5 — 9 Dedicated Channel Studios (45 Japanese Specialist Agents)")
+    parser = argparse.ArgumentParser(description="Tokyo Studio v7.0 — 9-Channel Frozen Standard (45 Japanese Specialist Agents)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_m = sub.add_parser("measure")
@@ -1690,6 +1800,11 @@ def main(argv: list[str] | None = None) -> int:
     p_pt.add_argument("--topics", required=True)
     p_pt.add_argument("--out", required=True)
     p_pt.set_defaults(func=_cmd_prepare_tournament)
+
+    p_iq = sub.add_parser("prepare-image-qc")
+    p_iq.add_argument("--items", required=True)
+    p_iq.add_argument("--out", required=True)
+    p_iq.set_defaults(func=_cmd_prepare_image_qc)
 
     p_ag = sub.add_parser("aggregate")
     p_ag.add_argument("--verdicts", required=True)

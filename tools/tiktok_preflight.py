@@ -243,7 +243,7 @@ def check_pacing_budget(story_data: dict | None, duration: float = 0.0) -> list[
     if story_date < V5_1_FROM or style_name == "rekishi":
         return []
     problems: list[str] = []
-    if duration > 74.5 and style_name in ("fushi", "misuteri", "kotoba", "otona", "chiri"):
+    if duration > 74.5 and style_name in ("magazine", "fushi", "misuteri", "kotoba", "otona", "chiri"):
         problems.append(
             f"preflight pacing: {style_name!r} Short duration {duration:.1f}s exceeds 74.5s v5.1 retention ceiling "
             f"(target 60–69s BKT sweet spot)"

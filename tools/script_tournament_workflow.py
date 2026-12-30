@@ -1,13 +1,13 @@
-"""Tokyo Studio v6.5 — Gate 2 Multi-Channel Script Tournament Workflow (`tools/script_tournament_workflow.py`).
+"""Tokyo Studio v7.0 — Gate 2 Multi-Channel Script Tournament + Hook Lab + Debate/Kana Audit (`tools/script_tournament_workflow.py`).
 
-Executed via the Antigravity `run_workflow` tool. Takes a list of topics (up to all 9 channels at once)
-and runs a full 2-stage Japanese Script Tournament completely in parallel:
-  - Phase 1 (Divergent Writers): Launches 3 divergent Japanese scriptwriters per channel (up to 27 writers
-    simultaneously — Angle A: Paradox/Numbers, Angle B: Human Drama, Angle C: Comparison/Save).
-  - Phase 2 (Blind Niche Judging): Anonymizes the 3 scripts per channel (`OPT_1`, `OPT_2`, `OPT_3`) and
-    routes them to that channel's DEDICATED Specialist Director + 4 DEDICATED Niche Japanese Personas
-    (up to 45 specialist agents simultaneously!) to rank all 3 options, pick the Champion, flag any
-    AI-translation odor / TTS homophone traps / weak 0.0s hook, and output exact surgical fixes.
+Executed via the Antigravity `run_workflow` tool in gentle, bounded micro-batches (`max_concurrent=3`,
+`resume=True`) — pure text, 0% video RAM:
+  - Phase 1 (Divergent Writers): 3 divergent Japanese scriptwriters per channel (Angles A/B/C).
+  - Phase 2 (Blind Niche Judging): Channel-dedicated Specialist Director + 4 Niche Personas pick Champion.
+  - Phase 3 (v7.0 Post-Champion Polish — Hook Lab + Debate Room + Kana/Fact Audit):
+      * Hook Lab: pits 6 competing 0.0-3.0s opening hooks & 35% mobile cover headlines to lock maximum 3s Hold.
+      * Debate Room & Kana/Fact Audit: simulates 6 opposing Japanese commenters to kill `0 comments` and
+        audits 100% TTS homophones (`巨大墓`, `は約`, rare names) + real statistics before Cloud render.
 
 Args:
   tournament_spec_path (str, required): JSON file prepared by `jp_panel_kit.py prepare-tournament`
@@ -15,7 +15,9 @@ Args:
   out_path (str, required): Path to save full tournament drafts, blind rankings, and champion summary JSON.
   writer_model (str, optional): Model tier for writers (default: "inherit").
   judge_model (str, optional): Model tier for niche judges & specialist directors (default: "inherit").
-  max_seconds (int, optional): Outer wall-clock cap in seconds (default: 1200).
+  max_concurrent (int, optional): Max simultaneous agents per micro-batch (default: 3).
+  resume (bool, optional): Reuse completed drafts/rankings from out_path checkpoint (default: True).
+  max_seconds (int, optional): Outer wall-clock cap in seconds (default: 2400).
 """
 import json
 from pathlib import Path
@@ -24,7 +26,9 @@ spec_path = Path(args["tournament_spec_path"])
 out_path = Path(args["out_path"])
 writer_model = args.get("writer_model", "inherit")
 judge_model = args.get("judge_model", "inherit")
-max_seconds = int(args.get("max_seconds", 1200))
+max_concurrent = max(1, int(args.get("max_concurrent", 3)))
+resume = bool(args.get("resume", True))
+max_seconds = int(args.get("max_seconds", 2400))
 
 spec = json.loads(spec_path.read_text(encoding="utf-8"))
 channels = spec["channels"]
@@ -71,7 +75,53 @@ RANK_SCHEMA = {
     },
 }
 
-state = {"drafts": {}, "rankings": {}, "champions": {}, "errors": []}
+HOOK_LAB_SCHEMA = {
+    "type": "object",
+    "required": [
+        "channel_id", "hook_candidates", "winning_hook_0s", "winning_cover_headline",
+        "why_winner_stops_scroll",
+    ],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "hook_candidates": {"type": "array", "items": {"type": "string"}, "minItems": 6},
+        "winning_hook_0s": {"type": "string"},
+        "winning_cover_headline": {"type": "string"},
+        "why_winner_stops_scroll": {"type": "string"},
+    },
+}
+
+DEBATE_KANA_SCHEMA = {
+    "type": "object",
+    "required": [
+        "channel_id", "simulated_comments", "want_to_comment_out_of_6",
+        "upgraded_closing_cta_ja", "upgraded_caption_ja",
+        "kana_homophone_fixes", "fact_check_flags",
+    ],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "simulated_comments": {"type": "array", "items": {"type": "string"}, "minItems": 6},
+        "want_to_comment_out_of_6": {"type": "integer", "minimum": 0, "maximum": 6},
+        "upgraded_closing_cta_ja": {"type": "string"},
+        "upgraded_caption_ja": {"type": "string"},
+        "kana_homophone_fixes": {"type": "array", "items": {"type": "string"}},
+        "fact_check_flags": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+state = {"drafts": {}, "rankings": {}, "champions": {}, "polish": {}, "errors": []}
+if resume and out_path.is_file():
+    try:
+        prev = json.loads(out_path.read_text(encoding="utf-8"))
+        for k in ("drafts", "rankings", "champions", "polish", "errors"):
+            if k in prev:
+                state[k] = prev[k]
+        log(f"Resumed tournament checkpoint from {out_path}.")
+    except Exception as exc:
+        log(f"WARN could not resume {out_path}: {exc}")
+
+
+def _chunks(items, width):
+    return [items[i : i + width] for i in range(0, len(items), width)]
 
 
 def flush():
@@ -134,12 +184,19 @@ async def run_judge(jjob):
 
 
 async def execute_tournament(scope):
-    phase("Phase 1: Divergent Japanese Scriptwriters (3 Angles x Active Channels)")
-    all_wjobs = [w for ch_cfg in channels for w in ch_cfg["writers"]]
-    log(f"Launching {len(all_wjobs)} divergent writers across {len(channels)} channels...")
-    await parallel(all_wjobs, run_writer)
+    phase(f"Phase 1: Divergent Japanese Scriptwriters (gentle max_concurrent={max_concurrent})")
+    all_wjobs = [
+        w for ch_cfg in channels for w in ch_cfg["writers"]
+        if w["writer_id"] not in (state["drafts"].get(w["channel_id"]) or {})
+    ]
+    log(f"Launching {len(all_wjobs)} pending divergent writers across {len(channels)} channels (max_concurrent={max_concurrent})...")
+    if all_wjobs:
+        await pipeline(
+            _chunks(all_wjobs, max_concurrent),
+            lambda batch: parallel(batch, run_writer) if len(batch) > 1 else run_writer(batch[0]),
+        )
 
-    phase("Phase 2: Blind Channel-Dedicated Specialist Judging (Niche Personas + Niche Director)")
+    phase(f"Phase 2: Blind Channel-Dedicated Specialist Judging (gentle max_concurrent={max_concurrent})")
     all_jjobs = []
     opt_maps = {}
     for ch_cfg in channels:
@@ -156,6 +213,7 @@ async def execute_tournament(scope):
         opt_map = dict(zip(opt_labels, rotated))
         opt_maps[ch] = opt_map
 
+        done_jids = {r.get("judge_id") for r in state["rankings"].get(ch, []) if isinstance(r, dict)}
         bundle_parts = []
         for opt_key, wid in opt_map.items():
             dr = drafts_by_w[wid]
@@ -169,6 +227,8 @@ async def execute_tournament(scope):
         bundle_text = "\n".join(bundle_parts)
 
         for jbase in ch_cfg["judges"]:
+            if jbase["judge_id"] in done_jids:
+                continue
             full_prompt = (
                 jbase["prompt_prefix"]
                 + "\n【完全ブラインド比較対象（3案の執筆者・順序はシャッフル済み）】\n"
@@ -182,8 +242,12 @@ async def execute_tournament(scope):
                 "prompt": full_prompt,
             })
 
-    log(f"Launching {len(all_jjobs)} specialist Japanese judges across {len(opt_maps)} channels...")
-    await parallel(all_jjobs, run_judge)
+    log(f"Launching {len(all_jjobs)} pending specialist Japanese judges across {len(opt_maps)} channels (max_concurrent={max_concurrent})...")
+    if all_jjobs:
+        await pipeline(
+            _chunks(all_jjobs, max_concurrent),
+            lambda batch: parallel(batch, run_judge) if len(batch) > 1 else run_judge(batch[0]),
+        )
 
     # Compute Champion per channel using weighted mean score (Director x1.35, Niche Personas x1.0)
     for ch, opt_map in opt_maps.items():
@@ -224,12 +288,87 @@ async def execute_tournament(scope):
             "tts_homophone_warnings": tts_warns[:8],
             "predicted_jp_comments": comments,
         }
+
+    phase(f"Phase 3 (v7.0): Hook Lab + Debate Comment Simulator & Kana/Fact Audit (max_concurrent={max_concurrent})")
+    ch_meta = {c["channel_id"]: c for c in channels}
+    polish_jobs = []
+    for ch, champ in state["champions"].items():
+        done_p = state["polish"].get(ch) or {}
+        dr = champ["champion_draft"]
+        cm = ch_meta.get(ch, {})
+        if "hook_lab" not in done_p:
+            polish_jobs.append({
+                "kind": "hook_lab",
+                "channel_id": ch,
+                "role": f"{ch} | Hook Lab (6 Hooks + Cover 35%)",
+                "schema": HOOK_LAB_SCHEMA,
+                "prompt": (
+                    f"あなたは日本TikTokバズ研究の専門構成作家です（チャンネル: {ch} / {cm.get('genre_jp', '')}）。\n"
+                    f"基準（9.0点アンカー）: {cm.get('viral_anchor_jp', '')}\n\n"
+                    f"【優勝脚本】\nタイトル: {dr.get('title_ja', '')}\n"
+                    f"現在の冒頭0.0秒: {dr.get('hook_0s_line', '')}\n"
+                    f"本文:\n{dr.get('script_ja', '')}\n\n"
+                    "【ミッション】\n"
+                    "1. 親指を0.8秒で止める『冒頭0.0〜3.0秒フック案』を異なる切り口で6案作成せよ（前置き・AIテンプレ厳禁）。\n"
+                    "2. 6案から最強の1案（`winning_hook_0s`）とスマホ35%縮小でも一撃で読める短尺カバー見出し（`winning_cover_headline`）を決定せよ。\n"
+                    f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
+                ),
+            })
+        if "debate_kana" not in done_p:
+            polish_jobs.append({
+                "kind": "debate_kana",
+                "channel_id": ch,
+                "role": f"{ch} | Debate Room (6 JP) + Kana/Fact Audit",
+                "schema": DEBATE_KANA_SCHEMA,
+                "prompt": (
+                    f"あなたは日本のSNSコメント設計士兼・NHK校閲プロです（チャンネル: {ch} / {cm.get('genre_jp', '')}）。\n\n"
+                    f"【優勝脚本】\nタイトル: {dr.get('title_ja', '')}\n"
+                    f"本文:\n{dr.get('script_ja', '')}\n"
+                    f"キャプション:\n{dr.get('caption_ja', '')}\n\n"
+                    "【ミッション — 『0コメント病』撲滅＋TTS誤読/史実チェック】\n"
+                    "1. 立場や世代が異なる6人の日本人視聴者がコメント欄に書きそうなリアルな賛否・体験談コメントを6本生成し、本気でコメント欄を開きたくなる人数（0〜6）を厳格判定せよ。\n"
+                    "2. 4/6未満なら、議論・共感・地元/体験談が自然に爆発する『締めの問いかけ（upgraded_closing_cta_ja）』と『改良キャプション（upgraded_caption_ja、ハッシュタグ4〜6個、credits.txt厳禁）』へ磨き上げよ。\n"
+                    "3. 全文からTTS誤読地雷（巨大墓・は約・農水大臣・難読人名/地名・単位）をすべて洗い出し、安全なひらがな読み修正案（`kana_homophone_fixes`）と史実・数値の疑問点（`fact_check_flags`）を列挙せよ。\n"
+                    f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
+                ),
+            })
+
+    async def run_polish(pjob):
+        ch = pjob["channel_id"]
+        kind = pjob["kind"]
+        for attempt in range(2):
+            try:
+                res = await with_budget(
+                    lambda: agent(prompt=pjob["prompt"], schema=pjob["schema"], role=pjob["role"], model=judge_model),
+                    max_seconds=300,
+                )
+                state["polish"].setdefault(ch, {})[kind] = res
+                if ch in state["champions"]:
+                    state["champions"][ch][kind] = res
+                flush()
+                return {"ok": True, "channel_id": ch, "kind": kind}
+            except Exception as exc:
+                if attempt == 1:
+                    state["errors"].append({"phase": kind, "channel_id": ch, "error": str(exc)})
+                    flush()
+                    return {"ok": False, "channel_id": ch, "kind": kind}
+
+    if polish_jobs:
+        log(f"Launching {len(polish_jobs)} Phase 3 polish jobs (Hook Lab + Debate/Kana) at max_concurrent={max_concurrent}...")
+        await pipeline(
+            _chunks(polish_jobs, max_concurrent),
+            lambda batch: parallel(batch, run_polish) if len(batch) > 1 else run_polish(batch[0]),
+        )
+    for ch, pdata in state["polish"].items():
+        if ch in state["champions"]:
+            state["champions"][ch].update(pdata)
+
     log("Total tournament tokens:", tokens_used(scope))
 
 
 await with_budget(
     execute_tournament,
-    max_agents=len(channels) * 18 + 6,
+    max_agents=len(channels) * 24 + 8,
     max_seconds=max_seconds,
 )
 

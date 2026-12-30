@@ -1,6 +1,13 @@
 {
-  "schema_version": "6.5",
-  "system_name": "Tokyo Studio v6.5 — 9 Dedicated Channel Studios (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents)",
+  "schema_version": "7.0",
+  "system_name": "Tokyo Studio v7.0 — 9-Channel Frozen Standard (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents)",
+  "process_freeze": {
+    "status": "FROZEN_FOR_3_BATCHES",
+    "target_real_batches": 3,
+    "target_real_videos": 27,
+    "canonical_spec": "docs/QUY-TRINH-9-KENH-CHUAN.md",
+    "only_mutable_store": "docs/CALIBRATION-MEMORY.json"
+  },
   "updated_at": "2026-12-31",
   "pass_thresholds": {
     "short_9x16": {
@@ -102,51 +109,83 @@
     }
   ],
   "persona_calibration": {
-    "sato_kenichi": {
+    "k01_sato_kenichi": {
       "weight": 1.0,
       "score_bias_offset": 0.0,
       "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.23 across n=2)"
     },
-    "takahashi_misaki": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.33 across n=3)"
-    },
-    "nakamura_shota": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.06 across n=3)"
-    },
-    "watanabe_kazuko": {
+    "k01_watanabe_kazuko": {
       "weight": 1.0,
       "score_bias_offset": 0.0,
       "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.34 across n=2)"
     },
-    "suzuki_hina": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.20 across n=2)"
-    },
-    "yamamoto_koji": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.85 across n=3)"
-    },
-    "kobayashi_naomi": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.36 across n=2)"
-    },
-    "tanaka_daisuke": {
+    "k01_mori_ryota": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K01 casual 0.8s scroller" },
+    "k01_ishida_masaru": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K01 critical fact-checker" },
+    "k05_takahashi_yuji": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 core fan" },
+    "k05_nakano_ayumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 core fan" },
+    "k05_endo_kaito": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 casual scroller" },
+    "k05_kato_shingo": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 FP1 tax fact-checker" },
+    "k10_tanaka_daisuke": {
       "weight": 1.0,
       "score_bias_offset": 0.0,
       "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.42 across n=4)"
     },
-    "director_kuroda": {
-      "weight": 1.35,
+    "k10_suzuki_hina": {
+      "weight": 1.0,
       "score_bias_offset": 0.0,
-      "notes": "Technical/Editorial Multimodal Director"
-    }
+      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.20 across n=2)"
+    },
+    "k10_nakamura_shota": {
+      "weight": 1.0,
+      "score_bias_offset": 0.0,
+      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.06 across n=3)"
+    },
+    "k10_okada_tomoya": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K10 archaeology fact-checker" },
+    "k11_aoki_ren": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 core fan" },
+    "k11_yamamoto_koji": {
+      "weight": 1.0,
+      "score_bias_offset": 0.0,
+      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.85 across n=3)"
+    },
+    "k11_hayashi_mia": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 casual scroller" },
+    "k11_fukuda_kenji": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 GIS map police" },
+    "k12_takahashi_misaki": {
+      "weight": 1.0,
+      "score_bias_offset": 0.0,
+      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.33 across n=3)"
+    },
+    "k12_kobayashi_naomi": {
+      "weight": 1.0,
+      "score_bias_offset": 0.0,
+      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.36 across n=2)"
+    },
+    "k12_saito_yuna": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K12 casual aesthetic scroller" },
+    "k12_miura_kaho": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K12 clinical psychologist" },
+    "k13_matsumoto_keiko": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 core fan" },
+    "k13_watanabe_haruo": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 core fan" },
+    "k13_kubo_shiori": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 casual scroller" },
+    "k13_ohashi_naoko": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 proofreader" },
+    "k14_sasaki_daiki": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 core fan" },
+    "k14_inoue_takumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 core fan" },
+    "k14_yamada_kenta": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 casual scroller" },
+    "k14_kobayashi_tetsu": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 terrain fact-checker" },
+    "k08_takeda_hiroshi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 core fan" },
+    "k08_nakajima_yumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 core fan" },
+    "k08_ogawa_sho": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 casual scroller" },
+    "k08_shimizu_akira": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 history teacher" },
+    "k06_fujita_koichi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 core fan" },
+    "k06_kurokawa_sota": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 core fan" },
+    "k06_suzuki_haruka": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 casual scroller" },
+    "k06_morimoto_ryu": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 military historian" },
+    "director_k01_kuroda": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K01 Specialist Director" },
+    "director_k05_morishita": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K05 Specialist Director" },
+    "director_k10_kamiya": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K10 Specialist Director" },
+    "director_k11_hayakawa": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K11 Specialist Director" },
+    "director_k12_shiraishi": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K12 Specialist Director" },
+    "director_k13_fujimoto": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K13 Specialist Director" },
+    "director_k14_yoshimura": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K14 Specialist Director" },
+    "director_k08_nishimura": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K08 Long 16:9 Showrunner" },
+    "director_k06_takayanagi": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K06 Long 16:9 Showrunner" }
   },
   "batches": [
     {
