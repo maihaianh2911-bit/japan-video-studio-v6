@@ -260,9 +260,22 @@ def main() -> None:
 
     story_meta = json.loads(story_path.read_text(encoding="utf-8"))
     sp_choice = str(story_meta.get("speaker") or "").strip().lower()
-    if sp_choice.startswith("aivis"):
+    style_name = str(story_meta.get("style") or "").strip().lower()
+    has_role_aivis = any(
+        isinstance(ln, dict) and str(ln.get("voice_role") or "").strip().lower().startswith("aivis")
+        for sc in (story_meta.get("scenes") or []) if isinstance(sc, dict)
+        for ln in (sc.get("lines") or [])
+    )
+    has_role_vv = any(
+        isinstance(ln, dict) and str(ln.get("voice_role") or "").strip().lower().startswith("voicevox")
+        for sc in (story_meta.get("scenes") or []) if isinstance(sc, dict)
+        for ln in (sc.get("lines") or [])
+    )
+    need_aivis = sp_choice.startswith("aivis") or has_role_aivis or (style_name == "rekishi" and not sp_choice)
+    need_vv = (not sp_choice.startswith("aivis") and not (style_name == "rekishi" and not sp_choice)) or has_role_vv
+    if need_aivis:
         ensure_aivis()
-    else:
+    if need_vv:
         ensure_voicevox()
 
     t_ren0 = time.perf_counter()

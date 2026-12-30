@@ -355,9 +355,10 @@ jobs:
             echo "::error::Could not fetch the renders branch after 3 attempts"; exit 1
           fi
           ls pictures | head -50 || true
-          if [[ "$MODE" == "story" ]] && python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all(str(q).strip().startswith(('file:','music:file:')) for q in s) else 1)" "stories/$STORY.json"; then
+          if [[ "$MODE" == "story" ]] && python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all((lambda p: p[0]=='file' or (p[0]=='music' and p[1].startswith('file:')))(search_parts(str(q))) for q in s) else 1)" "stories/$STORY.json"; then
             rm -rf pictures && mkdir -p pictures
             python -m news.find "stories/$STORY.json" pictures
+            echo "LOCAL_SYNCED=yes" >> "$GITHUB_ENV"
           elif [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
             python tools/sync_local_media.py "stories/$STORY.json" pictures
           fi
@@ -446,7 +447,7 @@ jobs:
           import json
           idx = json.load(open("pictures/index.json", encoding="utf-8"))
           failed = [q for q in idx if q.get("error")]
-          local_f = [str(q["k"]) for q in failed if str(q.get("query", "")).strip().startswith(("file:", "music:file:"))]
+          local_f = [str(q["k"]) for q in failed if (lambda p: p[0] == "file" or (p[0] == "music" and p[1].startswith("file:")))(__import__("news.custom", fromlist=["search_parts"]).search_parts(str(q.get("query", ""))))]
           net_f = [str(q["k"]) for q in failed if str(q["k"]) not in local_f]
           parts = []
           if local_f:
@@ -592,7 +593,15 @@ jobs:
           SOURCE_URL: ${{ inputs.source_url }}
         run: |
           if [[ "$MODE" == "story" ]]; then
-            [[ -f pictures/index.json ]] || python -m news.find "stories/$STORY.json" pictures
+            if [[ ! -f pictures/index.json ]]; then
+              if grep -q ' => ' "stories/$STORY.json"; then
+                echo "WHY=chưa có renders/$STORY/find/index.json cho kịch bản có tìm kiếm xếp hạng (=>); hãy chạy stage: find trước khi chuyển sang render để tránh lệch thứ tự ảnh" >> "$GITHUB_ENV"
+                echo "::error::stories/$STORY.json has ranked wishes (=>) but renders/$STORY/find/index.json is missing; run stage: find first"
+                exit 1
+              fi
+              python -m news.find "stories/$STORY.json" pictures
+              echo "LOCAL_SYNCED=yes" >> "$GITHUB_ENV"
+            fi
             python -m news --story "stories/$STORY.json" --pictures pictures --also-stills dist/stills
           elif [[ "$MODE" == "demo" ]]; then
             python -m news --demo
@@ -628,6 +637,9 @@ jobs:
             cp "captions/$STORY.txt" dist/caption.txt
           fi
           tools/publish.sh "$STORY" dist render find
+          if [[ "${LOCAL_SYNCED:-}" == "yes" && -f pictures/index.json ]]; then
+            OUTCOME=ok tools/publish.sh "$STORY/find" pictures find
+          fi
           echo "Video: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY/video.mp4" >> "$GITHUB_STEP_SUMMARY"
       - name: 'Phiếu: video đã dựng'
         if: steps.render.outputs.ready == 'true' && matrix.mode == 'story' && env.ISSUE != ''

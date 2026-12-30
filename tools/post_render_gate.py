@@ -468,7 +468,7 @@ def check_credits_and_sources(
             try:
                 with Image.open(sf) as im:
                     if im.size == (1080, 1920):
-                        crop = im.crop((140, 1432, 920, 1488))
+                        crop = im.crop((140, 1408, 920, 1488))
                         ocr_txt = " ".join(ocr_guard.extract_ocr_lines(crop, min_score=0.45))
                         if BAD_CC_ON_LOCAL_RE.search(ocr_txt):
                             problems.append(f"{sf.name}: rendered chiri frame prints fake '(CC)' on イメージ画像 ({ocr_txt!r})")

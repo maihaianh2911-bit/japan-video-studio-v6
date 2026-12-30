@@ -114,6 +114,7 @@ FURNITURE = re.compile(r"(?i)(logo|icon|sprite|banner|bnr|button|btn[_-]|avatar|
 GATE = threading.BoundedSemaphore(2)   # Wikimedia asks for few requests at a time, whatever runs in parallel here
 SEEN_LOCK = threading.Lock()           # guards fingerprint deduplication across concurrent domain lanes
 INDEX_LOCK = threading.Lock()          # guards incremental index.json persistence across concurrent domain lanes
+CLIP_LOCK = threading.Lock()           # guards one-time CLIP checkpoint download, load, and UNFIT text embedding
 REFUSED = set()   # Wikimedia hosts and web search engines that kept answering 429 in this run: not asked again
 
 
@@ -415,7 +416,7 @@ def commons_shot(entry):
     address that does not answer costs about a minute at most, not five)."""
     try:
         with Image.open(BytesIO(get(entry["thumb"], tries=3, timeout=20, pause=5))) as original:
-            picture = original.convert("RGB")
+            picture = flat(upright(original))
     except (OSError, ValueError) as error:
         print(f"  skipped {entry['title']}: {error}")
         return None
@@ -426,7 +427,7 @@ def commons_small(entry):
     """The small version of a Commons file, for the ranking."""
     try:
         with Image.open(BytesIO(get(entry["preview"], tries=2, timeout=15, pause=5))) as original:
-            return original.convert("RGB")
+            return flat(upright(original))
     except (OSError, ValueError):
         return None
 
@@ -489,25 +490,31 @@ class Clip:
 
     @classmethod
     def ready(cls):
-        if cls.model is None and not cls.failed:
-            try:
-                if os.environ.get("FIND_RANK", "1") == "0":
-                    raise RuntimeError("FIND_RANK=0")
-                import open_clip
-                import torch
-                path = Path(os.environ.get("CLIP_MODEL")
-                            or Path.home() / ".cache/find-images/vit_b_32-quickgelu-laion400m_e32.pt")
-                if not path.exists():
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    part = path.with_name(path.name + ".part")
-                    urlretrieve(cls.URL, part)
-                    part.replace(path)
-                model, _, cls.pre = open_clip.create_model_and_transforms("ViT-B-32-quickgelu", pretrained=str(path))
-                cls.tokens, cls.torch = open_clip.get_tokenizer("ViT-B-32-quickgelu"), torch
-                cls.model = model.eval()
-            except Exception as error:   # no torch, no weights, no memory: the search goes on without ranking
-                cls.failed = True
-                print(f"ranking off, wishes are ignored ({type(error).__name__}: {str(error)[:90]})", flush=True)
+        if cls.model is not None or cls.failed:
+            return cls.model is not None
+        with CLIP_LOCK:
+            if cls.model is None and not cls.failed:
+                try:
+                    if os.environ.get("FIND_RANK", "1") == "0":
+                        raise RuntimeError("FIND_RANK=0")
+                    import open_clip
+                    import torch
+                    path = Path(os.environ.get("CLIP_MODEL")
+                                or Path.home() / ".cache/find-images/vit_b_32-quickgelu-laion400m_e32.pt")
+                    if not path.exists():
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        part = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.part")
+                        try:
+                            urlretrieve(cls.URL, part)
+                            part.replace(path)
+                        finally:
+                            part.unlink(missing_ok=True)
+                    model, _, cls.pre = open_clip.create_model_and_transforms("ViT-B-32-quickgelu", pretrained=str(path))
+                    cls.tokens, cls.torch = open_clip.get_tokenizer("ViT-B-32-quickgelu"), torch
+                    cls.model = model.eval()
+                except Exception as error:   # no torch, no weights, no memory: the search goes on without ranking
+                    cls.failed = True
+                    print(f"ranking off, wishes are ignored ({type(error).__name__}: {str(error)[:90]})", flush=True)
         return cls.model is not None
 
     @classmethod
@@ -520,10 +527,14 @@ class Clip:
             seen /= seen.norm(dim=-1, keepdim=True)
             wish = cls.model.encode_text(cls.tokens([text, "a photo of " + text]))
             wish /= wish.norm(dim=-1, keepdim=True)
-            if cls.unfit is None:
-                cls.unfit = cls.model.encode_text(cls.tokens(list(cls.UNFIT)))
-                cls.unfit /= cls.unfit.norm(dim=-1, keepdim=True)
-            return (seen @ wish.T).max(dim=1).values.tolist(), (seen @ cls.unfit.T).max(dim=1).values.tolist()
+            unfit = cls.unfit
+            if unfit is None:
+                with CLIP_LOCK:
+                    if cls.unfit is None:
+                        t = cls.model.encode_text(cls.tokens(list(cls.UNFIT)))
+                        cls.unfit = t / t.norm(dim=-1, keepdim=True)
+                    unfit = cls.unfit
+            return (seen @ wish.T).max(dim=1).values.tolist(), (seen @ unfit.T).max(dim=1).values.tolist()
 
 
 def ranked(entries, wish, small, workers=3):
@@ -672,8 +683,12 @@ def wiki(name):
         if silent:   # an article of that title may exist where nobody answered: a failure, tried again next run
             raise RuntimeError(f"{reason}; {' and '.join(silent)} did not answer")
         raise Unusable(reason)
-    entity = api(WIKIDATA, action="wbgetentities", ids=item, props="claims|sitelinks|labels|descriptions",
-                 languages="|".join(LANGS))["entities"][item]
+    entities = api(WIKIDATA, action="wbgetentities", ids=item, props="claims|sitelinks|labels|descriptions",
+                   languages="|".join(LANGS)).get("entities") or {}
+    entity = entities.get(item) or next(iter(entities.values()), None)
+    if not isinstance(entity, dict) or "missing" in entity:
+        raise Unusable(f"wiki: Wikidata item {item!r} does not exist")
+    item = entity.get("id") or item
     claims, links = entity.get("claims") or {}, entity.get("sitelinks") or {}
 
     def values(prop):
@@ -731,7 +746,7 @@ def wiki(name):
         try:
             entries += [entry for entry in geo(f"{coord['latitude']},{coord['longitude']} 400", 20)
                         if entry["title"] not in seen]
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, Refused) as error:
             print(f"  wiki: no photos around the place ({str(error)[:80]})")
     return entries[:WIKI_DEEP], about
 
@@ -791,19 +806,28 @@ def seconds_of(path):
 MUSIC_FILES = {".mp3": "mp3", ".ogg": "ogg", ".oga": "ogg", ".wav": "wav", ".flac": "flac", ".m4a": "m4a"}
 
 
+def _read_credit_first_line(credit_path: Path, default: str) -> str:
+    if credit_path.is_file():
+        lines = credit_path.read_text(encoding="utf-8").strip().splitlines()
+        if lines:
+            return lines[0]
+    return default
+
+
 def music_file(path, k, out):
     """A piece kept in the repository (owner, 25/11/2026: "dùng sáo tao gửi này"): "music:file:stories/media/…",
     credited by the first line of <name>.credit.txt beside it."""
     source = (REPO / path).resolve()
     media_root = (REPO / "stories" / "media").resolve()
-    if "\\" in path or not source.is_relative_to(media_root) or not source.is_file() \
-            or source.suffix.lower() not in MUSIC_FILES:
+    if "\\" in path or not source.is_relative_to(media_root) or source.suffix.lower() not in MUSIC_FILES:
         raise Unusable(f"music:file: must name an audio file under stories/media/, got {path!r}")
+    if not source.is_file():
+        raise ValueError(f"music:file: missing local audio file under stories/media/: {path!r}")
     credit = source.with_suffix(".credit.txt")
-    artist = credit.read_text(encoding="utf-8").strip().splitlines()[0] if credit.is_file() else "提供音源"
+    artist = _read_credit_first_line(credit, "提供音源")
     name = f"{k}-1.{MUSIC_FILES[source.suffix.lower()]}"
     (out / name).write_bytes(source.read_bytes())
-    return [{"title": source.name, "page": "", "license": "", "license_url": "", "artist": artist,
+    return [{"title": source.name, "page": f"local:{path}", "license": "", "license_url": "", "artist": artist,
              "description": f"kept in the repository: {path}", "file": name, "seconds": seconds_of(out / name)}]
 
 
@@ -1014,7 +1038,7 @@ def peertube_video_search(words):
         hd_mp4s = [(r, u) for r, u in mp4s if 480 <= r <= 1080]
         best_res, best_url = max(hd_mp4s or mp4s, key=lambda pair: pair[0])
         lic_name, lic_url = PEERTUBE_LICENSES[lic_id]
-        creator = plain(str((item.get("account") or {}).get("displayName") or (item.get(" account") or {}).get("name") or host))
+        creator = plain(str((item.get("account") or {}).get("displayName") or (item.get("account") or {}).get("name") or host))
         page_url = str(item.get("url") or f"https://{host}/w/{uuid}")
         yield {
             "title": (title or f"peertube-{uuid}")[:140],
@@ -1043,7 +1067,8 @@ def taxon_video_search(words):
         hit = (api(WIKIDATA, action="wbsearchentities", search=words, language=lang, limit=1).get("search") or [{}])[0]
         qid = hit.get("id")
         if qid:
-            ent = api(WIKIDATA, action="wbgetentities", ids=qid, props="claims|labels", languages="en|ja")["entities"][qid]
+            entities = api(WIKIDATA, action="wbgetentities", ids=qid, props="claims|labels", languages="en|ja").get("entities") or {}
+            ent = entities.get(qid) or next(iter(entities.values()), {})
             claims = ent.get("claims") or {}
             p225 = ((claims.get("P225") or [{}])[0].get("mainsnak", {}).get("datavalue", {}).get("value", "")) or ""
             en_lbl = ((ent.get("labels") or {}).get("en") or {}).get("value", "") or ""
@@ -1543,22 +1568,22 @@ def file_find(path, k, out):
         # a clip drawn here in code (tools/uchu_anim) names what it is drawn from in <name>.credit.txt, as a picture does
         credit = source.with_suffix(".credit.txt")
         drawn = credit.is_file() or (zu_spec is not None and zu_spec.is_file())
-        artist = (
-            credit.read_text(encoding="utf-8").strip().splitlines()[0] if credit.is_file()
-            else ("オリジナル図解（コードで描画）" if (zu_spec is not None and zu_spec.is_file())
-                  else ("イメージ映像" if still_src is not None else "元動画"))
+        fallback_clip_artist = (
+            "オリジナル図解（コードで描画）" if (zu_spec is not None and zu_spec.is_file())
+            else ("イメージ映像" if still_src is not None else "元動画")
         )
-        return [{"title": source.name, "page": "", "width": width, "height": height, "license": "",
+        artist = _read_credit_first_line(credit, fallback_clip_artist)
+        return [{"title": source.name, "page": f"local:{path}", "width": width, "height": height, "license": "",
                  "license_url": "", "artist": artist,
                  "description": f"clip drawn in code: {path}" if drawn else f"clip from the source video: {path}",
                  "file": f"{k}-1.jpg", "clip": f"{k}-1{source.suffix.lower()}", "seconds": round(seconds, 2)}]
     with Image.open(source) as original:
-        picture = flat(original)
+        picture = flat(upright(original))
     picture.thumbnail((LARGEST, LARGEST))
     # a picture made here from others (a hook composed of two pictures) names its sources in <name>.credit.txt
     credit = source.with_suffix(".credit.txt")
-    artist = credit.read_text(encoding="utf-8").strip().splitlines()[0] if credit.is_file() else "元動画"
-    entry = {"title": source.name, "page": "", "width": picture.width, "height": picture.height, "license": "",
+    artist = _read_credit_first_line(credit, "元動画")
+    entry = {"title": source.name, "page": f"local:{path}", "width": picture.width, "height": picture.height, "license": "",
              "license_url": "", "artist": artist, "description": f"from the source video: {path}" if not credit.is_file()
              else f"composed from other pictures: {path}",
              "file": f"{k}-1.jpg"}
@@ -1917,9 +1942,11 @@ def main():
 
     lanes: dict[str, list[tuple[int, str]]] = {}
     for k, query in enumerate(story.get("searches", []), 1):
-        if done.get(k) == query:
-            continue
         lane_name = search_lane(query)
+        # Always re-sync local repo assets (file: / music:file:) so regenerated illustrations/BGM
+        # at the same stories/media/ path refresh pictures/ and sheet_<k>.jpg on mixed-source stories.
+        if done.get(k) == query and lane_name != "local":
+            continue
         if lane_name == "nasa":
             lane_name = f"nasa-{k % 3}"
         lanes.setdefault(lane_name, []).append((k, query))

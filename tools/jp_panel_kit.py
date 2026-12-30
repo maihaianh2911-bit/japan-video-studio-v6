@@ -1723,7 +1723,7 @@ IMAGE_QC_SCHEMA: dict[str, Any] = {
 
 def build_image_qc_prompt(
     channel_id: str,
-    sheet_path: Path,
+    sheet_path: Path | list[Path],
     topic_ja: str,
     script_summary_ja: str = "",
 ) -> str:
@@ -1735,11 +1735,20 @@ def build_image_qc_prompt(
     """
     d = CHANNEL_DIRECTORS[channel_id]
     cfg = CHANNEL_ROUTING[channel_id]
+    sheet_list = [Path(p).resolve() for p in sheet_path] if isinstance(sheet_path, (list, tuple)) else [Path(sheet_path).resolve()]
+    if len(sheet_list) == 1:
+        read_instr = f"1. `read_file` でコンタクトシート／素材一覧画像 `{sheet_list[0]}`（ImageOptions: MediaResolution='high'）を1ターン目で確認せよ（外部コマンド不要）。"
+    else:
+        bullets = "\n".join(f"   - `{p}`" for p in sheet_list)
+        read_instr = (
+            "1. 以下の全コンタクトシート画像を1ターン目で並列 `read_file`（ImageOptions: MediaResolution='high'）で確認せよ（外部コマンド不要）：\n"
+            + bullets
+        )
     return f"""あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。
 本レンダリング（MP4書き出し）に入る前の **Gate 3（画像・素材・時代考証チェック）** を担当します。
 
 【必須手順】
-1. `read_file` でコンタクトシート／素材一覧画像 `{sheet_path.resolve()}`（ImageOptions: MediaResolution='high'）を1ターン目で確認せよ（外部コマンド不要）。
+{read_instr}
 2. 以下を厳格査定し、2ターン目で直ちに `finish` ツールにJSONを返せ：
    - **時代・文化考証（日本らしさ）**: 日本の古墳なのに中国兵馬俑風、日本の家庭なのに欧米キッチン・左ハンドル車、AI生成の崩壊した謎漢字・ロゴが混入していないか。
    - **人物・作画の一貫性**: 連続シーンで同一人物（夫婦・主人公）の顔・髪型・服装・色調がバラバラになっていないか。
@@ -1756,24 +1765,43 @@ def build_image_qc_prompt(
 """
 
 
-def prepare_image_qc_spec(items: list[dict[str, str]]) -> dict[str, Any]:
+def prepare_image_qc_spec(items: list[dict[str, Any]], *, verify_exists: bool = False) -> dict[str, Any]:
     """Build a Gate 3 Pre-Render Image & Cultural Accuracy QC spec for `tools/image_qc_workflow.py`."""
     jobs: list[dict[str, Any]] = []
+    seen_job_ids: dict[str, int] = {}
     for item in items:
         ch = str(item["channel_id"]).upper()
         d = CHANNEL_DIRECTORS[ch]
-        sheet_p = Path(item["sheet_path"]).resolve()
+        raw_paths = item.get("sheet_paths")
+        if raw_paths:
+            if isinstance(raw_paths, (str, Path)):
+                raw_paths = [raw_paths]
+            sheet_list = [Path(p).resolve() for p in raw_paths]
+        else:
+            sheet_list = [Path(item["sheet_path"]).resolve()]
+        if not sheet_list:
+            raise ValueError(f"Gate 3 item for {ch} has no sheet_path/sheet_paths")
+        if verify_exists:
+            missing = [str(p) for p in sheet_list if not p.is_file()]
+            if missing:
+                raise FileNotFoundError(f"Gate 3 sheet file(s) not found for {ch}: {missing}")
+        base_id = str(item.get("job_id") or (f"{ch}:{sheet_list[0].name}" if len(sheet_list) == 1 else f"{ch}:sheets_{len(sheet_list)}"))
+        count = seen_job_ids.get(base_id, 0) + 1
+        seen_job_ids[base_id] = count
+        job_id = base_id if count == 1 else f"{base_id}#{count}"
         prompt = build_image_qc_prompt(
             channel_id=ch,
-            sheet_path=sheet_p,
+            sheet_path=sheet_list if len(sheet_list) > 1 else sheet_list[0],
             topic_ja=item["topic_ja"],
             script_summary_ja=item.get("script_summary_ja", ""),
         )
         jobs.append({
+            "job_id": job_id,
             "channel_id": ch,
             "director_id": d["id"],
-            "role": f"Gate 3 Image QC | {ch} Director {d['name_ja']}",
-            "sheet_path": str(sheet_p),
+            "role": f"Gate 3 Image QC | {ch} Director {d['name_ja']} ({sheet_list[0].name})" if len(sheet_list) == 1 else f"Gate 3 Image QC | {ch} Director {d['name_ja']} ({len(sheet_list)} sheets)",
+            "sheet_path": str(sheet_list[0]),
+            "sheet_paths": [str(p) for p in sheet_list],
             "topic_ja": item["topic_ja"],
             "prompt": prompt,
             "schema": IMAGE_QC_SCHEMA,
@@ -1831,7 +1859,7 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
 def _cmd_prepare_image_qc(args: argparse.Namespace) -> int:
     raw_items = json.loads(Path(args.items).read_text(encoding="utf-8"))
     items = raw_items.get("items", raw_items) if isinstance(raw_items, dict) else raw_items
-    doc = prepare_image_qc_spec(items)
+    doc = prepare_image_qc_spec(items, verify_exists=True)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")

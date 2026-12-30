@@ -4928,8 +4928,8 @@ def kiroku_warnings(data):
 
 
 def local_file_problems(data, path):
-    """Refuse stage 'find' when 'searches' references local 'file:' / 'music:file:' assets not committed on main."""
-    if not isinstance(data, dict) or data.get("stage", "find") != "find":
+    """Refuse stage 'find' or 'render' when 'searches' references local 'file:' / 'music:file:' assets not committed on main."""
+    if not isinstance(data, dict) or data.get("stage", "find") not in ("find", "render"):
         return []
     repo_root = Path(__file__).resolve().parent.parent
     try:
@@ -4942,16 +4942,19 @@ def local_file_problems(data, path):
     for idx, raw in enumerate(data.get("searches") or [], 1):
         if not isinstance(raw, str):
             continue
-        s = raw.strip()
-        rel = s[11:].strip() if s.startswith("music:file:") else (s[5:].strip() if s.startswith("file:") else "")
-        if not rel:
+        kind, words, _ = search_parts(raw)
+        if kind == "file":
+            rel = words.strip()
+        elif kind == "music" and words.startswith("file:"):
+            rel = words[5:].strip()
+        else:
             continue
         if not rel.startswith("stories/media/"):
             problems.append(f'search {idx}: local file search must point under stories/media/, got {rel!r}')
         elif not (repo_root / rel).is_file():
             mp4_source_ready = rel.lower().endswith(".mp4") and any(
                 (repo_root / rel).with_suffix(ext).is_file()
-                for ext in (".zu.txt", ".jpg", ".jpeg", ".png", ".webp")
+                for ext in (".jpg", ".jpeg", ".png", ".webp")
             )
             if not mp4_source_ready:
                 problems.append(f'search {idx}: missing local media file {rel!r} (commit the file under stories/media/ first, or keep "stage": "script" while waiting for illustrations)')

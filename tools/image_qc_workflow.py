@@ -15,6 +15,7 @@ Args:
   max_seconds (int, optional): Outer wall-clock safety cap in seconds (default: 1200).
 """
 import json
+import os
 from pathlib import Path
 
 spec_path = Path(args["spec_path"])
@@ -27,6 +28,34 @@ max_seconds = int(args.get("max_seconds", 1200))
 spec = json.loads(spec_path.read_text(encoding="utf-8"))
 all_jobs = spec.get("jobs") or []
 
+
+def _job_key(job):
+    jid = str(job.get("job_id") or "").strip()
+    if jid:
+        return jid
+    ch = str(job["channel_id"])
+    sp = str(job.get("sheet_path") or "")
+    return f"{ch}:{Path(sp).name}" if sp else ch
+
+
+# Ensure every job in all_jobs has a distinct key even if an older spec lacked job_id
+_seen_keys = {}
+for _j in all_jobs:
+    _base = _job_key(_j)
+    _cnt = _seen_keys.get(_base, 0) + 1
+    _seen_keys[_base] = _cnt
+    _j["_key"] = _base if _cnt == 1 else f"{_base}#{_cnt}"
+
+# Fail fast if any target sheet image is missing on disk before spending agent turns
+_missing_sheets = []
+for _j in all_jobs:
+    _paths = _j.get("sheet_paths") or ([_j["sheet_path"]] if _j.get("sheet_path") else [])
+    for _p in _paths:
+        if not Path(_p).is_file():
+            _missing_sheets.append(f"{_j['_key']}: {_p}")
+if _missing_sheets:
+    raise FileNotFoundError("Gate 3 sheet file(s) missing before workflow start: " + "; ".join(_missing_sheets))
+
 results = {}
 errors = []
 
@@ -35,24 +64,44 @@ if resume and out_path.is_file():
         prev = json.loads(out_path.read_text(encoding="utf-8"))
         results = prev.get("results") or {}
         errors = list(prev.get("errors") or [])
-        log(f"Resumed Gate 3 checkpoint from {out_path} ({len(results)} channel(s) done).")
+        log(f"Resumed Gate 3 checkpoint from {out_path} ({len(results)} sheet job(s) done).")
     except Exception as exc:
-        log(f"WARN could not resume {out_path}: {exc}")
+        backup = out_path.with_suffix(out_path.suffix + ".corrupt")
+        try:
+            backup.write_bytes(out_path.read_bytes())
+        except Exception:
+            pass
+        raise RuntimeError(f"Gate 3 checkpoint {out_path} is corrupt (backed up to {backup}): {exc}") from exc
 
-pending = [j for j in all_jobs if j["channel_id"] not in results]
+_ch_counts = {}
+for _j in all_jobs:
+    _ch_counts[_j["channel_id"]] = _ch_counts.get(_j["channel_id"], 0) + 1
+
+
+def _is_done(job):
+    if job["_key"] in results:
+        return True
+    # Backward compatibility with single-sheet legacy checkpoints keyed by bare channel_id
+    return _ch_counts.get(job["channel_id"], 0) == 1 and job["channel_id"] in results
+
+
+pending = [j for j in all_jobs if not _is_done(j)]
 log(f"Gate 3 Image QC: {len(pending)} pending / {len(all_jobs)} total (max_concurrent={max_concurrent})")
 
 
 def flush():
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(
+    tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+    tmp_path.write_text(
         json.dumps({"spec_path": str(spec_path), "results": results, "errors": errors}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    os.replace(tmp_path, out_path)
 
 
 async def run_one(job):
     ch = job["channel_id"]
+    jkey = job["_key"]
     for attempt in range(2):
         try:
             res = await with_budget(
@@ -64,22 +113,25 @@ async def run_one(job):
                 ),
                 max_seconds=300,
             )
-            results[ch] = res
+            results[jkey] = res
+            errors[:] = [e for e in errors if e.get("job_id") != jkey and not (e.get("job_id") is None and e.get("channel_id") == ch and _ch_counts.get(ch, 0) == 1)]
             flush()
-            return {"ok": True, "channel_id": ch, "verdict": res.get("verdict")}
+            return {"ok": True, "job_id": jkey, "channel_id": ch, "verdict": res.get("verdict")}
         except BudgetExceeded:
             if attempt == 0:
-                log(f"WARN Gate 3 {ch} timed out, retrying once...")
+                log(f"WARN Gate 3 {jkey} timed out, retrying once...")
                 continue
-            errors.append({"channel_id": ch, "error": "timeout"})
+            errors[:] = [e for e in errors if e.get("job_id") != jkey]
+            errors.append({"job_id": jkey, "channel_id": ch, "error": "timeout"})
             flush()
-            return {"ok": False, "channel_id": ch, "error": "timeout"}
+            return {"ok": False, "job_id": jkey, "channel_id": ch, "error": "timeout"}
         except Exception as exc:
-            log(f"WARN Gate 3 {ch} attempt {attempt + 1} failed: {exc}")
+            log(f"WARN Gate 3 {jkey} attempt {attempt + 1} failed: {exc}")
             if attempt == 1:
-                errors.append({"channel_id": ch, "error": str(exc)})
+                errors[:] = [e for e in errors if e.get("job_id") != jkey]
+                errors.append({"job_id": jkey, "channel_id": ch, "error": str(exc)})
                 flush()
-                return {"ok": False, "channel_id": ch, "error": str(exc)}
+                return {"ok": False, "job_id": jkey, "channel_id": ch, "error": str(exc)}
 
 
 async def execute_all(scope):
@@ -109,6 +161,9 @@ all_outcomes = await with_budget(
 )
 
 flush()
-must_regen = [ch for ch, r in sorted(results.items()) if r.get("must_regenerate_before_render")]
+must_regen = [
+    k for k, r in sorted(results.items())
+    if isinstance(r, dict) and (r.get("must_regenerate_before_render") or str(r.get("verdict") or "").upper() in ("REVISE", "KILL"))
+]
 log(f"Gate 3 complete: {len(results)}/{len(all_jobs)} audited, must_regenerate={must_regen}")
 print(json.dumps({"completed": len(results), "total": len(all_jobs), "must_regenerate": must_regen, "errors": len(errors)}))
