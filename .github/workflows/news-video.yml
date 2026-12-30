@@ -269,7 +269,7 @@ jobs:
             mkdir -p "$MODELS_DIR"
             ONNX_ZIP="${RUNNER_TEMP:-/tmp}/onnx-models-v3.zip"
             if curl -fsSL --retry 4 --retry-delay 5 --max-time 300 -o "$ONNX_ZIP" \
-                "https://github.com/${GITHUB_REPOSITORY}/releases/download/cinema-v3-assets/onnx-models-v3.zip"; then
+                "https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets/onnx-models-v3.zip"; then
               python3 - "$ONNX_ZIP" "$MODELS_DIR" <<'PY' || echo "::warning::không giải nén được RMBG-1.4 / LaMa"
           import os, shutil, sys, zipfile
           zpath, outdir = sys.argv[1], sys.argv[2]
