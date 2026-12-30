@@ -90,7 +90,7 @@ async def run_writer(wjob):
         try:
             res = await with_budget(
                 lambda: agent(prompt=prompt, schema=WRITER_SCHEMA, role=f"{ch} | {wid}", model=writer_model),
-                max_seconds=240,
+                max_seconds=420,
             )
             state["drafts"].setdefault(ch, {})[wid] = res
             flush()
@@ -115,7 +115,7 @@ async def run_judge(jjob):
         try:
             res = await with_budget(
                 lambda: agent(prompt=jjob["prompt"], schema=RANK_SCHEMA, role=jjob["role"], model=judge_model),
-                max_seconds=240,
+                max_seconds=360,
             )
             state["rankings"].setdefault(ch, []).append(res)
             flush()

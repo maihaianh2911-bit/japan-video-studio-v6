@@ -9,9 +9,9 @@
   "source": "50代・60代夫婦の暮らしと家族心理エピソード",
   "voice": 2.4,
   "pace": {
-    "speed": 1.13,
-    "line_pause": 0.24,
-    "scene_pause": 0.4
+    "speed": 1.18,
+    "line_pause": 0.18,
+    "scene_pause": 0.30
   },
   "fx": {
     "motion": true,
