@@ -617,12 +617,12 @@ def _draw_glass_pill_caption(frame: Image.Image, text: str, variant: str, fill_h
     pill_box = Image.new("RGBA", (pill_w, pill_h), (0, 0, 0, 0))
     d = ImageDraw.Draw(pill_box)
     if variant == "otona":
-        bg_alpha = 200
+        bg_alpha = 218
         d.rounded_rectangle(
             (0, 0, pill_w - 1, pill_h - 1),
             radius=14,
             fill=(10, 12, 18, bg_alpha),
-            outline=(212, 195, 163, 76),
+            outline=(212, 195, 163, 88),
             width=1,
         )
 

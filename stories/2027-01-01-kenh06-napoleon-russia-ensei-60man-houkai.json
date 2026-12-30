@@ -34,33 +34,31 @@
       "半年で壊滅"
     ],
     "hook_sub": "1812年 ネマン川渡河 ―― 零下30度のベレジナ川",
-    "stamp_flag": ["FR", "RU"]
+    "stamp_flag": [
+      "FR",
+      "RU"
+    ]
   },
   "searches": [
     "wiki:ナポレオン・ボナパルト => famous portrait painting of Napoleon Bonaparte emperor",
-    "Napoleon crossing Niemen river 1812 => historical painting of Grande Armee crossing Niemen 1812",
+    "wiki:1812年ロシア戦役 => historical oil painting of Napoleon 1812 invasion and winter retreat from Russia",
     "wiki:アレクサンドル1世 (ロシア皇帝) => historical portrait painting of Tsar Alexander I of Russia",
-    "Continental System Napoleon map Europe => historical Napoleonic Europe painting",
-    "Michael Andreas Barclay de Tolly => historical portrait painting of General Barclay de Tolly",
-    "Battle of Smolensk 1812 painting => historical oil painting of Battle of Smolensk 1812 burning city",
+    "wiki:大陸封鎖令 => historical European map or Napoleonic painting",
+    "wiki:ミハイル・バルクライ・ド・トーリ => portrait painting of Russian general Barclay de Tolly",
+    "wiki:スモレンスクの戦い (1812年) => historical oil painting of Battle of Smolensk 1812",
     "wiki:ミハイル・クトゥーゾフ => historical portrait painting of Field Marshal Mikhail Kutuzov",
-    "Battle of Borodino 1812 Lejeune => historical painting of Battle of Borodino 1812 artillery smoke",
+    "wiki:ボロジノの戦い => historical oil painting of Battle of Borodino 1812",
     "Battle of Borodino Roubaud panorama => dramatic oil painting of Battle of Borodino 1812",
     "Fire of Moscow 1812 painting => historical oil painting of Moscow burning 1812 Kremlin flames",
     "Napoleon Kremlin Fire of Moscow 1812 => historical painting Napoleon watching burning Moscow",
-    "Napoleon retreat from Moscow Adolph Northen => famous oil painting of Napoleon retreating from Moscow in snow 1812",
-    "Napoleon retreat snow 1812 Vereshchagin => historical painting of freezing French soldiers retreating in Russia snow",
-    "Crossing of the Berezina 1812 Suchodolski => historical oil painting of Crossing the Berezina river 1812 winter",
-    "Crossing of the Berezina Peter von Hess => dramatic historical painting of French army crossing Berezina bridge",
+    "wiki:ベレジナの戦い => historical oil painting of Crossing the Berezina river winter 1812",
     "wiki:ミシェル・ネイ => historical portrait painting of Marshal Michel Ney",
-    "Napoleon abdication Fontainebleau 1814 => historical painting of Napoleon abdication Fontainebleau",
-    "Battle of Waterloo 1815 painting => historical oil painting of Battle of Waterloo 1815",
-    "Operation Barbarossa 1941 snow German army => archival 1941 Eastern Front winter snow photograph",
-    "Napoleon in his Study Jacques-Louis David => portrait of Emperor Napoleon in his Study 1812",
-    "music:stories/media/music/satie-gnossienne-1.ogg"
+    "wiki:ワーテルローの戦い => historical oil painting of Battle of Waterloo 1815",
+    "wiki:独ソ戦 => archival winter 1941 Eastern Front snow photograph",
+    "music:file:stories/media/music/satie-gnossienne-1.ogg"
   ],
   "music": {
-    "pick": "21-1",
+    "pick": "16-1",
     "volume": 0.16
   },
   "scenes": [
@@ -102,7 +100,10 @@
         "chapter_sub": "20カ国の混成軍と真夏の崩壊",
         "chapter_seconds": 1.7,
         "stamp": "1812年6月24日 ネマン川渡河",
-        "stamp_flag": ["FR", "RU"]
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ]
       },
       "lines": [
         {
@@ -148,18 +149,87 @@
         "chapter_sub": "戦わずして60万を半減させた撤退戦術",
         "chapter_seconds": 1.7,
         "stamp": "1812年7月〜8月 進撃ルート 900km",
-        "stamp_flag": ["FR", "RU"],
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ],
         "map": {
           "title": "ネマン川〜スモレンスク〜モスクワ 900km進撃路",
-          "box": [20.0, 52.0, 41.5, 61.0],
+          "box": [
+            20.0,
+            52.0,
+            41.5,
+            61.0
+          ],
           "routes": [
-            {"path": [[23.9, 54.9], [25.3, 54.7], [30.2, 55.2], [32.0, 54.8], [35.8, 55.5], [37.6, 55.75]], "color": "#DF9B38", "width": 9}
+            {
+              "path": [
+                [
+                  23.9,
+                  54.9
+                ],
+                [
+                  25.3,
+                  54.7
+                ],
+                [
+                  30.2,
+                  55.2
+                ],
+                [
+                  32.0,
+                  54.8
+                ],
+                [
+                  35.8,
+                  55.5
+                ],
+                [
+                  37.6,
+                  55.75
+                ]
+              ],
+              "color": "#DF9B38",
+              "width": 9
+            }
           ],
           "callouts": [
-            {"at": [23.9, 54.9], "flag": "FR", "title": "ネマン川渡河", "sub": "60万人の大陸軍進撃"},
-            {"at": [32.0, 54.8], "flag": "RU", "title": "スモレンスク", "sub": "焦土作戦で兵力半減"},
-            {"at": [37.6, 55.75], "flag": "RU", "title": "古都モスクワ", "sub": "国境から約900km"},
-            {"at": [30.3, 59.93], "flag": "RU", "title": "当時の首都ペテルブルク", "sub": "政治中枢は北西に健在"}
+            {
+              "at": [
+                23.9,
+                54.9
+              ],
+              "flag": "FR",
+              "title": "ネマン川渡河",
+              "sub": "60万人の大陸軍進撃"
+            },
+            {
+              "at": [
+                32.0,
+                54.8
+              ],
+              "flag": "RU",
+              "title": "スモレンスク",
+              "sub": "焦土作戦で兵力半減"
+            },
+            {
+              "at": [
+                37.6,
+                55.75
+              ],
+              "flag": "RU",
+              "title": "古都モスクワ",
+              "sub": "国境から約900km"
+            },
+            {
+              "at": [
+                30.3,
+                59.93
+              ],
+              "flag": "RU",
+              "title": "当時の首都ペテルブルク",
+              "sub": "政治中枢は北西に健在"
+            }
           ]
         }
       },
@@ -202,7 +272,10 @@
         "chapter_sub": "1日7万人の死傷と35日間の空白",
         "chapter_seconds": 1.7,
         "stamp": "1812年9月7日 ボロジノ",
-        "stamp_flag": ["FR", "RU"]
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ]
       },
       "lines": [
         {
@@ -234,7 +307,10 @@
       "rekishi": {
         "kind": "archive",
         "stamp": "1812年9月14日 モスクワ炎上",
-        "stamp_flag": ["FR", "RU"]
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ]
       },
       "lines": [
         {
@@ -265,20 +341,87 @@
         "chapter_sub": "凍りつく街道と400人の工兵",
         "chapter_seconds": 1.7,
         "stamp": "1812年10月〜11月 零下30度の撤退路",
-        "stamp_flag": ["FR", "RU"],
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ],
         "map": {
           "title": "モスクワ撤退〜スモレンスク〜ベレジナ川",
-          "box": [23.0, 52.5, 39.2, 57.5],
+          "box": [
+            23.0,
+            52.5,
+            39.2,
+            57.5
+          ],
           "routes": [
-            {"path": [[37.6, 55.75], [36.4, 55.0], [32.0, 54.8], [28.5, 54.3], [25.3, 54.7]], "color": "#38bdf8", "width": 9}
+            {
+              "path": [
+                [
+                  37.6,
+                  55.75
+                ],
+                [
+                  36.4,
+                  55.0
+                ],
+                [
+                  32.0,
+                  54.8
+                ],
+                [
+                  28.5,
+                  54.3
+                ],
+                [
+                  25.3,
+                  54.7
+                ]
+              ],
+              "color": "#38bdf8",
+              "width": 9
+            }
           ],
           "arrows": [
-            {"from": [36.5, 54.9], "to": [32.0, 54.8], "color": "#ef4444", "bend": 80.0}
+            {
+              "from": [
+                36.5,
+                54.9
+              ],
+              "to": [
+                32.0,
+                54.8
+              ],
+              "color": "#ef4444",
+              "bend": 80.0
+            }
           ],
           "callouts": [
-            {"at": [37.6, 55.75], "flag": "FR", "title": "10月19日 モスクワ撤退", "sub": "南進を阻まれ荒廃路へ"},
-            {"at": [32.0, 54.8], "title": "スモレンスク街道", "sub": "零下20〜30度の猛寒波"},
-            {"at": [28.5, 54.3], "flag": "RU", "title": "11月26日 ベレジナ川", "sub": "流氷と砲撃の地獄の渡河"}
+            {
+              "at": [
+                37.6,
+                55.75
+              ],
+              "flag": "FR",
+              "title": "10月19日 モスクワ撤退",
+              "sub": "南進を阻まれ荒廃路へ"
+            },
+            {
+              "at": [
+                32.0,
+                54.8
+              ],
+              "title": "スモレンスク街道",
+              "sub": "零下20〜30度の猛寒波"
+            },
+            {
+              "at": [
+                28.5,
+                54.3
+              ],
+              "flag": "RU",
+              "title": "11月26日 ベレジナ川",
+              "sub": "流氷と砲撃の地獄の渡河"
+            }
           ]
         }
       },
@@ -307,7 +450,10 @@
       "rekishi": {
         "kind": "archive",
         "stamp": "1812年11月26日 ベレジナ川",
-        "stamp_flag": ["FR", "RU"]
+        "stamp_flag": [
+          "FR",
+          "RU"
+        ]
       },
       "lines": [
         {
@@ -343,7 +489,11 @@
         "chapter_sub": "最後尾を歩いたネイ元帥と129年後の悪夢",
         "chapter_seconds": 1.7,
         "stamp": "1812年12月〜1815年 帝国崩壊",
-        "stamp_flag": ["FR", "GB", "DE"]
+        "stamp_flag": [
+          "FR",
+          "GB",
+          "DE"
+        ]
       },
       "lines": [
         {

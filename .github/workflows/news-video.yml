@@ -358,6 +358,33 @@ jobs:
           if [[ "$MODE" == "story" ]] && python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all(str(q).strip().startswith(('file:','music:file:')) for q in s) else 1)" "stories/$STORY.json"; then
             rm -rf pictures && mkdir -p pictures
             python -m news.find "stories/$STORY.json" pictures
+          elif [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
+            # Sync any newly added/updated local file: or music:file: searches into pictures/index.json in <1s without re-fetching remote picks
+            python - "stories/$STORY.json" pictures <<'PY'
+          import json, pathlib, sys
+          from news.find import file_find, music_file, save_index
+          story = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          out = pathlib.Path(sys.argv[2])
+          idx_p = out / "index.json"
+          if idx_p.is_file():
+              idx = json.loads(idx_p.read_text(encoding="utf-8"))
+              by_k = {int(g.get("search", 0)): g for g in idx if isinstance(g, dict)}
+              changed = False
+              for k, q in enumerate(story.get("searches") or [], 1):
+                  qs = str(q).strip()
+                  if not qs.startswith(("file:", "music:file:")):
+                      continue
+                  cur = by_k.get(k)
+                  if cur and cur.get("query") == qs and cur.get("results"):
+                      continue
+                  res = music_file(qs[len("music:file:"):].strip(), k, out) if qs.startswith("music:file:") else file_find(qs[len("file:"):].strip(), k, out)
+                  by_k[k] = {"search": k, "query": qs, "results": res}
+                  changed = True
+              if changed:
+                  new_idx = [by_k[k] for k in sorted(by_k)]
+                  save_index(new_idx, idx_p)
+                  print("Synced local file:/music:file: entries into pictures/index.json")
+          PY
           fi
       - name: Offline check (code push)
         if: matrix.mode == 'check'
