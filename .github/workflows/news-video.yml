@@ -1,0 +1,659 @@
+name: Japan News Video
+
+# Parallel 4-core GitHub Actions search & render engine for Japan News Video Factory.
+# Triggered on pushes to main (stories/, captions/, news/, tools/) or manual workflow_dispatch.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'story: kịch bản trong stories/ · daily: tin mới · demo: video mẫu · source: thông cáo theo URL'
+        type: choice
+        options: [story, daily, demo, source]
+        default: story
+      story:
+        description: 'Tên file trong stories/ (không có .json), cho chế độ story'
+        type: string
+      source_url:
+        description: 'Link thông cáo HTML của BOJ, METI hoặc trang CPI toàn quốc'
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'news/**'
+      - 'stories/**'
+      - 'captions/**'
+      - 'tools/**'
+      - 'requirements.txt'
+      - '.github/workflows/news-video.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read }
+    outputs:
+      items: ${{ steps.plan.outputs.items }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: |
+            stories
+            captions
+      - name: Choose what to make
+        id: plan
+        env:
+          MODE: ${{ inputs.mode }}
+          STORY: ${{ inputs.story }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch -q --deepen=20 origin main 2>/dev/null || true
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
+            git -c core.quotePath=false diff -z --name-only --no-renames --diff-filter=AM "$BEFORE" HEAD -- 'stories/*.json' > /tmp/stories
+            git -c core.quotePath=false diff -z --name-only --no-renames --diff-filter=AM "$BEFORE" HEAD -- 'captions/*.txt' > /tmp/captions
+            git -c core.quotePath=false diff -z --name-only --no-renames "$BEFORE" HEAD -- . ':!stories' ':!captions' ':!*.md' > /tmp/code
+            python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          stories = [name.removeprefix("stories/").removesuffix(".json")
+                     for name in open("/tmp/stories", encoding="utf-8").read().split("\0") if name]
+          code = [name for name in open("/tmp/code", encoding="utf-8").read().split("\0") if name]
+          items = [{"mode": "story", "story": story} for story in stories]
+          captions = [name.removeprefix("captions/").removesuffix(".txt")
+                      for name in open("/tmp/captions", encoding="utf-8").read().split("\0") if name]
+          items += [{"mode": "caption", "story": name} for name in captions if name not in stories]
+          if code:
+              items.append({"mode": "check", "story": "mau-boj"})
+          print("items=" + json.dumps(items, ensure_ascii=False))
+          PY
+          else
+            python3 -c 'import json, os; print("items=" + json.dumps([{"mode": os.environ["MODE"], "story": os.environ["STORY"]}], ensure_ascii=False))' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  video:
+    needs: plan
+    if: needs.plan.outputs.items != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: { contents: write, issues: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.items) }}
+    name: ${{ matrix.mode }} ${{ matrix.story }}
+    concurrency:
+      group: jnews-${{ matrix.mode }}-${{ matrix.story }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Check the story
+        id: plan
+        env:
+          MODE: ${{ matrix.mode }}
+          STORY: ${{ matrix.story }}
+        run: |
+          STAGE=
+          if [[ "$MODE" == "story" || "$MODE" == "caption" ]] && [[ -f "stories/$STORY.json" ]]; then
+            # The issue this story belongs to, read first so that a story with problems reports to its issue.
+            # A file that is not valid JSON is searched for its "issue": N as text; if that is not found
+            # either, the failure shows only in this run (red) and the issue keeps its label.
+            ISSUE=$(python tools/story_issue.py "stories/$STORY.json")
+            echo "ISSUE=$ISSUE" >> "$GITHUB_ENV"
+          fi
+          # the channel of the 14 from the title of the story's issue ("[13. Hoàng gia 3] …" → 13); empty for an issue
+          # opened before 30/11/2026 (its title has no number) and for a story without an issue
+          KENH=
+          if [[ -n "${ISSUE:-}" ]]; then
+            TITLE=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" --jq .title 2>/dev/null || true)
+            re='^\[([0-9]+)\. '
+            if [[ $TITLE =~ $re ]]; then KENH=${BASH_REMATCH[1]}; fi
+          fi
+          echo "KENH=$KENH" >> "$GITHUB_ENV"
+          if [[ "$MODE" == "story" ]]; then
+            if [[ ! "$STORY" =~ ^[A-Za-z0-9._-]+$ ]]; then
+              echo "::error::Story file name 'stories/$STORY.json': use only ASCII letters, digits, '.', '_' and '-' (no spaces, no Japanese or Vietnamese characters)"; exit 1
+            fi
+            [[ -f "stories/$STORY.json" ]] || { echo "::error::stories/$STORY.json not found"; exit 1; }
+            python -m pip install -q -r requirements.txt
+            if ! ERR_OUT=$(python -m news.custom "stories/$STORY.json" 2>&1); then
+              echo "$ERR_OUT" >&2
+              FIRST_PROBLEM=$(printf '%s\n' "$ERR_OUT" | grep -m1 '^  - ' | sed 's/^  - //' | tr -d '\r\n' || true)
+              if [[ "$ERR_OUT" == *"missing local media file"* ]]; then
+                echo "WHY=thiếu file tranh/nhạc local trong stories/media/ (${FIRST_PROBLEM:-xem nhật ký}; hãy commit đủ file hoặc đặt stage: \"script\")" >> "$GITHUB_ENV"
+              else
+                echo "WHY=file kịch bản stories/$STORY.json chưa đạt kiểm duyệt (${FIRST_PROBLEM:-sai cú pháp hoặc thiếu mục})" >> "$GITHUB_ENV"
+              fi
+              echo "::error::stories/$STORY.json has problems (listed above): fix the story file and push again"; exit 1
+            else
+              echo "$ERR_OUT"
+            fi
+            STAGE=$(python -c "import json,sys; print(json.load(open(sys.argv[1], encoding='utf-8')).get('stage', 'find'))" "stories/$STORY.json")
+            # The channel gate (owner, 04/12/2026: "cái này mà nhầm là đăng nhầm kênh đấy"): a story whose issue
+            # carries a channel number is checked against what the story itself says (its seal, its frame, its table
+            # of DA-LAM.md, and for the list channels 9, 11 and 14, which share the showa frame, what its first line
+            # names). A mismatch (exit code 3) is neither searched nor rendered and the issue says why (the tool
+            # writes WHY); any other failure of the check (GitHub not answering) does not stop the story.
+            if [[ -n "$KENH" ]]; then
+              status=0; python tools/video_issue.py --story "stories/$STORY.json" || status=$?
+              if [[ $status == 3 ]]; then
+                echo "::error::stories/$STORY.json: the channel of its issue (kênh $KENH) does not match the story (above): not made, so that it is not posted on the wrong channel"; exit 1
+              elif [[ $status != 0 ]]; then
+                echo "::warning::the channel of stories/$STORY.json could not be checked (exit $status)"
+              fi
+            fi
+            # a search with a wish ("… => what the picture must show") is ranked: only then is the ranking installed
+            if [[ "$STAGE" == "find" ]] && grep -q ' => ' "stories/$STORY.json"; then echo "rank=yes" >> "$GITHUB_OUTPUT"; fi
+            # a story with picture effects ("fx") or display-font frames gets libraries and display fonts
+            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sys.exit(0 if any((d.get('fx') or {}).values()) or d.get('style') in ('neon','chiri','edo','yasei','okane','ura','shoku','jinja','misuteri','tabi','jintai','2ch','kiroku','kagaku','magazine','story','kotoba','otona','showa_cinema','koshitsu','rekishi') else 1)" "stories/$STORY.json"; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
+            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding='utf-8')).get('style') in ('chiri','rekishi') else 1)" "stories/$STORY.json"; then echo "chiri=yes" >> "$GITHUB_OUTPUT"; fi
+            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sp=str(d.get('speaker') or '').strip().lower(); has_role_aivis=any(isinstance(ln,dict) and str(ln.get('voice_role') or '').strip().lower().startswith('aivis') for sc in (d.get('scenes') or []) if isinstance(sc,dict) for ln in (sc.get('lines') or [])); sys.exit(0 if sp.startswith('aivis') or has_role_aivis or (d.get('style')=='rekishi' and not sp) else 1)" "stories/$STORY.json"; then echo "aivis=yes" >> "$GITHUB_OUTPUT"; fi
+          fi
+          # the offline check draws the sample with every effect on (tools/fx_test.py)
+          if [[ "$MODE" == "check" ]]; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$MODE" == "caption" ]]; then
+            [[ "$STORY" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad caption file name captions/$STORY.txt"; exit 1; }
+            python -m news.captions "captions/$STORY.txt" || {
+              echo "WHY=caption captions/$STORY.txt chưa đúng mẫu (xem nhật ký)" >> "$GITHUB_ENV"; exit 1; }
+            if [[ -f "stories/$STORY.json" ]]; then
+              python -m pip install -q -r requirements.txt
+              python -m news.custom "stories/$STORY.json" || {
+                echo "WHY=caption captions/$STORY.txt vi phạm luật kênh hoặc lệch kịch bản (xem nhật ký)" >> "$GITHUB_ENV"; exit 1; }
+            fi
+          fi
+          echo "stage=$STAGE" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE story=$STORY stage=$STAGE"
+      - name: Publish the posting caption
+        if: matrix.mode == 'caption'
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          mkdir -p caption-only && cp "captions/$STORY.txt" caption-only/caption.txt
+          status=0; PUBLISH_MODE=add tools/publish.sh "$STORY" caption-only caption || status=$?
+          if [[ $status == 3 ]]; then
+            echo "Chưa có video \`$STORY\` trên nhánh renders: caption sẽ được đăng cùng lần dựng video." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ $status != 0 ]]; then
+            echo "WHY=không đăng được caption lên nhánh renders" >> "$GITHUB_ENV"; exit $status
+          else
+            echo "Caption: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY/caption.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: 'Phiếu: đã nhận kịch bản'
+        if: steps.plan.outputs.stage == 'script' && env.ISSUE != ''
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-plan || true
+          for l in jnews-find jnews-pick jnews-render jnews-check jnews-done jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue comment "$ISSUE" --body "🤖 Máy đã kiểm tra kịch bản \`stories/$STORY.json\` (đúng mẫu, đúng kênh${KENH:+ $KENH})." || true
+      - name: Bộ nhớ đệm phông chữ Noto CJK
+        if: matrix.mode != 'caption' && steps.plan.outputs.stage != 'script'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/noto-cjk
+          key: noto-cjk-ttc-v1
+      - name: Install video dependencies
+        if: matrix.mode != 'caption' && steps.plan.outputs.stage != 'script'
+        run: |
+          [[ "${{ matrix.mode }}" == "story" ]] || python -m pip install -q -r requirements.txt
+          bash tools/install_deps.sh
+      - name: Bộ nhớ đệm bản đồ vệ tinh (chiri)
+        if: steps.plan.outputs.chiri == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/news-chiri-tiles
+          key: chiri-gsi-tiles-v1-${{ matrix.story }}
+          restore-keys: |
+            chiri-gsi-tiles-v1-
+      - name: Mô hình chấm điểm ảnh
+        if: steps.plan.outputs.rank == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/find-images
+          key: clip-vit-b-32-quickgelu-laion400m-e32
+      - name: Bộ chấm điểm ảnh (không bắt buộc)
+        if: steps.plan.outputs.rank == 'yes'
+        run: |
+          { python -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && python -m pip install -q open_clip_torch; } \
+            || echo "::warning::không cài được bộ chấm điểm ảnh: tìm ảnh chạy không xếp hạng"
+      - name: Mô hình chiều sâu của hiệu ứng hình
+        if: steps.plan.outputs.fx == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/news-depth
+          key: depth-anything-v2-vits-onnx
+      - name: Mô hình tách nền 2 lớp & Bokeh (Cinema v3.0)
+        if: steps.plan.outputs.fx == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/news-models
+          key: cinema-v3-onnx-rmbg-lama-v1
+      - name: Phông chữ của hiệu ứng hình
+        if: steps.plan.outputs.fx == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: fonts
+          key: fonts-shippori-noto-mplus-v2
+      - name: Hiệu ứng hình (không bắt buộc)
+        # Optional, nothing here stops the run: without the libraries or the model the pictures stay flat, without
+        # the typeface the usual one is used (news/render.py warns), and the video is made all the same. Only the
+        # offline check then fails, in its own step (tools/fx_test.py), which is what it is for.
+        if: steps.plan.outputs.fx == 'yes'
+        run: |
+          python -m pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 onnxruntime==1.29.0 \
+            || echo "::warning::không cài được thư viện cho hiệu ứng chiều sâu: ảnh sẽ phẳng như cũ"
+          python -m pip install -q rapidocr==3.10.1 \
+            || echo "::warning::không cài được rapidocr: bỏ qua quét OCR watermark/logo khi duyệt ảnh"
+          python -m pip install -q skia-python \
+            || echo "::warning::không cài được skia-python: dùng bộ vẽ chữ Pillow 2x dự phòng"
+          python -c "from news import depth; depth.session()" \
+            || echo "::warning::không tải được mô hình chiều sâu: ảnh sẽ phẳng như cũ"
+          MODELS_DIR="$HOME/.cache/news-models"
+          if [[ ! -s "$MODELS_DIR/rmbg14.onnx" || ! -s "$MODELS_DIR/lama_fp32.onnx" ]]; then
+            mkdir -p "$MODELS_DIR"
+            ONNX_ZIP="${RUNNER_TEMP:-/tmp}/onnx-models-v3.zip"
+            if curl -fsSL --retry 4 --retry-delay 5 --max-time 300 -o "$ONNX_ZIP" \
+                "https://github.com/${GITHUB_REPOSITORY}/releases/download/cinema-v3-assets/onnx-models-v3.zip"; then
+              python3 - "$ONNX_ZIP" "$MODELS_DIR" <<'PY' || echo "::warning::không giải nén được RMBG-1.4 / LaMa"
+          import os, shutil, sys, zipfile
+          zpath, outdir = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(zpath, "r") as zf:
+              for member in zf.namelist():
+                  base = os.path.basename(member)
+                  if base in ("rmbg14.onnx", "lama_fp32.onnx"):
+                      with zf.open(member) as src, open(os.path.join(outdir, base), "wb") as dst:
+                          shutil.copyfileobj(src, dst)
+          PY
+              rm -f "$ONNX_ZIP"
+            else
+              rm -f "$ONNX_ZIP"
+              echo "::warning::không tải được onnx-models-v3.zip: dùng chiều sâu 1 lớp dự phòng"
+            fi
+          fi
+          python -c "from news import depth; print('Cinema v3.0 2-layer Bokeh models:', bool(depth._rmbg_session()), bool(depth._lama_session()))" || true
+          mkdir -p fonts
+          FONT=fonts/ShipporiMinchoB1-ExtraBold.ttf
+          if [[ ! -s "$FONT" ]]; then
+            { curl -fsSL --retry 3 --max-time 120 -o "$FONT.part" \
+                https://raw.githubusercontent.com/google/fonts/main/ofl/shipporiminchob1/ShipporiMinchoB1-ExtraBold.ttf \
+              && mv "$FONT.part" "$FONT"; } \
+              || { rm -f "$FONT.part"; echo "::warning::không tải được phông chữ Shippori Mincho B1: dùng phông chữ thường"; }
+          fi
+          FONT=fonts/NotoSerifJP-wght.ttf   # the "fushi" frame of channel 14 (news/render.py, FUSHI_FONT)
+          if [[ ! -s "$FONT" ]]; then
+            { curl -fsSL --retry 3 --max-time 180 -o "$FONT.part" \
+                "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifjp/NotoSerifJP%5Bwght%5D.ttf" \
+              && mv "$FONT.part" "$FONT"; } \
+              || { rm -f "$FONT.part"; echo "::warning::không tải được phông chữ Noto Serif JP (khung fushi): dùng phông chữ thường"; }
+          fi
+          FONT=fonts/MPLUSRounded1c-ExtraBold.ttf   # the "yasei" frame of channel 4 (news/yasei.py)
+          if [[ ! -s "$FONT" ]]; then
+            { curl -fsSL --retry 3 --max-time 120 -o "$FONT.part" \
+                https://raw.githubusercontent.com/google/fonts/main/ofl/mplusrounded1c/MPLUSRounded1c-ExtraBold.ttf \
+              && mv "$FONT.part" "$FONT"; } \
+              || { rm -f "$FONT.part"; echo "::warning::không tải được phông chữ MPLUSRounded1c-ExtraBold: dùng phông chữ thường"; }
+          fi
+          FONT=fonts/MPLUS1p-Black.ttf   # the "okane" frame of channel 7 (news/okane.py)
+          if [[ ! -s "$FONT" ]]; then
+            { curl -fsSL --retry 3 --max-time 120 -o "$FONT.part" \
+                https://raw.githubusercontent.com/google/fonts/main/ofl/mplus1p/MPLUS1p-Black.ttf \
+              && mv "$FONT.part" "$FONT"; } \
+              || { rm -f "$FONT.part"; echo "::warning::không tải được phông chữ MPLUS1p-Black: dùng phông chữ thường"; }
+          fi
+      - name: Get the pictures already found for the story
+        if: (matrix.mode == 'story' && steps.plan.outputs.stage != 'script') || matrix.mode == 'check'
+        env:
+          MODE: ${{ matrix.mode }}
+          STORY: ${{ matrix.story }}
+        run: |
+          # The renders branch must be read (3 tries), fetching ONLY <story>/find via a blobless sparse clone
+          # instead of downloading all ~18 GB of finished videos on renders.
+          set -o pipefail
+          mkdir -p pictures
+          TARGET_STORY="$STORY"
+          [[ "$MODE" == "check" ]] && TARGET_STORY="mau-boj"
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          GOT=
+          for attempt in 1 2 3; do
+            TMP_RENDERS=$(mktemp -d); rmdir "$TMP_RENDERS"
+            status=0; git ls-remote --exit-code --heads "$URL" renders > /dev/null || status=$?
+            if [[ $status == 2 ]]; then GOT=none; break; fi   # no renders branch yet (very first video)
+            if [[ $status == 0 ]] && git clone -q --filter=blob:none --no-checkout --no-tags --depth 1 --single-branch --branch renders "$URL" "$TMP_RENDERS"; then
+              if git -C "$TMP_RENDERS" cat-file -e "HEAD:$TARGET_STORY/find" 2>/dev/null; then
+                if git -C "$TMP_RENDERS" sparse-checkout init --cone \
+                    && git -C "$TMP_RENDERS" sparse-checkout set "$TARGET_STORY/find" \
+                    && git -C "$TMP_RENDERS" checkout -q renders; then
+                  cp -a "$TMP_RENDERS/$TARGET_STORY/find/." pictures/
+                  GOT=yes; rm -rf "$TMP_RENDERS"; break
+                fi
+              else
+                GOT=yes; rm -rf "$TMP_RENDERS"; break
+              fi
+            fi
+            rm -rf "$TMP_RENDERS"
+            echo "could not read the renders branch (attempt $attempt)"
+            [[ $attempt == 3 ]] || sleep $((attempt * 10))
+          done
+          if [[ -z "$GOT" ]]; then
+            echo "WHY=không đọc được nhánh renders trên GitHub (lỗi mạng tạm thời), chạy lại là được" >> "$GITHUB_ENV"
+            echo "::error::Could not fetch the renders branch after 3 attempts"; exit 1
+          fi
+          ls pictures | head -50 || true
+          if [[ "$MODE" == "story" ]] && python -c "import json,sys; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all(str(q).strip().startswith(('file:','music:file:')) for q in s) else 1)" "stories/$STORY.json"; then
+            rm -rf pictures && mkdir -p pictures
+            python -m news.find "stories/$STORY.json" pictures
+          fi
+      - name: Offline check (code push)
+        if: matrix.mode == 'check'
+        run: |
+          # No live sources and no voice engine: compile, check every story, draw the stills of the sample.
+          python -m compileall -q news
+          for story in stories/*.json; do python -m news.custom "$story"; done
+          for caption in captions/*.txt; do [[ -e "$caption" ]] && python -m news.captions "$caption"; done
+          # the picture search on made-up answers (no network, no torch): syntax, order, ranking, 429, index.json
+          python tools/find_test.py
+          # Cinema v6.0 active 9-channel + blind-backtest bugfix regression suite (replaces legacy 4,000-line retired tests)
+          python tools/cinema_v6_test.py
+          # Tokyo Studio v6.0 Japanese Audience Panel, Calibration Memory & 60s QC Board checks
+          python tools/tokyo_studio_test.py
+          # blobless sparse-checkout publish & find preservation check against a local bare repo
+          python tools/publish_test.py
+          # Footage scdet cut-trimming & OCR pick-review checks
+          python tools/phase2_test.py
+          # 16:9 (1920x1080) Long-Form History Documentary Engine unit checks
+          python tools/rekishi_test.py
+          # 5-Channel Transformative Commentary Reup pipeline unit checks
+          python tools/reup_test.py
+          [[ -f pictures/index.json ]] || python -m news.find stories/mau-boj.json pictures
+          [[ -f pictures/index.json ]] || { echo "::error::renders/mau-boj/find is missing: the sample stills need its pictures"; exit 1; }
+          python -m news.custom stories/mau-boj.json pictures
+          python -m news --story stories/mau-boj.json --pictures pictures --stills dist/stills
+          python tools/post_render_gate.py --pre-render --story stories/mau-boj.json --pictures pictures --stills dist/stills
+          # 3 seconds of real video in both frames (no voice engine: silence), so a fault in the encoder shows here
+          python tools/encode_test.py stories/mau-boj.json pictures "$RUNNER_TEMP/encode-test"
+          # every move and cut of the catalogue (news/edits.py), 1 second each; the two sheets go to the Artifacts
+          python tools/edits_test.py stories/mau-boj.json pictures "$RUNNER_TEMP/edits-test" 1
+          cp "$RUNNER_TEMP/edits-test/moves.jpg" "$RUNNER_TEMP/edits-test/cuts.jpg" dist/stills/
+          # pictures out of the video the owner sent (tools/video_frames.py), on a made-up video
+          python tools/frames_test.py
+          # the picture rules of the edit the machine watches (faces kept in the frame, the first picture)
+          python tools/faces_test.py
+          # the picture effects ("fx") on this runner: the caption timing on a made-up voice answer, and stills of the
+          # sample with the effects on. They must render and differ from the plain stills, which proves that the
+          # libraries, the depth model and the display typeface work here; the stills go to the Artifacts (fx/).
+          python tools/fx_test.py stories/mau-boj.json pictures "$RUNNER_TEMP/fx-test"
+          mkdir -p dist/stills/fx && cp "$RUNNER_TEMP/fx-test/fx/"*.jpg dist/stills/fx/
+          echo "Kiểm tra mã: OK (ảnh tĩnh của stories/mau-boj.json trong Artifacts; dựng thử 3 giây video)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the check stills
+        if: matrix.mode == 'check'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-news-check-${{ github.run_number }}
+          path: dist/stills/
+          if-no-files-found: error
+          retention-days: 7
+      - name: 'Phiếu: đang tìm ảnh'
+        if: steps.plan.outputs.stage == 'find' && env.ISSUE != ''
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-find || true
+          # back to picture search from any step (also from check/done after a fix): only jnews-find stays
+          for l in jnews-plan jnews-pick jnews-render jnews-check jnews-done jnews-fix jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+      - name: Find pictures
+        id: find
+        if: steps.plan.outputs.stage == 'find'
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          # Exit 3 = a source did not answer for some searches: what was found is still published (status.json:
+          # "partial"), then the run is marked failed and those searches are tried again on the next run. Any other
+          # error publishes nothing. A search that cannot work as written ("unusable" in index.json: a wiki: name
+          # that names nothing, a url: picture the site refuses) is not a failure: the run stays green, the issue
+          # comment names it, and Claude appends another search.
+          set +e
+          python -m news.find "stories/$STORY.json" pictures
+          status=$?
+          set -e
+          if [[ $status != 0 && $status != 3 ]]; then exit $status; fi
+          OUTCOME=ok; [[ $status == 3 ]] && OUTCOME=partial
+          OUTCOME=$OUTCOME tools/publish.sh "$STORY/find" pictures find
+          echo "Đã tìm ảnh cho \`$STORY\` ($OUTCOME): nhánh renders, thư mục \`$STORY/find\`." >> "$GITHUB_STEP_SUMMARY"
+          UNUSABLE=$(python -c "import json; print(', '.join(str(q['k']) for q in json.load(open('pictures/index.json', encoding='utf-8')) if q.get('unusable')))" 2>/dev/null || true)
+          if [[ -n "$UNUSABLE" ]]; then
+            echo "UNUSABLE=$UNUSABLE" >> "$GITHUB_ENV"
+            echo "::warning::Searches that cannot work as written (not tried again): $UNUSABLE; see \"unusable\" in $STORY/find/index.json"
+            echo "Nguồn ảnh không dùng được (không thử lại, cần tìm nguồn khác): số $UNUSABLE." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ $status == 3 ]]; then
+            FIND_WHY=$(python - <<'PY' 2>/dev/null || true
+          import json
+          idx = json.load(open("pictures/index.json", encoding="utf-8"))
+          failed = [q for q in idx if q.get("error")]
+          local_f = [str(q["k"]) for q in failed if str(q.get("query", "")).strip().startswith(("file:", "music:file:"))]
+          net_f = [str(q["k"]) for q in failed if str(q["k"]) not in local_f]
+          parts = []
+          if local_f:
+              parts.append(f"thiếu file local trong stories/media/ ở mục tìm kiếm số {', '.join(local_f)} (cần commit đủ ảnh/nhạc hoặc để stage: script)")
+          if net_f:
+              parts.append(f"nguồn ảnh mạng chưa trả lời ở mục số {', '.join(net_f)} (lỗi tạm thời, chạy lại để tìm tiếp)")
+          print("; ".join(parts) if parts else "một số nguồn ảnh chưa trả lời (xem find/index.json)")
+          PY
+            )
+            echo "WHY=$(printf '%s' "${FIND_WHY:-một số nguồn ảnh chưa trả lời (xem find/index.json)}" | tr -d '\r\n')" >> "$GITHUB_ENV"
+            echo "::error::Some searches failed; see \"error\" in $STORY/find/index.json"; exit 1
+          fi
+      - name: 'Phiếu: ảnh đã tìm xong'
+        if: steps.find.outcome == 'success' && env.ISSUE != ''
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-pick || true
+          gh issue edit "$ISSUE" --remove-label jnews-find || true
+          COUNT=$(python -c "import json; print(sum(len(q.get('results', [])) for q in json.load(open('pictures/index.json', encoding='utf-8'))))" 2>/dev/null || echo "?")
+          NOTE=""; [[ -n "${UNUSABLE:-}" ]] && NOTE=" Nguồn ảnh không dùng được: số $UNUSABLE (xem index.json)."
+          gh issue comment "$ISSUE" --body "🤖 Đã tìm xong ảnh ($COUNT ảnh).$NOTE" || true
+      - name: 'Phiếu: đang dựng video'
+        if: steps.plan.outputs.stage == 'render' && env.ISSUE != ''
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-render || true
+          for l in jnews-plan jnews-find jnews-pick jnews-check jnews-done jnews-fix jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+      - name: Bộ nhớ đệm VOICEVOX 0.26.1
+        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/voicevox-0.26.1
+          key: voicevox-linux-cpu-x64-0.26.1
+      - name: Start Japanese voice engine
+        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        run: |
+          VV_DIR="$HOME/.cache/voicevox-0.26.1"
+          USED_DOCKER=""
+          if [[ -x "$VV_DIR/linux-cpu-x64/run" || -f "$VV_DIR/linux-cpu-x64/run" ]]; then
+            chmod +x "$VV_DIR/linux-cpu-x64/run"
+            RUNNER_TRACKING_ID="" nohup "$VV_DIR/linux-cpu-x64/run" --host 127.0.0.1 --port 50021 \
+              </dev/null >"${RUNNER_TEMP:-/tmp}/voicevox.log" 2>&1 &
+          else
+            command -v 7z >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
+            mkdir -p "$VV_DIR"
+            if curl -fsSL --retry 4 --retry-delay 5 -o "$VV_DIR/vv.7z.001" \
+                "https://github.com/VOICEVOX/voicevox_engine/releases/download/0.26.1/voicevox_engine-linux-cpu-x64-0.26.1.7z.001" \
+                && 7z x -y -bd -o"$VV_DIR" "$VV_DIR/vv.7z.001" >/dev/null; then
+              rm -f "$VV_DIR/vv.7z.001"
+              chmod +x "$VV_DIR/linux-cpu-x64/run"
+              RUNNER_TRACKING_ID="" nohup "$VV_DIR/linux-cpu-x64/run" --host 127.0.0.1 --port 50021 \
+                </dev/null >"${RUNNER_TEMP:-/tmp}/voicevox.log" 2>&1 &
+            else
+              rm -rf "$VV_DIR"
+              IMAGE=voicevox/voicevox_engine:cpu-0.26.1
+              docker pull --quiet "$IMAGE"
+              docker run --detach --name voicevox --publish 127.0.0.1:50021:50021 "$IMAGE"
+              USED_DOCKER=yes
+            fi
+          fi
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --max-time 4 http://127.0.0.1:50021/version; then
+              exit 0
+            fi
+            sleep 2
+          done
+          if [[ -n "$USED_DOCKER" ]]; then docker logs voicevox || true; else cat "${RUNNER_TEMP:-/tmp}/voicevox.log" || true; fi
+          exit 1
+      - name: Bộ nhớ đệm AivisSpeech 1.3.1 (Linux CPU)
+        if: steps.plan.outputs.aivis == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/aivisspeech-1.3.1
+            ~/.local/share/AivisSpeech-Engine
+          key: aivisspeech-linux-x64-1.3.1-narrators-v2
+          restore-keys: |
+            aivisspeech-linux-x64-1.3.1-
+      - name: Start AivisSpeech voice engine (K12 まお + K08 阿井田 茂 + K06 Shinjou Tomoharu)
+        if: steps.plan.outputs.aivis == 'yes'
+        run: |
+          export XDG_DATA_HOME="$HOME/.local/share"
+          AV_DIR="$HOME/.cache/aivisspeech-1.3.1"
+          AV_DATA="$XDG_DATA_HOME/AivisSpeech-Engine"
+          command -v 7z >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
+          AV_BIN=$(find "$AV_DIR" -maxdepth 3 -type f -name "run" 2>/dev/null | head -n1 || true)
+          if [[ -z "$AV_BIN" ]]; then
+            mkdir -p "$AV_DIR"
+            curl -fsSL --retry 4 --retry-delay 5 -o "$AV_DIR/aivis.7z.001" \
+              "https://github.com/Aivis-Project/AivisSpeech-Engine/releases/download/1.3.1/AivisSpeech-Engine-Linux-x64-1.3.1.7z.001"
+            7z x -y -bd -o"$AV_DIR" "$AV_DIR/aivis.7z.001" >/dev/null
+            rm -f "$AV_DIR/aivis.7z.001"
+            AV_BIN=$(find "$AV_DIR" -maxdepth 3 -type f -name "run" | head -n1)
+          fi
+          chmod +x "$AV_BIN"
+          if ! find "$AV_DATA" -name "*.aivmx" 2>/dev/null | grep -q .; then
+            mkdir -p "$AV_DATA"
+            REL_BASE="https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets"
+            for part in aivisspeech-voices-appdata-part1.zip aivisspeech-voices-appdata-part2.zip; do
+              curl -fsSL --retry 4 --retry-delay 5 -o "${RUNNER_TEMP:-/tmp}/$part" "$REL_BASE/$part"
+              python3 -m zipfile -e "${RUNNER_TEMP:-/tmp}/$part" "$AV_DATA"
+              rm -f "${RUNNER_TEMP:-/tmp}/$part"
+            done
+            rm -f "$AV_DATA/aivm_infos_cache.json"
+          elif grep -q 'C:\\' "$AV_DATA/aivm_infos_cache.json" 2>/dev/null; then
+            rm -f "$AV_DATA/aivm_infos_cache.json"
+          fi
+          # Ensure mature documentary male narrators (Mẫu 1: 阿井田 茂 & Mẫu 2: Shinjou Tomoharu) sit beside まお
+          EXISTING_AIVMX=$(find "$AV_DATA" -name "*.aivmx" 2>/dev/null | head -n1 || true)
+          MODELS_DIR="${EXISTING_AIVMX:+$(dirname "$EXISTING_AIVMX")}"
+          MODELS_DIR="${MODELS_DIR:-$AV_DATA/Models}"
+          mkdir -p "$MODELS_DIR"
+          ADDED_NARRATOR=""
+          for UUID in 47e53151-a378-46f3-abee-ce13aa07feb1 098d4e66-2faf-4a00-889c-a1d2f05bde78; do
+            if [[ ! -s "$MODELS_DIR/$UUID.aivmx" ]]; then
+              curl -fsSL --retry 4 --retry-delay 5 --max-time 300 \
+                -o "$MODELS_DIR/$UUID.aivmx.part" \
+                "https://api.aivis-project.com/v1/aivm-models/$UUID/download?model_type=AIVMX"
+              mv "$MODELS_DIR/$UUID.aivmx.part" "$MODELS_DIR/$UUID.aivmx"
+              ADDED_NARRATOR=yes
+            fi
+          done
+          if [[ -n "$ADDED_NARRATOR" ]]; then
+            find "$AV_DATA" -name "aivm_infos_cache.json" -delete 2>/dev/null || true
+          fi
+          RUNNER_TRACKING_ID="" XDG_DATA_HOME="$XDG_DATA_HOME" nohup "$AV_BIN" --host 127.0.0.1 --port 10101 \
+            </dev/null >"${RUNNER_TEMP:-/tmp}/aivisspeech.log" 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,sys; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if {'まお','阿井田 茂','Shinjou Tomoharu'}.issubset(names) else 1)" 2>/dev/null; then
+              echo "AivisSpeech 1.3.1 ready with まお, 阿井田 茂, Shinjou Tomoharu on 127.0.0.1:10101"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "${RUNNER_TEMP:-/tmp}/aivisspeech.log" || true
+          exit 1
+      - name: Voice and render
+        id: render
+        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        env:
+          MODE: ${{ matrix.mode }}
+          STORY: ${{ matrix.story }}
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          if [[ "$MODE" == "story" ]]; then
+            [[ -f pictures/index.json ]] || python -m news.find "stories/$STORY.json" pictures
+            python -m news --story "stories/$STORY.json" --pictures pictures --also-stills dist/stills
+          elif [[ "$MODE" == "demo" ]]; then
+            python -m news --demo
+          elif [[ "$MODE" == "source" ]]; then
+            : "${SOURCE_URL:?Enter an official release URL}"
+            python -m news --url "$SOURCE_URL"
+          else
+            python -m news
+          fi
+      - name: Verify video and audio (Post-Render Quality Gate)
+        if: steps.render.outputs.ready == 'true'
+        env:
+          MODE: ${{ matrix.mode }}
+          STORY: ${{ matrix.story }}
+        run: |
+          python tools/credits.py dist/sources.json dist/credits.txt
+          if [[ "$MODE" == "story" ]]; then
+            python tools/post_render_gate.py --dist dist --story "stories/$STORY.json" --pictures pictures --mode "$MODE"
+          else
+            python tools/post_render_gate.py --dist dist --mode "$MODE"
+          fi
+      - name: Publish the story video
+        if: steps.render.outputs.ready == 'true' && matrix.mode == 'story'
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          [[ -f dist/credits.txt ]] || python tools/credits.py dist/sources.json dist/credits.txt
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 "$URL" "+refs/heads/main:refs/remotes/origin/main" \
+              && git cat-file -e "origin/main:captions/$STORY.txt" 2>/dev/null; then
+            git show "origin/main:captions/$STORY.txt" > dist/caption.txt
+          elif [[ -f "captions/$STORY.txt" ]]; then
+            cp "captions/$STORY.txt" dist/caption.txt
+          fi
+          tools/publish.sh "$STORY" dist render find
+          echo "Video: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY/video.mp4" >> "$GITHUB_STEP_SUMMARY"
+      - name: 'Phiếu: video đã dựng'
+        if: steps.render.outputs.ready == 'true' && matrix.mode == 'story' && env.ISSUE != ''
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-check || true
+          gh issue edit "$ISSUE" --remove-label jnews-render || true
+          LEN=$(python -c "import json; d = round(json.load(open('dist/sources.json', encoding='utf-8'))['duration_seconds']); print(f'{d // 60} phút {d % 60:02d} giây')" 2>/dev/null || echo "?")
+          B="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY"
+          gh issue comment "$ISSUE" --body "🤖 Đã dựng xong bản video ($LEN).
+
+          - Video: $B/video.mp4
+          - Ảnh các cảnh: $B/stills/sheet.jpg
+          - Cách edit từng cảnh: $B/stills/edits.md$([[ -f dist/caption.txt ]] && printf '\n- Caption để đăng: %s/caption.txt' "$B")" || true
+      - name: Upload the video and sources
+        if: always() && steps.render.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: japan-news-video-${{ github.run_number }}-${{ strategy.job-index }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: 'Phiếu: báo lỗi'
+        if: (failure() || cancelled()) && env.ISSUE != ''
+        env:
+          STORY: ${{ matrix.story }}
+        run: |
+          gh issue edit "$ISSUE" --add-label jnews-failed || true
+          for l in jnews-find jnews-render; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue comment "$ISSUE" --body "🤖 Máy gặp lỗi khi làm \`$STORY\`${WHY:+: $WHY} — xem nhật ký: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true
