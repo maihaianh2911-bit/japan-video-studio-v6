@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "system_name": "Reup Studio v1.0 — 5 Dedicated Japanese Commentary Reup Studios (5 Niche Directors + 20 Niche Personas = 25 Agents)",
+  "updated_at": "2026-12-31",
+  "process_freeze": {
+    "status": "FROZEN_FOR_3_BATCHES",
+    "target_real_batches": 3,
+    "target_real_videos": 15,
+    "canonical_spec": "docs/QUY-TRINH-5-KENH-REUP-CHUAN.md",
+    "only_mutable_store": "docs/CALIBRATION-MEMORY-REUP.json"
+  },
+  "pass_thresholds": {
+    "reup_commentary": {
+      "median_overall_score_min": 7.8,
+      "director_score_min": 7.5,
+      "watch_past_3s_rate_min": 0.75,
+      "predicted_avg_watch_s_min": 20.0,
+      "organic_comment_or_save_rate_min": 0.4,
+      "max_ai_smell_score": 3.5,
+      "max_critical_audio_visual_flags": 0,
+      "max_orig_audio_hook_sec": 5.0,
+      "min_production_duration_s": 60.0,
+      "max_unoriginal_flags": 0
+    }
+  },
+  "empirical_laws": [
+    {
+      "id": "REUP-LAW-01-HYBRID-HOOK-5S",
+      "rule": "Original actor/judge/animal voice is ONLY permitted for opening Hook (total <= 5.0s hard cap), cleanly sliced on exact Whisper word timestamps (zero clipped opening words); 100% muted after hook."
+    },
+    {
+      "id": "REUP-LAW-02-STORY-COMPLETE-MULTIPART",
+      "rule": "No upper duration cap (must be >= 60s for production); finish a complete narrative arc. If long, split at cliffhanger into Part 1 / Part 2..., and EVERY Part MUST have its own 0-3s Hook."
+    },
+    {
+      "id": "REUP-LAW-03-BROADCAST-AUDIO",
+      "rule": "Target -14.5 LUFS, TP <= -0.5 dBTP, clean BGM (-33.5 dB, delayed past any <=5s orig_audio hook), SNR05 >= 13.0 dB, and sanitize_spoken_ja before every TTS line."
+    },
+    {
+      "id": "REUP-LAW-04-COPYRIGHT-FIREWALL",
+      "rule": "Max <= 1/3 source footage used, micro-clips <= 3.5s, >= 40% non-monotonic jumps, Live-Motion Guard (0% static slides), 100% foreign hardsub removal, and HARD 0% Japanese Anime on Reup 3."
+    },
+    {
+      "id": "REUP-LAW-05-SHORT-BEATS-CRISP-SUBS",
+      "rule": "Keep each commentary beat <= 28 Japanese chars so Skia subtitles stay large, uniform, and readable on 35% mobile screens."
+    }
+  ],
+  "persona_calibration": {
+    "r01_tanaka_kenji": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R01 core fan" },
+    "r01_kobayashi_erika": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R01 core fan" },
+    "r01_sato_ren": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R01 casual scroller" },
+    "r01_nakamura_hiro": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R01 translator fact-checker" },
+    "r02_kimura_ayaka": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R02 core fan" },
+    "r02_yoshida_miki": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R02 core fan" },
+    "r02_watanabe_kaito": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R02 casual scroller" },
+    "r02_takahashi_jun": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R02 plot/sync critic" },
+    "r03_suzuki_mao": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R03 core fan" },
+    "r03_yamada_shota": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R03 3DCG core fan" },
+    "r03_ito_yuna": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R03 casual scroller" },
+    "r03_okamoto_riku": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R03 copyright/anime guard" },
+    "r04_matsuda_yumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R04 core fan" },
+    "r04_fujimoto_daiki": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R04 core fan" },
+    "r04_morimoto_hina": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R04 casual scroller" },
+    "r04_hayashi_makoto": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R04 authenticity critic" },
+    "r05_inoue_shigeru": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R05 core fan" },
+    "r05_ogawa_naomi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R05 core fan" },
+    "r05_kato_sho": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R05 casual scroller" },
+    "r05_shimizu_ken": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v1.0 R05 legal accuracy critic" },
+    "director_r01_kurosawa": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "R01 Specialist Director" },
+    "director_r02_saito": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "R02 Specialist Director" },
+    "director_r03_hasegawa": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "R03 Specialist Director" },
+    "director_r04_morita": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "R04 Specialist Director" },
+    "director_r05_ando": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "R05 Specialist Director" }
+  },
+  "batches": [],
+  "backtest_history": []
+}

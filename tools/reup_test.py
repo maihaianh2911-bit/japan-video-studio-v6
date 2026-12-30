@@ -358,6 +358,115 @@ class ReupPipelineUnitTests(unittest.TestCase):
             tripod.append(Image.fromarray(arr))
         self.assertGreater(reup_pipeline.compute_frames_median_motion_l1(tripod), 1.5)
 
+    def test_reup_v1_r03_japanese_anime_firewall(self):
+        # Channel 3 (Western / Pixar 3D Animation) MUST hard-block Japanese Anime IP!
+        bad_r03 = {
+            "channel": 3,
+            "audio_mode": "narration",
+            "title": "鬼滅の刃の隠れた伏線考察",
+            "narration": ["日本のアニメの秘密。"],
+        }
+        with self.assertRaises(ValueError):
+            reup_pipeline.validate_and_normalize_spec(bad_r03)
+        good_r03 = {
+            "channel": 3,
+            "audio_mode": "narration",
+            "title": "ピクサー『リメンバー・ミー』で9割が見落とした伏線",
+            "narration": ["メキシコの死者の日の音楽に隠された伏線。"],
+        }
+        norm = reup_pipeline.validate_and_normalize_spec(good_r03)
+        self.assertEqual(norm["channel"], 3)
+
+    def test_reup_studio_v1_25_agents_and_calibration_memory_coverage(self):
+        from tools import reup_studio_kit as rkit
+
+        self.assertEqual(set(rkit.REUP_ROUTING.keys()), {"R01", "R02", "R03", "R04", "R05"})
+        self.assertEqual(len(rkit.REUP_DIRECTORS), 5)
+        self.assertEqual(len(rkit.REUP_PERSONAS), 20)
+        seen = set()
+        for rc, cfg in rkit.REUP_ROUTING.items():
+            pids = cfg["personas"]
+            self.assertEqual(len(pids), 4)
+            for pid in pids:
+                self.assertNotIn(pid, seen)
+                seen.add(pid)
+            archs = [rkit.REUP_PERSONAS[pid]["archetype"] for pid in pids]
+            self.assertEqual(archs.count("core_fan"), 2)
+            self.assertEqual(archs.count("casual_scroller"), 1)
+            self.assertEqual(archs.count("critical_factchecker"), 1)
+
+        mem = rkit.load_reup_memory()
+        self.assertEqual(mem.get("schema_version"), "1.0")
+        pcal = mem.get("persona_calibration", {})
+        all_ids = set(rkit.REUP_PERSONAS.keys()) | {d["id"] for d in rkit.REUP_DIRECTORS.values()}
+        self.assertEqual(all_ids - set(pcal.keys()), set())
+        for d in rkit.REUP_DIRECTORS.values():
+            self.assertGreaterEqual(float(pcal[d["id"]]["weight"]), 1.3)
+
+    def test_reup_studio_v1_gate_r2_r4_r5_and_workflows(self):
+        import ast
+        from tools import reup_studio_kit as rkit
+
+        # Gate R2 tournament spec builds 3 writers + 5 specialist judges per Reup channel
+        t_spec = rkit.prepare_reup_script_tournament([
+            {"channel_id": "R01", "topic_brief": "Good Doctor surgery", "source_duration_sec": 177.6, "transcript_summary": "[114.0-115.2s] They do in Japan."},
+            {"channel_id": "R03", "topic_brief": "Pixar Coco foreshadowing", "source_duration_sec": 240.0, "transcript_summary": "[10.0-12.0s] Remember me"},
+        ])
+        self.assertEqual(len(t_spec["channels"]), 2)
+        self.assertEqual(len(t_spec["channels"][0]["writers"]), 3)
+        self.assertEqual(len(t_spec["channels"][0]["judges"]), 5)
+        self.assertIn("日本アニメ", t_spec["channels"][1]["writers"][0]["prompt"])
+
+        # Gate R4 aggregator enforces unoriginal_risk != HIGH, copyright_safe, watch/engage thresholds & open >=60s duration
+        good_ps = [
+            {
+                "persona_id": pid, "overall_score": 8.3, "would_watch_past_3s": True, "swipe_second": 55.0,
+                "predicted_finish_prob": 0.72, "ai_smell_score": 1.8, "unoriginal_risk": "LOW",
+                "would_like": True, "would_save": True, "would_comment": True, "predicted_jp_comment": "鳥肌！",
+            }
+            for pid in rkit.REUP_ROUTING["R01"]["personas"]
+        ]
+        good_d = {
+            "persona_id": "director_r01_kurosawa", "overall_score": 8.2, "predicted_3s_hold_pct": 82.0,
+            "predicted_avg_watch_s": 42.0, "predicted_full_watch_pct": 40.0, "audio_noise_flag_risk": "LOW",
+            "unoriginal_risk": "LOW", "copyright_safe": True, "critical_flags": [], "top_3_fixes": ["a", "b", "c"], "verdict": "PASS",
+        }
+        agg_ok = rkit.aggregate_reup_verdicts("R01_OK", good_ps, good_d)
+        self.assertEqual(agg_ok["gate_verdict"], "PASS")
+
+        bad_unorig = dict(good_d, unoriginal_risk="HIGH")
+        agg_unorig = rkit.aggregate_reup_verdicts("R01_UNORIG", good_ps, bad_unorig)
+        self.assertNotEqual(agg_unorig["gate_verdict"], "PASS")
+        self.assertTrue(any("UNORIGINAL" in f for f in agg_unorig["critical_flags"]))
+
+        bad_copy = dict(good_d, copyright_safe=False)
+        agg_copy = rkit.aggregate_reup_verdicts("R03_ANIME", good_ps, bad_copy)
+        self.assertEqual(agg_copy["gate_verdict"], "KILL")
+
+        # Empty verdicts safety (no StatisticsError)
+        agg_empty = rkit.aggregate_reup_verdicts("EMPTY", [], None)
+        self.assertEqual(agg_empty["gate_verdict"], "KILL")
+
+        # Gate R5 dynamic calibration memory update (no hardcoded dates/batch_ids)
+        with tempfile.TemporaryDirectory() as td:
+            mc = Path(td) / "REUP_CAL.json"
+            mc.write_text(rkit.REUP_CALIBRATION_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+            updated = rkit.apply_reup_calibration(
+                {"batch_id": "reup_batch_1_2027_01_04", "date": "2027-01-04", "spearman_rho_score_vs_retention": 0.84, "unoriginal_flag_count": 0, "avg_watch_mae_s": 3.1},
+                memory_path=mc,
+            )
+            self.assertEqual(updated["updated_at"], "2027-01-04")
+            self.assertEqual(updated["backtest_history"][-1]["batch_id"], "reup_batch_1_2027_01_04")
+
+        # Both Reup workflows pass AST check & enforce gentle max_concurrent + resume + BudgetExceeded
+        for wf in ("reup_script_workflow.py", "reup_audit_workflow.py"):
+            wp = REPO_ROOT / "tools" / wf
+            src = wp.read_text(encoding="utf-8")
+            compile(src, str(wp), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+            self.assertIn("max_concurrent", src)
+            self.assertIn("resume", src)
+            self.assertIn("BudgetExceeded", src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

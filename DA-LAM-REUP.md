@@ -15,48 +15,49 @@ Trang này lưu lịch sử toàn bộ các video đã dựng qua hệ thống *
 
 ---
 
-## Bảng theo dõi 5 Kênh Reup Nhật Bản
+## Bảng theo dõi 5 Kênh Reup Nhật Bản (`Reup Studio v1.0`)
 
-### Reup 1 — Phim Mỹ (`US Drama / Medical / Legal / 海外ドラマ考察`)
+### Reup 1 (`R01`) — Hollywood / US Drama 考察 (`映画考察・海外ドラマ考察`)
 
-- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\1_phim_my\`
-
-| Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
-| --- | --- | --- | --- | --- |
-| 30/12/2026 | The Good Doctor (`グッド・ドクター 名医の条件`) | 手術中に突然オペ室を逃げ出した研修医 / 彼が見抜いた「日本の手術法」の真実 | Phân tích drama y khoa (`海外ドラマ考察` demo `~21s` live-action 100% chuyển động thật): bác sĩ nội trú tự kỷ Shaun bỏ chạy khỏi phòng mổ không phải do hoảng loạn mà do phát hiện mô thực quản lành để áp dụng kỹ thuật tái tạo hỗng tràng rời của Nhật Bản (`遊離空腸再建`), nhường ghế mổ chính cứu bệnh nhân (`5` beats khóa khớp khung hình `0.000s`, `10` cảnh phi tuyến `~2.1s`, `12%` nguồn, `0%` âm thanh gốc, `VOICEVOX:青山龍星`) | `2026-12-30-reup1-good-doctor-kousatsu-20s` |
-
----
-
-### Reup 2 — Phim Hàn (`K-Drama / 韓国ドラマ考察`)
-
-- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\2_phim_han\`
+- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\1_hollywood_kousatsu\`
 
 | Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
 | --- | --- | --- | --- | --- |
+| 30/12/2026 | The Good Doctor (`グッド・ドクター 名医の条件`) | 手術中に突然オペ室を逃げ出した研修医 / 彼が見抜いた「日本の手術法」の真実 | Demo v0 20s (tắt 100% âm gốc, `5` beats, `10` cảnh phi tuyến) | `2026-12-30-reup1-good-doctor-kousatsu-20s` |
+| 31/12/2026 | The Good Doctor (`グッド・ドクター 名医の条件`) | 米国ドラマで突然「日本の手術名」を叫んだ研修医 / オペ室から逃げた本当の理由に鳥肌 | Demo v1.0 Hybrid Hook (`4.1s <= 5.0s` giọng gốc `"Japan / Yuri Kucho Saiken"` + BGM `-33.5 dB` trễ qua Hook, `SNR05=39.4 dB`, câu hỏi tranh luận cuối) | `2026-12-31-reup1-good-doctor-moi-v1-20s` |
 
 ---
 
-### Reup 3 — Phim Trung (`C-Drama / 中国ドラマ考察`)
+### Reup 2 (`R02`) — K-Drama / Netflix 考察 (`韓国ドラマ・Netflix考察`)
 
-- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\3_phim_trung\`
+- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\2_kdrama_kousatsu\`
 
 | Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
 | --- | --- | --- | --- | --- |
 
 ---
 
-### Reup 4 — Phân Tích & Tóm Tắt Phim Lẻ (`#映画考察` / `#映画解説`)
+### Reup 3 (`R03`) — Western / Pixar 3D Animation 考察 (`海外3Dアニメ考察` · CẤM `0%` ANIME NHẬT)
 
-- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\4_tom_tat_phim\`
+- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\3_pixar3d_kousatsu\`
 
 | Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
 | --- | --- | --- | --- | --- |
 
 ---
 
-### Reup 5 — Giải Cứu Động Vật (`Animal Rescue / 感動の救出劇`)
+### Reup 4 (`R04`) — Animal Rescue Story (`動物救出ドキュメント`)
 
-- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\5_giai_cuu_dong_vat\`
+- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\4_animal_rescue\`
+
+| Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
+| --- | --- | --- | --- | --- |
+
+---
+
+### Reup 5 (`R05`) — Humanist Courtroom & True Story (`実話・人情法廷`)
+
+- **Thư mục nhận video thô**: `C:\Users\Administrator\Downloads\reup_inbox\5_courtroom_truestory\`
 
 | Ngày | Nguồn / Phim gốc | Tiêu đề Hook (tiếng Nhật) | Ý chính & Cách xử lý | Mã Job |
 | --- | --- | --- | --- | --- |

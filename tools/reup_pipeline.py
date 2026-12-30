@@ -724,6 +724,55 @@ def validate_anti_dedup_clips(
 
 MAX_HOOK_ORIG_AUDIO_SEC = 5.0
 
+REUP_V1_CHANNELS: dict[int, dict[str, Any]] = {
+    1: {
+        "code": "R01",
+        "name": "Reup 1 — Hollywood / US Drama 考察",
+        "inbox_dir": "1_hollywood_kousatsu",
+        "speaker": "青山龍星",
+        "bgm_db": -33.5,
+        "forbid_jp_anime": False,
+    },
+    2: {
+        "code": "R02",
+        "name": "Reup 2 — K-Drama / Netflix 考察",
+        "inbox_dir": "2_kdrama_kousatsu",
+        "speaker": "青山龍星",
+        "bgm_db": -33.5,
+        "forbid_jp_anime": False,
+    },
+    3: {
+        "code": "R03",
+        "name": "Reup 3 — Western / Pixar 3D Animation 考察 (0% JP Anime)",
+        "inbox_dir": "3_pixar3d_kousatsu",
+        "speaker": "青山龍星",
+        "bgm_db": -33.5,
+        "forbid_jp_anime": True,
+    },
+    4: {
+        "code": "R04",
+        "name": "Reup 4 — Animal Rescue Story (動物救出ドキュメント)",
+        "inbox_dir": "4_animal_rescue",
+        "speaker": "aivis:まお/おちつき",
+        "bgm_db": -33.5,
+        "forbid_jp_anime": False,
+    },
+    5: {
+        "code": "R05",
+        "name": "Reup 5 — Humanist Courtroom & True Story (実話・人情法廷)",
+        "inbox_dir": "5_courtroom_truestory",
+        "speaker": "青山龍星",
+        "bgm_db": -33.5,
+        "forbid_jp_anime": False,
+    },
+}
+
+JP_ANIME_TABOO_RE = re.compile(
+    r"ジブリ|宮崎駿|鬼滅|進撃の巨人|ワンピース|呪術廻戦|ナルト|名探偵コナン|ドラゴンボール|エヴァンゲリオン|"
+    r"新海誠|日本アニメ|日本のアニメ|ghibli|kimetsu|shingeki|jujutsu|naruto|one\s*piece|dragon\s*ball|evangelion|japanese\s+anime",
+    re.IGNORECASE,
+)
+
 
 def _extract_orig_audio_pcm_exact(
     raw_video: Path,
@@ -760,6 +809,19 @@ def validate_and_normalize_spec(spec: dict, source_duration: float | None = None
     norm = dict(defaults)
     norm.update({k: v for k, v in spec.items() if v is not None})
     norm["channel"] = ch
+
+    # Reup 3 (Western / Pixar 3D Animation) hard copyright firewall: 0% Japanese Anime!
+    if ch == 3 and bool(norm.get("enforce_r03_no_jp_anime", True)):
+        meta_blob = " ".join([
+            str(norm.get("title") or ""),
+            str(norm.get("channel_tag") or ""),
+            str(norm.get("source_title") or ""),
+            " ".join(str(x) for x in (norm.get("hook_lines") or [])),
+        ])
+        if JP_ANIME_TABOO_RE.search(meta_blob):
+            raise ValueError(
+                "Copyright firewall (Reup 3): Japanese Anime detected in Western/Pixar 3D Animation channel — 0% JP Anime allowed!"
+            )
 
     audio_mode = str(norm.get("audio_mode") or defaults["audio_mode"]).strip().lower()
     if audio_mode not in ("sub_vocal", "narration"):
@@ -2130,7 +2192,7 @@ def synthesize_japanese_line_pcm(
     return pcm, dur, query_obj
 
 
-def normalize_pcm_s16le_exact(pcm_bytes: bytes, target_dbfs: float = -16.0, peak_limit: float = 0.92) -> bytes:
+def normalize_pcm_s16le_exact(pcm_bytes: bytes, target_dbfs: float = -14.5, peak_limit: float = 0.92) -> bytes:
     """Sample-exact broadcast loudness normalizer (0-sample latency, preserves exact byte length!)."""
     import numpy as np
 
@@ -2272,7 +2334,7 @@ def build_narration_track_and_timeline(
                     shot_pcms.append(pcm_s)
                     sub_segs.append(TimelineSegment(src_start=round(s0, 4), src_end=round(exact_end, 4), speed=1.0, exact_frames=f_cnt))
                 beat_frames = sum(s.exact_frames or 0 for s in sub_segs)
-                beat_pcm = normalize_pcm_s16le_exact(b"".join(shot_pcms), target_dbfs=-15.2)
+                beat_pcm = normalize_pcm_s16le_exact(b"".join(shot_pcms), target_dbfs=-14.5)
                 assert len(beat_pcm) == beat_frames * samples_per_frame * 2
                 all_pcm_parts.append(beat_pcm)
                 b_start_frame = cur_frame
