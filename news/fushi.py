@@ -586,11 +586,13 @@ def _build_shot_timeline(beats, photos, intervals, scene_line_starts: list[list[
         n_p = len(sc_photos)
         starts = [s0]
         for p_i in range(1, n_p):
+            rem = n_p - p_i
             ln_ref = getattr(sc_photos[p_i], "line", -1)
             if isinstance(ln_ref, int) and 0 < ln_ref < len(line_starts):
-                starts.append(max(starts[-1] + 0.2, min(s1 - 0.2, line_starts[ln_ref])))
+                cand = line_starts[ln_ref]
             else:
-                starts.append(s0 + (s1 - s0) * (p_i / n_p))
+                cand = starts[-1] + (s1 - starts[-1]) / (rem + 1)
+            starts.append(max(starts[-1] + 0.2, min(s1 - 0.2 * rem, cand)))
         for p_i, ph in enumerate(sc_photos):
             t_a = starts[p_i]
             t_b = starts[p_i + 1] if p_i + 1 < n_p else s1

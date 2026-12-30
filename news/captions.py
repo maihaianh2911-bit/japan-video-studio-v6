@@ -32,6 +32,7 @@ def caption_path(story_path):
 
 def problems(text):
     """The problems of a caption (empty when it is usable)."""
+    text = (text or "").replace("\r\n", "\n").replace("\r", "\n")
     found = []
     if len(text) > LIMIT:
         found.append(f"the caption has {len(text)} characters, at most {LIMIT}")
@@ -51,7 +52,7 @@ def problems(text):
         found.append("line 1 (the title) is empty")
     elif len(title) > TITLE_LIMIT:
         found.append(f"line 1 (the title) has {len(title)} characters, at most {TITLE_LIMIT}")
-    if not 1 <= len(sentences) <= 4 or not 2 <= sum(max(1, len(re.findall(r"[。！？!?]+", re.sub(r"「[^」]*」|『[^』]*』", "", line)))) for line in sentences) <= 4:
+    if not 1 <= len(sentences) <= 4 or not 2 <= sum(max(1, len(re.findall(r"[。！？!?]+", re.sub(r"「[^」]*」|『[^』]*』|（[^）]*）|\([^)]*\)", "", line)))) for line in sentences) <= 4:
         found.append(f"after the title come 2 to 4 short sentences, found {len(sentences)} line(s): {sentences!r}")
     words = tags.split()
     if "\n" in tags.strip() or not all(HASHTAG.match(word) for word in words):

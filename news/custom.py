@@ -573,11 +573,19 @@ _BAD_TYPO_TOKENS: tuple[tuple[str, str], ...] = (
     ("の罷権", "missing Kanji '免' in '罷免権' (found typo '罷権')"),
     ("話しても無職", "ASR/typo bug: '話しても無職' should be '話しても無駄'"),
 )
+_SAY_HAYAKU_DIGIT_RE = re.compile(r"[ぁ-んァ-ヴー]はやく[0-9０-９一二三四五六七八九十百千万億]")
+_SAY_HAYAKU_UNIT = (
+    r"(?:じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう"
+    r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
+    r"|パーセント|メートル|キロ)"
+)
 _SAY_HAYAKU_NUM_RE = re.compile(
-    r"[ぁ-んー]はやく(?:"
+    r"[ぁ-んァ-ヴー](?<!いち)はやく(?:"
     r"[0-9０-９一二三四五六七八九十百千万億]"
-    r"|(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう|すう)"
-    r")"
+    r"|(?:ひゃく|びゃく|ぴゃく|まん|おく|ちょう)"
+    r"|(?:じゅう|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _SAY_HAYAKU_UNIT + r")"
+    + r"|(?!にほん)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|せん|ぜん|すう)" + _SAY_HAYAKU_UNIT
+    + r")"
 )
 
 
@@ -600,10 +608,14 @@ def tts_homophone_and_typo_problems(data: dict) -> list[str]:
             for tok, msg in _BAD_TYPO_TOKENS:
                 if tok in txt:
                     found.append(f"scene {sc_i} line {ln_i} text: {msg}")
-            if say and (_SAY_HAYAKU_NUM_RE.search(say) or ("は約" in txt and re.search(r"[ぁ-んー]はやく", say))):
-                found.append(
-                    f"scene {sc_i} line {ln_i} say: kana boundary 'はやく<number>' merges into 早く; insert comma 'は、やく'"
-                )
+            if say:
+                has_unfixed_wayaku = "は約" in txt and say.count("は、やく") < txt.count("は約") and bool(re.search(r"[ぁ-んァ-ヴー]はやく", say))
+                has_digit_hayaku = bool(_SAY_HAYAKU_DIGIT_RE.search(say))
+                has_unit_hayaku = (not any(w in txt for w in ("早く", "速く", "早め"))) and bool(_SAY_HAYAKU_NUM_RE.search(say))
+                if has_digit_hayaku or has_unfixed_wayaku or has_unit_hayaku:
+                    found.append(
+                        f"scene {sc_i} line {ln_i} say: kana boundary 'はやく<number>' merges into 早く; insert comma 'は、やく'"
+                    )
     return found
 
 
@@ -645,12 +657,18 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                         f"scene {sc_i} line {ln_i} say: decimal '5.x' miswritten as 'ごうてん…' in say (use 'ごてん…')"
                     )
 
-    # 2. K13 (`otona`) narrator gender/POV mismatch guard (also catches Japanese pro-drop wife POV & requires voicevox: prefix)
+    # 2. K13 (`otona`) narrator gender/POV mismatch guard (handles bare aivis, kanji boundaries, 3rd-person wife/analytical framing)
     if style == "otona":
-        sp = str(data.get("speaker") or "").strip().lower()
-        narrator_is_female = sp.startswith("aivis:まお") or (
-            sp.startswith("voicevox:") and any(nm in sp for nm in ("no.7", "めたん", "ひまり", "九州そら", "もち子", "小夜", "whitecul"))
-        )
+        from . import voice as _voice_mod
+        sp_raw = str(data.get("speaker") or "").strip()
+        sp = sp_raw.lower()
+        if _voice_mod.is_aivis_choice(sp_raw):
+            a_sp, _ = _voice_mod.parse_aivis_voice(sp_raw)
+            narrator_is_female = (a_sp == "まお")
+        else:
+            narrator_is_female = (
+                sp.startswith("voicevox:") and any(nm in sp for nm in ("no.7", "めたん", "ひまり", "九州そら", "もち子", "小夜", "whitecul"))
+            )
         if not narrator_is_female:
             narr_lines = []
             for sc in scenes:
@@ -662,9 +680,11 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                         continue
                     narr_lines.append(t_strip)
             joined_narr = "\n".join(narr_lines)
-            has_otto = bool(re.search(r"夫(?:の|は|が|と|に|を)", joined_narr))
-            has_third_wife = bool(re.search(r"(?:妻|彼女|母)(?:は|が|の|を|に)", joined_narr))
-            if has_otto and not has_third_wife:
+            # Exclude kanji compounds (`工夫`/`丈夫`/`主夫`) and generic 3rd-person analytical subjects (`される夫`, `こんな夫`, `夫には…共通点`)
+            has_otto = bool(re.search(r"(?<![一-龥々])(?<!される)(?<!れる)(?<!こんな)(?<!そういう)夫(?:の|は|が|と|に|を|も)", joined_narr))
+            has_third_wife = bool(re.search(r"(?<![一-龥々])(?:妻|彼女|母|奥さん)(?:は|が|の|を|に|と|も|へ|から)", joined_narr))
+            is_analytical = bool(re.search(r"夫(?:には|に|は)[^\n。]{0,20}(?:共通点|特徴|タイプ|傾向)", joined_narr))
+            if has_otto and not has_third_wife and not is_analytical:
                 found.append(
                     "K13 otona POV/voice mismatch: male default narrator is reading wife's first-person ('夫' without 3rd-person '妻') "
                     "narration — rewrite from husband/father/3rd-person POV or set female speaker (e.g. 'voicevox:No.7/アナウンス')"
@@ -676,7 +696,11 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
             rk = sc.get("rekishi") if isinstance(sc.get("rekishi"), dict) else {}
             mp = rk.get("map") if isinstance(rk.get("map"), dict) else None
             if mp and isinstance(mp.get("box"), list) and len(mp["box"]) == 4:
-                west, south, east, north = [float(v) for v in mp["box"]]
+                try:
+                    west, south, east, north = [float(v) for v in mp["box"] if not isinstance(v, bool)]
+                except (TypeError, ValueError):
+                    found.append(f"scene {sc_i} rekishi.map: box {mp['box']!r} must contain 4 numbers [west, south, east, north]")
+                    continue
                 in_jp = (122.0 <= west and east <= 154.0 and 24.0 <= south and north <= 46.5)
                 reg = str(mp.get("region") or "").strip().lower()
                 if not in_jp and reg == "japan":
@@ -695,7 +719,7 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                 k1_raw_chars += len(txt)
                 if isinstance(ln, dict) and isinstance(ln.get("say"), str):
                     k1_say_buf.append(ln["say"])
-        k1_moras = len(re.sub(r"[\s、。！？!?「」『』（）()・―—…,.]", "", "".join(k1_say_buf)))
+        k1_moras = _count_say_moras("".join(k1_say_buf))
         if k1_raw_chars > 515 or k1_moras > 635:
             found.append(
                 f"K01 magazine duration guard: {k1_raw_chars} raw chars / {k1_moras} moras exceeds 515-char / 635-mora budget "
@@ -716,7 +740,7 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                 f"(provide a complete punchy masthead or scene 1 headline)"
             )
 
-    # 6. K11 (`chiri` world) narration-vs-map layer sync guard (resolves chiri.polygons[poly] country/countries -> RUS/RU)
+    # 6. K11 (`chiri` world) narration-vs-map layer sync guard (resolves chiri.polygons[poly] country/countries -> RUS/RU + animated drag)
     if style == "chiri":
         ch_top = data.get("chiri") if isinstance(data.get("chiri"), dict) else {}
         scope = str(ch_top.get("scope") or "").strip().lower()
@@ -733,20 +757,23 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                     for ly in (mp.get("layers") or ()):
                         if not isinstance(ly, dict):
                             continue
-                        is_ru = str(ly.get("code") or ly.get("iso") or "").upper() in ("RU", "RUS")
                         pname = str(ly.get("poly") or "").strip()
-                        if pname and isinstance(polys.get(pname), dict):
+                        if not pname:
+                            continue
+                        is_ru = pname.lower() in ("ru", "rus", "russia", "ロシア")
+                        if isinstance(polys.get(pname), dict):
                             pdef = polys[pname]
                             ctok = str(pdef.get("country") or "").strip().upper()
                             clist = [str(c).strip().upper() for c in (pdef.get("countries") or ())]
                             if ctok in ("RU", "RUS", "RUSSIA", "ロシア") or any(c in ("RU", "RUS", "RUSSIA", "ロシア") for c in clist):
                                 is_ru = True
-                        if pname.lower() in ("ru", "rus", "russia", "ロシア"):
-                            is_ru = True
-                        if is_ru and (isinstance(ly.get("drag"), dict) or not mp.get("layers")):
-                            has_ru_drag = True
-                            break
-                        if is_ru and "drag" not in ly and str(ly.get("code") or ly.get("iso") or "").upper() in ("RU", "RUS"):
+                        dg = ly.get("drag")
+                        is_animated_drag = (
+                            isinstance(dg, dict)
+                            and not dg.get("locked")
+                            and (dg.get("from") is None or dg.get("to") is None or dg.get("from") != dg.get("to"))
+                        )
+                        if is_ru and is_animated_drag:
                             has_ru_drag = True
                             break
                     if not has_ru_drag:
@@ -3926,9 +3953,13 @@ def neon_problems(data):
 
 def k1_safety_problems(data, extra_text=""):
     """Channel 1 NHK-grade vocabulary & frame safety gate (protects high-RPM flagship account from monetization strikes)."""
-    if (data.get("kicker") or "").strip() not in K1_SEALS:
+    kicker_val = (data.get("kicker") or "").strip()
+    is_mag = data.get("style") == "magazine"
+    if kicker_val not in K1_SEALS and not is_mag:
         return []
     problems = []
+    if is_mag and kicker_val not in K1_SEALS and isinstance(data.get("date"), str) and data["date"] >= "2026-12-16" and not data.get("trial"):
+        problems.append(f'Channel 1 ("magazine") requires "kicker" in {sorted(K1_SEALS)!r}, got {kicker_val!r}')
     v3_k1 = isinstance(data.get("date"), str) and data["date"] >= CINEMA_V3_FROM and not data.get("trial")
     v2_k1 = isinstance(data.get("date"), str) and data["date"] >= "2026-12-28" and not data.get("trial")
     # Classic weekly-magazine style ("magazine", Safe-Zone upgraded) is Channel 1's proven flagship frame (10K-172.7K views);
@@ -4829,7 +4860,14 @@ def reuse_problems(scenes, searches):
             search = searches[int(found[1]) - 1] if int(found[1]) <= len(searches) else ""
             cut = source_cut(search)
             is_vid = cut is None and (search.endswith(".mp4") or search.strip().startswith("video:"))
-            cur_start = float(pick.get("start", 0.0)) if is_vid else None
+            if is_vid:
+                try:
+                    raw_st = pick.get("start", 0.0)
+                    cur_start = 0.0 if isinstance(raw_st, bool) else float(raw_st)
+                except (TypeError, ValueError):
+                    cur_start = 0.0
+            else:
+                cur_start = None
             key = (name, round(cur_start, 1)) if is_vid else name
             if key in seen:
                 problems.append(f"scene {number}: picture {name} is already used in scene {seen[key]}: no picture and no "
@@ -5230,10 +5268,13 @@ def found_pictures(data, pictures):
                 is_clip = bool(res.get("clip") or res.get("kind") == "video" or str(res.get("file", "")).endswith(".mp4"))
                 if "start" in item and not is_clip:
                     problems.append(f'scene {number}: picture {pick} has "start", but it is a still picture, not a clip')
-                elif is_clip and item.get("start", 0) >= res.get("seconds", 999):
-                    problems.append(f'scene {number}: picture {pick}: "start" {item["start"]} is past the end of the '
-                                    f'clip ({res["seconds"]} s)')
-                elif enforce_unique_page and not is_clip:
+                elif is_clip:
+                    start_s = item.get("start", 0)
+                    clip_s = res.get("seconds")
+                    if clip_s is not None and isinstance(start_s, (int, float)) and start_s >= clip_s:
+                        problems.append(f'scene {number}: picture {pick}: "start" {start_s} is past the end of the '
+                                        f'clip ({clip_s} s)')
+                if enforce_unique_page and not is_clip:
                     res_key = (res.get("page") or res.get("title") or "").strip()
                     if res_key and res_key in seen_still_pages:
                         prev_sc, prev_pick = seen_still_pages[res_key]
@@ -5246,7 +5287,16 @@ def found_pictures(data, pictures):
     if isinstance(data.get("music"), dict):
         k, n = map(int, PICK.match(data["music"]["pick"]).groups())
         group = groups.get(k)
-        if group is None or not group["results"] or n > len(group["results"]):
+        if group is None:
+            problems.append(f"music {data['music']['pick']}: search {k} has not been run yet (stage find)")
+        elif k <= len(searches) and group.get("query") != searches[k - 1]:
+            problems.append(f"music {data['music']['pick']} was found by search {k} = {group.get('query')!r}, but "
+                            f"searches[{k}] in the story is now {searches[k - 1]!r}")
+        elif group.get("error") and not group.get("results"):
+            problems.append(f"music {data['music']['pick']}: search {k} failed ({group['error']})")
+        elif group.get("unusable"):
+            problems.append(f"music {data['music']['pick']}: search {k} cannot be used as written ({group['unusable']})")
+        elif not group.get("results") or n > len(group["results"]):
             problems.append(f"music {data['music']['pick']}: not among the files found by search {k} (stage find)")
     if problems:
         raise StoryError(f"{len(problems)} pick problem(s):\n  - " + "\n  - ".join(problems))
@@ -5470,14 +5520,9 @@ def review_warnings(data):
     return said
 
 
-def _extract_caption_hashtag_block(cap_text: str) -> str:
-    """Extract only the dedicated hashtag block/line (ignoring inline '#1' references in title/body)."""
-    blocks = [b.strip() for b in re.split(r"\n\s*\n", (cap_text or "").strip()) if b.strip()]
-    for blk in reversed(blocks):
-        lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
-        if lines and all(tok.startswith("#") for tok in lines[-1].split()):
-            return lines[-1]
-    return cap_text or ""
+def _extract_caption_hashtags(cap_text: str) -> list[str]:
+    """Extract all real hashtags across the entire caption (including multi-line blocks & inline tags) while ignoring numeric refs (#1, #434)."""
+    return re.findall(r"(?<!\S)#(?!\d+(?:\s|$))[^\s#]+", cap_text or "")
 
 
 def caption_v51_problems(cap_text, data=None):
@@ -5491,7 +5536,7 @@ def caption_v51_problems(cap_text, data=None):
             "caption: Cinema v5.1 bans leaking internal filename 'credits.txt' in public TikTok captions "
             "(write clean native Japanese attribution like '画像出典: イメージ画像・公的資料より作成')"
         )
-    tags = re.findall(r"#[^\s#]+", _extract_caption_hashtag_block(txt))
+    tags = _extract_caption_hashtags(txt)
     if len(tags) > 6:
         found.append(f"caption: Cinema v5.1 caps hashtags at 4–6 focused Japanese search tags (got {len(tags)})")
     if isinstance(data, dict) and data.get("style") == "chiri":
@@ -5507,7 +5552,7 @@ def caption_v51_problems(cap_text, data=None):
 def caption_hashtag_problems(cap_text):
     """Ban #shorts and zero-search frame-seal hashtags (e.g. #皇室の物語, #原材料チェック, #神社の作法) in posting captions."""
     found = []
-    tokens = re.findall(r"#[^\s#]+", _extract_caption_hashtag_block(cap_text or ""))
+    tokens = _extract_caption_hashtags(cap_text or "")
     for tag in tokens:
         if tag.lower() == "#shorts":
             found.append("'#shorts' is banned since 14/12/2026 (use 4 fixed channel tags + 1-2 topic tags)")

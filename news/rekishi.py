@@ -236,6 +236,10 @@ def _font_file(prefer: str = "mincho") -> str:
             Path(FALLBACK_SERIF),
             Path("C:/Windows/Fonts/yuminb.ttf"),
             GOTHIC_PATH,
+            Path(FALLBACK_SANS),
+            Path("C:/Windows/Fonts/YuGothB.ttc"),
+            Path("C:/Windows/Fonts/msgothic.ttc"),
+            Path("C:/Windows/Fonts/meiryob.ttc"),
         )
     for c in candidates:
         if c.is_file():
@@ -267,7 +271,10 @@ def get_font(size: int, prefer: str = "mincho"):
 _CLAUSE_SPLIT_RE = re.compile(r"(?<=[、，。！？!?])")
 _INLINE_RUBY_RE = re.compile(
     r"\{([^{}|]+)\|([^{}|]+)\}"
-    r"|([一-龥々ヶヵ]+|[0-9０-９]+[一-龥々ヶヵ]+)\[([^\]\s]+)\]"
+    r"|([0-9０-９一二三四五六七八九十百千]+(?:か月|ヶ月|ヵ月|箇月|か日))\[([^\]\s]+)\]"
+    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円))\[([^\]\s]+)\]"
+    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円|％|%)?)(?=[一-龥々ヶヵ]+\[)"
+    r"|([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
 )
 
 
@@ -275,7 +282,12 @@ def strip_ruby_markup(text: str) -> str:
     """Strip `{base|ruby}` and `漢字[かんじ]` markup down to pure base Japanese characters."""
     if not text:
         return ""
-    return _INLINE_RUBY_RE.sub(lambda m: m.group(1) if m.group(1) is not None else m.group(3), text)
+    def _base(m):
+        for gi in (1, 3, 5, 7, 8):
+            if m.group(gi) is not None:
+                return m.group(gi)
+        return m.group(0)
+    return _INLINE_RUBY_RE.sub(_base, text)
 
 
 def _auto_ruby_tokens(plain: str) -> list[tuple[str, str]]:
@@ -325,11 +337,23 @@ def parse_ruby_tokens(plain_text: str, ruby_markup: str = "") -> list[tuple[str,
             tokens.append((raw_ruby[pos:m.start()], ""))
         if m.group(1) is not None:
             b_seg, r_seg = m.group(1), m.group(2).strip()
-        else:
+            if _DIGIT_START_RE.match(b_seg):
+                r_seg = ""
+            tokens.append((b_seg, r_seg))
+        elif m.group(3) is not None:
             b_seg, r_seg = m.group(3), m.group(4).strip()
-        if _DIGIT_START_RE.match(b_seg):
-            r_seg = ""
-        tokens.append((b_seg, r_seg))
+            if _DIGIT_START_RE.match(b_seg):
+                r_seg = ""
+            tokens.append((b_seg, r_seg))
+        elif m.group(5) is not None:
+            # Bare Arabic numeral + counter (e.g. `6年[ろくねん]`): keep clean number without wide kana ruby
+            tokens.append((m.group(5), ""))
+        elif m.group(7) is not None:
+            # Arabic numeral + counter prefix right before rubied kanji (e.g. `260年` before `続[つづ]`)
+            tokens.append((m.group(7), ""))
+        else:
+            b_seg, r_seg = m.group(8), m.group(9).strip()
+            tokens.append((b_seg, r_seg))
         pos = m.end()
     if pos < len(raw_ruby):
         tokens.append((raw_ruby[pos:], ""))
@@ -2339,6 +2363,7 @@ class RekishiEngine:
             return draw_chapter_card(bg_p, cfg, self.theme, local_t, chap_dur), False, True
 
         # 3. Render main scene body (3D Shaded Relief Map OR crisp hard-cut multi-photo Archival Ken Burns — ZERO double-zoom, ZERO ghost crossfade!)
+        active_photo = sphotos[0] if sphotos else None
         if kind == "map" or isinstance(cfg.get("map"), dict):
             mspec = cfg.get("map") or {}
             body_rgb = render_3d_relief_map_scene(mspec, sphotos, u_body, t_abs, self.theme, frame_idx=frame_idx)
@@ -2347,8 +2372,9 @@ class RekishiEngine:
             seg_len = body_dur / n_p
             p_i = min(n_p - 1, int(body_t / max(0.05, seg_len)))
             p_local = body_t - p_i * seg_len
+            active_photo = sphotos[p_i]
             body_rgb = render_archival_shot(
-                sphotos[p_i], clamp(p_local / max(0.1, seg_len)), self.theme,
+                active_photo, clamp(p_local / max(0.1, seg_len)), self.theme,
                 fallback_idx=s_idx * 3 + p_i, frame_idx=frame_idx, for_hook=False,
             )
         else:
@@ -2356,9 +2382,8 @@ class RekishiEngine:
 
         stamp = str(cfg.get("stamp") or getattr(beat, "era", "") or "").strip()
         credit = str(cfg.get("credit") or "").strip()
-        if not credit and sphotos:
-            p0 = sphotos[0]
-            cr_artist = str(getattr(p0, "creator", "") or "").strip()
+        if not credit and active_photo is not None:
+            cr_artist = str(getattr(active_photo, "creator", "") or "").strip()
             if cr_artist and cr_artist not in ("元動画", "Wikimedia Commons"):
                 credit = f"出典：{cr_artist.split(' / ')[0]}"
         s_flag = cfg.get("stamp_flag")

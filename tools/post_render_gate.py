@@ -232,7 +232,7 @@ def check_subtitles_srt(srt_path: Path, story_data: dict | None = None) -> list[
 def check_pre_render_chunks(story_data: dict) -> list[str]:
     """Synthesize all subtitle cards via `news.render.caption_chunks` and run full Output Invariants pre-render."""
     style_name = str(story_data.get("style") or "news")
-    prev_style = getattr(render_mod.style, "name", "news")
+    prev_style = next((k for k, v in render_mod.STYLES.items() if v is render_mod.style), "news")
     problems: list[str] = []
     try:
         render_mod.use_style(style_name)
@@ -468,7 +468,7 @@ def check_credits_and_sources(
             try:
                 with Image.open(sf) as im:
                     if im.size == (1080, 1920):
-                        crop = im.crop((140, 1408, 920, 1488))
+                        crop = im.crop((140, 1394, 920, 1436))
                         ocr_txt = " ".join(ocr_guard.extract_ocr_lines(crop, min_score=0.45))
                         if BAD_CC_ON_LOCAL_RE.search(ocr_txt):
                             problems.append(f"{sf.name}: rendered chiri frame prints fake '(CC)' on イメージ画像 ({ocr_txt!r})")
@@ -498,7 +498,7 @@ def check_credits_and_sources(
                             for c_idx in range(cols):
                                 x0, y0 = 10 + c_idx * 415, 10 + r_idx * 730
                                 if x0 + 405 <= sh_im.width and y0 + 720 <= sh_im.height:
-                                    tile_bot = sh_im.crop((x0 + 40, y0 + 530, x0 + 365, y0 + 562))
+                                    tile_bot = sh_im.crop((x0 + 40, y0 + 520, x0 + 365, y0 + 542))
                                     lines = ocr_guard.extract_ocr_lines(tile_bot, min_score=0.40)
                                     if lines:
                                         ocr_checked = True
@@ -507,16 +507,22 @@ def check_credits_and_sources(
                                             f"{sheet_p.name} tile ({r_idx + 1},{c_idx + 1}): prints fake '(CC)' on イメージ画像"
                                         )
                         if not ocr_checked and pub_sha:
-                            # Deterministic git ancestry check when RapidOCR is absent on Windows local shell
-                            anc = subprocess.run(
-                                ["git", "merge-base", "--is-ancestor", "f6c071c", pub_sha],
+                            # Deterministic legacy git ancestry check ONLY if legacy commit f6c071c exists in this repo
+                            has_legacy = subprocess.run(
+                                ["git", "cat-file", "-e", "f6c071c^{commit}"],
                                 cwd=str(ROOT),
                                 capture_output=True,
                             )
-                            if anc.returncode != 0:
-                                problems.append(
-                                    f"chiri render commit {pub_sha[:7]} predates f6c071c fix for local 'イメージ画像 (CC)' credit"
+                            if has_legacy.returncode == 0:
+                                anc = subprocess.run(
+                                    ["git", "merge-base", "--is-ancestor", "f6c071c", pub_sha],
+                                    cwd=str(ROOT),
+                                    capture_output=True,
                                 )
+                                if anc.returncode != 0:
+                                    problems.append(
+                                        f"chiri render commit {pub_sha[:7]} predates f6c071c fix for local 'イメージ画像 (CC)' credit"
+                                    )
             except Exception:
                 pass
     return problems

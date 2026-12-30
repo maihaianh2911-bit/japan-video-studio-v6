@@ -13,16 +13,20 @@ if photos:
     lines.append("写真 / Ảnh")
     for photo in photos:
         licence = photo.get("license") or ""
+        page = str(photo.get("page") or "").strip()
+        page_tail = f" — {page}" if page and not page.startswith("local:") else ""
         lines.append(f"- {photo.get('title', '')} — {photo.get('creator') or 'không rõ tác giả'}"
                      f"{', ' + licence if licence else ''}{' (' + photo['license_url'] + ')' if photo.get('license_url') else ''}"
-                     f" — {photo.get('page', '')}")
+                     f"{page_tail}")
     lines.append("")
 music = data.get("music")
 if music:
     licence = music.get("license") or ""
+    mpage = str(music.get("page") or "").strip()
+    mpage_tail = f" — {mpage}" if mpage and not mpage.startswith("local:") else ""
     lines += ["音楽 / Nhạc nền",
               f"- {music.get('title', '')} — {music.get('creator') or 'không rõ'}{', ' + licence if licence else ''}"
-              f" — {music.get('page', '')}", ""]
+              f"{mpage_tail}", ""]
 lines.append(data.get("voice_credit") or "VOICEVOX:青山龍星")
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(lines) + "\n")
 print("\n".join(lines))

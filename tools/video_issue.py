@@ -131,15 +131,15 @@ def gh(*args, data=None):
         if attempt:
             time.sleep(4 * attempt)
         run = subprocess.run(["gh", "api", *args], input=json.dumps(data) if data is not None else None,
-                             capture_output=True, text=True)
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
         if run.returncode == 0:
             break
-    return run.returncode, run.stdout
+    return run.returncode, (run.stdout if run.returncode == 0 else (run.stderr or run.stdout))
 
 
 def this_repo():
     url = subprocess.run(["git", "-C", str(Path(__file__).resolve().parent.parent), "remote", "get-url", "origin"],
-                         capture_output=True, text=True, check=True).stdout.strip()
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
     return "/".join(url.removesuffix(".git").rstrip("/").split("/")[-2:])
 
 

@@ -2183,7 +2183,7 @@ class ChiriEngine:
                 frame = draw_frosted_glass_card(
                     frame, gcard, to_screen, u=u, t_sec=t_abs,
                     placed_boxes=placed_boxes,
-                    min_cy=360 if is_hook_scene else 224,
+                    min_cy=(360 if is_hook_scene else 224) if self.nekosuki else min_badge_y,
                     auto_flags=is_world_view,
                 )
         return frame

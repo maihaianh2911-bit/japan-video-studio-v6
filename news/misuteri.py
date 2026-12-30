@@ -468,7 +468,9 @@ def _cached_center_reveal_layer(lead: str, title: str, ruby_pairs: tuple[tuple[s
     has_ruby = bool(ruby_pairs and title)
     title_yc = 884 if lead_im is not None else 846
     # Compute dynamic lead separation from actual title+ruby vertical metrics so 122px titles NEVER collide with lead!
-    t_top_est = title_yc - (title_im.height // 2) + (title_im.getbbox()[1] if (title_im and title_im.getbbox()) else title_pad)
+    t_top_est = (
+        title_yc - (title_im.height // 2) + (title_im.getbbox()[1] if title_im.getbbox() else title_pad)
+    ) if title_im is not None else title_yc
     base_r_sz_est = max(25, min(33, int(round(t_sz * 0.35))))
     ruby_band_h = (base_r_sz_est + 22) if has_ruby else 0
     lead_h_half = ((lead_im.getbbox()[3] - lead_im.getbbox()[1]) // 2) if (lead_im and lead_im.getbbox()) else (l_sz // 2)
@@ -534,10 +536,10 @@ def _cached_center_reveal_layer(lead: str, title: str, ruby_pairs: tuple[tuple[s
                         advs.append(measure_text(ch, font_path, r_sz))
                     tot_tracked_w = sum(advs) + extra_gap * (len(ruby_txt) - 1)
                     cur_cx = span_cx - tot_tracked_w * 0.5
+                    common_bot = max((cim.getbbox()[3] if cim.getbbox() else cim.height) for cim in char_ims)
+                    ry = int(round(kanji_top_y - 6 - common_bot))
                     for cim, adv in zip(char_ims, advs):
-                        cb = cim.getbbox()
                         rx = int(round(cur_cx + adv * 0.5 - cim.width * 0.5))
-                        ry = int(round(kanji_top_y - 6 - (cb[3] if cb else cim.height)))
                         rx = max(SAFE_LEFT, min(SAFE_RIGHT - cim.width, rx))
                         layer.alpha_composite(cim, (rx, ry))
                         cur_cx += adv + extra_gap

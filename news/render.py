@@ -5251,12 +5251,13 @@ def slide_shadow():
 def transition(old, new, amount, cut=""):
     """From one scene to the next. Without a chosen cut: a page turned from the right (paper) or a cross-fade
     (news). "dip": the old scene goes dark, then the new one comes up."""
+    w, h = old.size
     cut = cut or ("flip" if style.layout == "goods" else "page" if style.grain else "fade")
     if cut == "flip":   # the old scene turns away like a card, the new one turns towards us
-        page = Image.new("RGB", (W, H), style.background)
+        page = Image.new("RGB", (w, h), style.background)
         scene, share = (old, 1 - ease(amount * 2)) if amount < 0.5 else (new, ease(amount * 2 - 1))
-        width = max(1, round(W * share))
-        page.paste(scene.resize((width, H), Image.Resampling.BILINEAR), ((W - width) // 2, 0))
+        width = max(1, round(w * share))
+        page.paste(scene.resize((width, h), Image.Resampling.BILINEAR), ((w - width) // 2, 0))
         return page
     if cut == "fade":
         return Image.blend(old, new, amount)
@@ -5266,20 +5267,23 @@ def transition(old, new, amount, cut=""):
             if amount < 0.28:
                 u_f = amount / 0.28
                 bright = ImageEnhance.Brightness(old).enhance(1.0 + 1.15 * u_f)
-                return Image.blend(bright, Image.new("RGB", (W, H), "#fff6dc"), 0.82 * (u_f ** 1.4))
+                return Image.blend(bright, Image.new("RGB", (w, h), "#fff6dc"), 0.82 * (u_f ** 1.4))
             u_f = ease((amount - 0.28) / 0.72)
             arriving = ImageEnhance.Brightness(new).enhance(1.0 + 0.55 * (1.0 - u_f))
-            return Image.blend(Image.new("RGB", (W, H), "#fff6dc"), arriving, 0.22 + 0.78 * u_f)
-        light = Image.new("RGB", (W, H), "#f6efe0")
+            return Image.blend(Image.new("RGB", (w, h), "#fff6dc"), arriving, 0.22 + 0.78 * u_f)
+        light = Image.new("RGB", (w, h), "#f6efe0")
         if amount < 0.25:
             return Image.blend(old, light, 0.85 * amount / 0.25)
         return Image.blend(light, new, 0.15 + 0.85 * ease((amount - 0.25) / 0.75))
     if cut in ("slide", "zoom"):
         step = ease(amount)
         frame = Image.blend(old, new, step)   # what does not move (the same in both scenes) stays as it is
-        area = cut_area()
-        left, top, right, bottom = area
-        width, height = right - left, bottom - top
+        raw_area = cut_area()
+        left = max(0, min(raw_area[0], w))
+        top = max(0, min(raw_area[1], h))
+        right = max(left + 1, min(raw_area[2], w))
+        bottom = max(top + 1, min(raw_area[3], h))
+        area = (left, top, right, bottom)
         before, after = old.crop(area), new.crop(area)
         if cut == "slide":   # Cinema v3.0: optical directional whip-pan with velocity motion-blur
             from .skia_text import optical_whip_slide
@@ -5294,8 +5298,10 @@ def transition(old, new, amount, cut=""):
         # Only the scene (picture and its text) goes dark; the header and the foot change quietly and the caption,
         # drawn afterwards, stays readable.
         frame = Image.blend(old, new, ease(amount))
-        area = page_area()
-        dark = Image.new("RGB", (W, area[3] - area[1]), "#07090c" if not style.grain else "#1c140b")
+        raw_area = page_area()
+        area = (max(0, min(raw_area[0], w)), max(0, min(raw_area[1], h)),
+                max(1, min(raw_area[2], w)), max(1, min(raw_area[3], h)))
+        dark = Image.new("RGB", (area[2] - area[0], area[3] - area[1]), "#07090c" if not style.grain else "#1c140b")
         depth = 0.55   # how dark the middle of the dip gets
         scene = (Image.blend(old.crop(area), dark, depth * ease(amount * 2)) if amount < 0.5
                  else Image.blend(new.crop(area), dark, depth * (1 - ease(amount * 2 - 1))))
@@ -5304,22 +5310,26 @@ def transition(old, new, amount, cut=""):
     if not style.grain:
         # "page" in the news frame: the new scene slides in from the right over the whole height, behind a red
         # edge and a soft shadow (the paper page turn below is too faint on the dark frame).
-        offset = round(W * (1 - amount))
+        offset = round(w * (1 - amount))
         frame = old.copy()
-        if offset < W:
-            frame.paste(new.crop((0, 0, W - offset, H)), (offset, 0))
+        if offset < w:
+            frame.paste(new.crop((0, 0, w - offset, h)), (offset, 0))
         if offset > 0:
             shadow = slide_shadow()
             left = max(0, offset - shadow.width)
-            frame.paste(shadow.crop((shadow.width - (offset - left), 0, shadow.width, H)), (left, 0),
-                        shadow.crop((shadow.width - (offset - left), 0, shadow.width, H)))
-            ImageDraw.Draw(frame).rectangle((offset, 0, min(W, offset + 9), H), fill=style.accent)
+            s_crop = shadow.crop((shadow.width - (offset - left), 0, shadow.width, min(h, shadow.height)))
+            if s_crop.height < h:
+                s_crop = s_crop.resize((s_crop.width, h), Image.Resampling.BILINEAR)
+            frame.paste(s_crop, (left, 0), s_crop)
+            ImageDraw.Draw(frame).rectangle((offset, 0, min(w, offset + 9), h), fill=style.accent)
         return frame
-    offset = round(W * (1 - amount))
+    offset = round(w * (1 - amount))
     frame = old.copy()
-    _, top, _, bottom = page_area()
-    if offset < W:
-        frame.paste(new.crop((0, top, W - offset, bottom)), (offset, top))
+    _, raw_top, _, raw_bot = page_area()
+    top = max(0, min(raw_top, h))
+    bottom = max(top + 1, min(raw_bot, h))
+    if offset < w:
+        frame.paste(new.crop((0, top, w - offset, bottom)), (offset, top))
     if offset >= 48:
         shadow = page_shadow(bottom - top + 10)
         frame.paste(shadow, (offset - 48, max(0, top - 5)), shadow)
@@ -5427,8 +5437,13 @@ def draw_spoken_caption(image, caption, age, span, marks=()):
         done = sum(map(len, weights)) * read_share(marks, (age + 0.06) / span)
     else:
         done = sum(map(sum, weights)) * clamp((age + 0.1) / max(0.3, span - 0.12), 0.0, 1.0)
+    if style.layout == "magazine":
+        # Cinema v6.1: pale and full are identical on magazine; paste full once (avoid double-compositing anti-aliased edges!)
+        mag_layer = faded(full, amount) if amount < 1 else full
+        image.paste(mag_layer, (0, max(1254, top) if len(edges) >= 3 else top), mag_layer)
+        return
     spoken = Image.new("L", pale.size, 0)
-    step = 86 if style.layout == "magazine" else 83
+    step = 83
     for line_index, (row_edges, row_weights) in enumerate(zip(edges, weights)):
         band = (step * line_index, step * (line_index + 1) + (30 if line_index == len(edges) - 1 else 0))
         row_total = sum(row_weights)
@@ -5446,11 +5461,6 @@ def draw_spoken_caption(image, caption, age, span, marks=()):
             spoken.paste(255, (0, band[0], max(0, x - SWEEP // 2), band[1]))
             spoken.paste(sweep_edge(band[1] - band[0]), (x - SWEEP // 2, band[0]))
         done -= row_total
-    if style.layout == "magazine":
-        # Cinema v6.1: pale and full are identical on magazine; paste full once (avoid double-compositing anti-aliased edges!)
-        mag_layer = faded(full, amount) if amount < 1 else full
-        image.paste(mag_layer, (0, max(1254, top) if len(rows) >= 3 else top), mag_layer)
-        return
     if style.layout != "full":   # "full": nothing before the voice reaches it, the words come as they are spoken
         pale_layer = faded(pale, amount) if amount < 1 else pale
         image.paste(pale_layer, (0, top), pale_layer)

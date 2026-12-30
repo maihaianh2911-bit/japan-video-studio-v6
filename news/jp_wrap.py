@@ -17,8 +17,8 @@ import budoux
 NO_END = "(（「『[〔【〈《"
 NO_START = ")）」』]〕】〉》、。，．,.！？!?：；:;・ー…‥々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ％%"
 
-# Vocabulary & morphological spans where an internal line break or card break is strictly forbidden.
-LOCKED_SPAN_RE = re.compile(
+# Explicit vocabulary & morphological spans (matched FIRST so generic kanji+kana never eats into them).
+EXPLICIT_LOCKED_RE = re.compile(
     r"「[^」\n]{1,14}」|『[^』\n]{1,14}』"
     # Kana words whose internal syllables (`の/や/と/が/は/に`) trick BudouX or particle heuristics
     r"|きのこ|キノコ|たくあん|タクアン|たけのこ|タケノコ|たまご|タマゴ|たらこ|タラコ|たばこ|タバコ"
@@ -54,9 +54,12 @@ LOCKED_SPAN_RE = re.compile(
     r"|(?:建て|捨て|当て|育て|混ぜ|並べ|比べ|調べ|食べ|着せ|見せ|乗り|切り|すり|駆け|寝|老け|抱え|抑え|支え|備え|変え|伝え|考え|重ね|続け|抜け|開け|閉め|止め|集め|始め|決め|温め|冷め|見|出)"
     r"[一-龥々]{1,2}[ぁ-ん]{0,5}"
     r"|[一-龥々]{1,2}[いきぎしちびみり][一-龥々]{1,2}[ぁ-ん]{0,5}"
-    # Consecutive kanji compounds + optional polite prefix & okurigana (lookahead on kana group so 3+ kanji never backtrack!)
-    r"|[おご御]?[一-龥々]{2,8}(?:(?![はがも](?:わずか|およそ|たった|さらに|しかも|ほとんど))[ぁ-ん]{1,3})?"
 )
+# Consecutive kanji compounds + optional polite prefix & okurigana (trimmed before any explicit locked span).
+KANJI_LOCKED_RE = re.compile(
+    r"[おご御]?[一-龥々]{2,8}(?:(?![はがも](?:わずか|およそ|たった|さらに|しかも|ほとんど))[ぁ-ん]{1,3})?"
+)
+LOCKED_SPAN_RE = re.compile(EXPLICIT_LOCKED_RE.pattern + "|" + KANJI_LOCKED_RE.pattern)
 _VIS_PUNCT_RE = re.compile(r"[\s、。，．！？!?「」『』（）()【】…・―—]+")
 
 NUMBER_END_RE = re.compile(r"[0-9０-９.,．，]$")
@@ -71,9 +74,37 @@ def _parser():
 
 def locked_spans(text: str) -> list[tuple[int, int]]:
     """Return non-overlapping `(start, end)` character spans in `text` that must not be broken internally."""
-    spans: list[tuple[int, int]] = []
-    for m in LOCKED_SPAN_RE.finditer(text):
+    explicit: list[tuple[int, int]] = []
+    for m in EXPLICIT_LOCKED_RE.finditer(text):
         s, e = m.start(), m.end()
+        if explicit and s < explicit[-1][1]:
+            if e > explicit[-1][1]:
+                explicit[-1] = (explicit[-1][0], e)
+        else:
+            explicit.append((s, e))
+
+    combined: list[tuple[int, int]] = list(explicit)
+    for m in KANJI_LOCKED_RE.finditer(text):
+        s, e = m.start(), m.end()
+        # Trim trailing kana before any explicit locked span (e.g. `日本のたばこ` -> `日本の` + `たばこ`)
+        skip = False
+        for es, ee in explicit:
+            if es <= s and e <= ee:
+                skip = True
+                break
+            if s < es < e:
+                e = es
+            elif es < s < ee:
+                s = ee
+        if skip or e <= s:
+            continue
+        # Only keep trimmed kanji span if it still contains >=2 chars
+        if e - s >= 2:
+            combined.append((s, e))
+
+    combined.sort()
+    spans: list[tuple[int, int]] = []
+    for s, e in combined:
         if spans and s < spans[-1][1]:
             if e > spans[-1][1]:
                 spans[-1] = (spans[-1][0], e)
@@ -211,7 +242,7 @@ def split_balanced_rows(
         explicit = [r.strip() for r in clean.splitlines() if r.strip()]
         if (
             1 <= len(explicit) <= max_rows
-            and all(r[0] not in NO_START for r in explicit)
+            and all(r[0] not in NO_START for r in explicit[1:])
             and all(r[-1] not in NO_END for r in explicit[:-1])
         ):
             return explicit
@@ -253,7 +284,7 @@ def split_balanced_rows(
                         continue
                     left_all = "".join(tokens[:i])
                     right_all = "".join(tokens[i:])
-                    if seg[0] in NO_START or (r < k_rows and right_all and (right_all[0] in NO_START or seg[-1] in NO_END)):
+                    if (r >= 2 and seg[0] in NO_START) or (r < k_rows and right_all and (right_all[0] in NO_START or seg[-1] in NO_END)):
                         continue
                     c = dp[r - 1][p][0] + (len(seg) - ideal) ** 2
                     if len(seg) > target_max_chars:

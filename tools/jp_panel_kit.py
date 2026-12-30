@@ -1796,6 +1796,10 @@ def build_script_tournament_prompts(
     viral_research_notes: str = "",
 ) -> list[dict[str, str]]:
     """Build 3 divergent Japanese scriptwriter briefs tailored to the channel's dedicated Director & niche."""
+    ch = _normalize_channel_code(channel_id)
+    if not ch:
+        raise ValueError(f"Unknown channel_id for script tournament: {channel_id!r}")
+    channel_id = ch
     cfg = CHANNEL_ROUTING[channel_id]
     d = CHANNEL_DIRECTORS[channel_id]
     angles = [
@@ -2020,7 +2024,9 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
     """Build a complete Gate 2 multi-channel tournament spec (3 writers + 5 specialist judges + Phase 3 polish metadata)."""
     channels_out: list[dict[str, Any]] = []
     for item in topics:
-        ch = str(item["channel_id"]).upper()
+        ch = _normalize_channel_code(item["channel_id"])
+        if not ch:
+            raise ValueError(f"Unknown channel_id in tournament topics: {item.get('channel_id')!r}")
         cfg = CHANNEL_ROUTING[ch]
         d = CHANNEL_DIRECTORS[ch]
         writers = build_script_tournament_prompts(ch, item["topic_brief"], item.get("research_notes", ""))
@@ -2036,7 +2042,7 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
                     f"即スワイプ地雷: {' ／ '.join(p['swipe_triggers'])}\n"
                     f"保存・コメントしたくなるツボ: {' ／ '.join(p['engagement_triggers'])}\n"
                     f"基準（9.0点アンカー）: {cfg['viral_anchor_jp']}\n"
-                    "【厳格比較ルール】3案すべてに甘い点をつけるな。冒頭0.0秒の掴み、翻訳調/AI臭のなさ、TTS誤読リスク（巨大墓/は約等）、保存・コメント誘発力で1〜10点の明確な差をつけよ。\n"
+                    "【厳格比較ルール】提示された全案に甘い点をつけるな。冒頭0.0秒の掴み、翻訳調/AI臭のなさ、TTS誤読リスク（巨大墓/は約等）、保存・コメント誘発力で1〜10点の明確な差をつけよ。\n"
                 ),
             })
         judges.append({
@@ -2046,7 +2052,7 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
                 f"あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。\n"
                 f"専門チェック基準:\n" + "\n".join(f"- {c}" for c in d["audit_checklist"]) + "\n"
                 f"ジャンル9.0点アンカー: {cfg['viral_anchor_jp']}\n"
-                "【厳格比較ルール】編集長として3案を厳しく採点し、勝者案に対しても必ず2つ以上の具体的な磨き上げ修正指示（秒数・フレーズ・TTS読み注意）を出せ。\n"
+                "【厳格比較ルール】編集長として各案を厳しく採点し、勝者案に対しても必ず2つ以上の具体的な磨き上げ修正指示（秒数・フレーズ・TTS読み注意）を出せ。\n"
             ),
         })
         channels_out.append({

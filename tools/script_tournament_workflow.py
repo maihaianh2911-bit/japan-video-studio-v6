@@ -31,6 +31,7 @@ judge_model = args.get("judge_model", "inherit")
 max_concurrent = max(1, int(args.get("max_concurrent", 3)))
 resume = bool(args.get("resume", True))
 max_seconds = int(args.get("max_seconds", 2400))
+WORKFLOW_START = time.monotonic()
 
 spec = json.loads(spec_path.read_text(encoding="utf-8"))
 channels = spec["channels"]
@@ -158,6 +159,7 @@ async def run_writer(wjob):
         + f"\n\n【出力指定】`channel_id`=\"{ch}\"、`writer_id`=\"{wid}\" を入れ、指定JSONスキーマで直ちに `finish` ツールを呼び出してください（外部コマンド不要）。"
     )
     for attempt in range(2):
+        attempt_start = time.monotonic()
         try:
             res = await with_budget(
                 lambda: agent(prompt=prompt, schema=WRITER_SCHEMA, role=f"{ch} | {wid}", model=writer_model),
@@ -175,6 +177,8 @@ async def run_writer(wjob):
             flush()
             return {"ok": True, "channel_id": ch, "writer_id": wid, "result": res}
         except BudgetExceeded:
+            if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15 or (time.monotonic() - attempt_start) < 410:
+                raise
             if attempt == 0:
                 continue
             state["errors"] = [
@@ -200,6 +204,7 @@ async def run_judge(jjob):
     jid = jjob["judge_id"]
     j_schema = jjob.get("schema") or RANK_SCHEMA
     for attempt in range(2):
+        attempt_start = time.monotonic()
         try:
             res = await with_budget(
                 lambda: agent(prompt=jjob["prompt"], schema=j_schema, role=jjob["role"], model=judge_model),
@@ -222,6 +227,8 @@ async def run_judge(jjob):
             flush()
             return {"ok": True, "channel_id": ch, "judge_id": jid, "result": res}
         except BudgetExceeded:
+            if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15 or (time.monotonic() - attempt_start) < 350:
+                raise
             if attempt == 0:
                 continue
             state["errors"] = [
@@ -264,6 +271,8 @@ async def execute_tournament(scope):
         ordered_w = [w["writer_id"] for w in ch_cfg["writers"] if _draft_valid(drafts_by_w.get(w["writer_id"]))]
         if len(ordered_w) < 2:
             log(f"WARN {ch}: only {len(ordered_w)} valid draft(s) available, skipping blind tournament")
+            state["champions"].pop(ch, None)
+            state["polish"].pop(ch, None)
             continue
         # Deterministic rotation per channel so OPT_1 is not always Writer A
         rot = sum(ord(c) for c in ch) % len(ordered_w)
@@ -272,13 +281,15 @@ async def execute_tournament(scope):
         opt_map = dict(zip(opt_labels, rotated))
         opt_maps[ch] = opt_map
 
-        # If the draft set changed across resumes (e.g. 2->3 drafts), invalidate prior OPT_* rankings so scores
-        # are NEVER misattributed to rotated writer slots.
+        # If the draft set changed across resumes (e.g. 2->3 drafts), invalidate prior OPT_* rankings,
+        # stale champions, and stale polish so invalidated winners NEVER leak into Phase 3 or summary.
         prev_opt_map = state.setdefault("opt_maps", {}).get(ch)
         if prev_opt_map != opt_map:
-            if state["rankings"].get(ch):
-                log(f"INFO {ch}: opt_map changed ({prev_opt_map} -> {opt_map}); resetting stale Phase 2 rankings.")
+            if state["rankings"].get(ch) or ch in state["champions"]:
+                log(f"INFO {ch}: opt_map changed ({prev_opt_map} -> {opt_map}); resetting stale Phase 2/3 state.")
             state["rankings"][ch] = []
+            state["champions"].pop(ch, None)
+            state["polish"].pop(ch, None)
             state["opt_maps"][ch] = opt_map
             flush()
 
@@ -328,6 +339,8 @@ async def execute_tournament(scope):
         ranks = state["rankings"].get(ch, [])
         if not ranks:
             log(f"WARN {ch}: 0 judge verdicts available — skipping champion selection")
+            state["champions"].pop(ch, None)
+            state["polish"].pop(ch, None)
             continue
         totals = {k: 0.0 for k in opt_map}
         w_sum = 0.0
@@ -353,7 +366,7 @@ async def execute_tournament(scope):
         means = {k: round(totals[k] / max(w_sum, 1e-6), 2) for k in opt_map}
         champ_opt = max(means.items(), key=lambda kv: kv[1])[0]
         champ_wid = opt_map[champ_opt]
-        state["champions"][ch] = {
+        champ_entry = {
             "champion_option": champ_opt,
             "champion_writer": champ_wid,
             "champion_score": means[champ_opt],
@@ -365,6 +378,13 @@ async def execute_tournament(scope):
             "tts_homophone_warnings": tts_warns[:8],
             "predicted_jp_comments": comments,
         }
+        # Preserve already-completed Phase 3 polish for the same champion across resume runs (safe on mid-Phase 3 timeout)
+        prev_pol = state["polish"].get(ch) or {}
+        if prev_pol.get("champion_writer") == champ_wid:
+            for pkey in ("hook_lab", "debate_kana"):
+                if pkey in prev_pol:
+                    champ_entry[pkey] = prev_pol[pkey]
+        state["champions"][ch] = champ_entry
     # Persist Phase 2 champions immediately so an outer timeout in Phase 3 never loses Phase 2 winners
     flush()
 
@@ -426,6 +446,7 @@ async def execute_tournament(scope):
         kind = pjob["kind"]
         champ_wid = pjob["champion_writer"]
         for attempt in range(2):
+            attempt_start = time.monotonic()
             try:
                 res = await with_budget(
                     lambda: agent(prompt=pjob["prompt"], schema=pjob["schema"], role=pjob["role"], model=judge_model),
@@ -446,6 +467,8 @@ async def execute_tournament(scope):
                 flush()
                 return {"ok": True, "channel_id": ch, "kind": kind}
             except BudgetExceeded:
+                if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15 or (time.monotonic() - attempt_start) < 290:
+                    raise
                 if attempt == 0:
                     log(f"WARN {pjob['role']} timed out, retrying once...")
                     continue

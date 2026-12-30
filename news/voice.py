@@ -278,15 +278,25 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("きゅうりょうへいきん", "きゅうりょう、へいきん"),
 )
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
+_WA_YAKU_KANA_UNIT = (
+    r"(?:じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう"
+    r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
+    r"|パーセント|メートル|キロ)"
+)
 _WA_YAKU_KANA_RE = re.compile(
-    r"([ぁ-んー])はやく(?="
+    r"([ぁ-んァ-ヴー])(?<!いち)はやく(?="
     r"[0-9０-９一二三四五六七八九十百千万億]"
-    r"|(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう|すう)"
-    r")"
+    r"|(?:ひゃく|びゃく|ぴゃく|まん|おく|ちょう)"
+    r"|(?:じゅう|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _WA_YAKU_KANA_UNIT + r")"
+    + r"|(?!にほん)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|せん|ぜん|すう)" + _WA_YAKU_KANA_UNIT
+    + r")"
 )
 _RUBY_INLINE_RE = re.compile(
     r"\{([^{}|]+)\|([^{}|]+)\}"
-    r"|((?:[0-9０-９]+)?[一-龥々ヶヵ]+(?:[ぁ-んァ-ヶー][一-龥々ヶヵ]+)*)\[([^\]\s]+)\]"
+    r"|([0-9０-９一二三四五六七八九十百千]+(?:か月|ヶ月|ヵ月|箇月|か日))\[([^\]\s]+)\]"
+    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円))\[([^\]\s]+)\]"
+    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円|％|%)?)(?=[一-龥々ヶヵ]+\[)"
+    r"|([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
 )
 _SHORT_GEO_BOUNDARY_KEYS = frozenset({"下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位"})
 _RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
@@ -300,7 +310,7 @@ _RARE_BOUNDARY_PAT = re.compile(
 )
 
 
-def sanitize_spoken_ja(text: str) -> str:
+def sanitize_spoken_ja(text: str, source_line: str = "") -> str:
     """Protect Japanese TTS input against proven catastrophic homophone & particle-boundary misreadings."""
     out = (text or "").strip()
     if not out:
@@ -309,7 +319,9 @@ def sanitize_spoken_ja(text: str) -> str:
         if bad in out:
             out = out.replace(bad, safe)
     out = _WA_YAKU_KANJI_RE.sub("は、やく", out)
-    out = _WA_YAKU_KANA_RE.sub(r"\1は、やく", out)
+    # When source_line is known and lacks "は約", never rewrite ordinary 早く/速く adverbs in pure-kana say
+    if not source_line or "は約" in source_line:
+        out = _WA_YAKU_KANA_RE.sub(r"\1は、やく", out)
     return out
 
 
@@ -317,7 +329,8 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
     """Apply explicit verified `漢字[よみ]` / `{語句|よみ}` readings linearly onto `line` for AivisSpeech.
 
     Linear single-pass token reconstruction handles mixed kanji+kana counters (e.g. `三か月[さんかげつ]`),
-    preserves 100% of Japanese particles (`は/が/を/に/で/の/と`), and avoids substring/homograph corruption.
+    preserves preceding numbers/dates (`260年続[つづ]いた`, `60万の大軍[たいぐん]`) and 100% of Japanese
+    particles (`は/が/を/に/で/の/と`), and avoids substring/homograph corruption.
     """
     if not ruby_markup or ("[" not in ruby_markup and "{" not in ruby_markup):
         return line
@@ -333,10 +346,25 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
             spoken_parts.append(seg)
         if m.group(1) is not None:
             base, rd = m.group(1), m.group(2).strip()
-        else:
+            plain_parts.append(base)
+            spoken_parts.append(rd or base)
+        elif m.group(3) is not None:
             base, rd = m.group(3), m.group(4).strip()
-        plain_parts.append(base)
-        spoken_parts.append(rd or base)
+            plain_parts.append(base)
+            spoken_parts.append(rd or base)
+        elif m.group(5) is not None:
+            base, rd = m.group(5), m.group(6).strip()
+            plain_parts.append(base)
+            spoken_parts.append(rd or base)
+        elif m.group(7) is not None:
+            # Non-rubied Arabic numeral + unit immediately preceding a rubied kanji: keep verbatim
+            prefix = m.group(7)
+            plain_parts.append(prefix)
+            spoken_parts.append(prefix)
+        else:
+            base, rd = m.group(8), m.group(9).strip()
+            plain_parts.append(base)
+            spoken_parts.append(rd or base)
         pos = m.end()
     if pos < len(raw):
         tail = raw[pos:]
@@ -361,7 +389,7 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
     # Single-pass rare-reading substitution with kanji boundary guards on short 2-char geographic/common terms
     text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     text = _RARE_BOUNDARY_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
-    return sanitize_spoken_ja(text)
+    return sanitize_spoken_ja(text, source_line=line)
 
 
 def resolve_koshitsu_role_voice(role: str, speakers_cache=None) -> tuple[str, str]:
@@ -745,7 +773,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
                         spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
                     else:
-                        spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line)
+                        spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line, source_line=line)
                     is_punch_line = index < len(b_punch) and bool(b_punch[index])
                     query = json.loads(request("/audio_query", params={"text": spoken, "speaker": speaker},
                                                data=b""))

@@ -667,16 +667,21 @@ def _is_book_hook_photo(ph, kicker: str = "") -> bool:
 
 
 def _tokenize_tategaki_column(col_text: str) -> list[str]:
-    """Group 1-2 consecutive ASCII/fullwidth digits into single 縦中横 (tate-chu-yoko) tokens."""
+    """Group 1-2 consecutive ASCII/fullwidth digits into single 縦中横 (tate-chu-yoko) tokens; keep 3+ digit numbers vertical."""
     s = (col_text or "").strip()
+    trans = str.maketrans("０１２３４５６７８９", "0123456789")
     tokens: list[str] = []
     i = 0
     while i < len(s):
-        if s[i].isdigit() and (i + 1 >= len(s) or not s[i + 1].isdigit() or i + 2 >= len(s) or not s[i + 2].isdigit()):
+        if s[i].isdigit():
             j = i + 1
-            while j < len(s) and s[j].isdigit() and (j - i) < 2:
+            while j < len(s) and s[j].isdigit():
                 j += 1
-            tokens.append(s[i:j].translate(str.maketrans("０１２３４５６７８９", "0123456789")))
+            run = s[i:j].translate(trans)
+            if len(run) <= 2:
+                tokens.append(run)
+            else:
+                tokens.extend(list(run))
             i = j
         else:
             tokens.append(s[i])
@@ -1100,11 +1105,13 @@ def _build_shot_timeline(beats, photos, intervals, captions, kicker: str = ""):
         n_p = len(sc_photos)
         starts = [s0]
         for p_i in range(1, n_p):
+            rem = n_p - p_i
             ln_ref = getattr(sc_photos[p_i], "line", -1)
             if isinstance(ln_ref, int) and 0 < ln_ref < len(line_starts):
-                starts.append(max(starts[-1] + 0.2, min(s1 - 0.2, line_starts[ln_ref])))
+                cand = line_starts[ln_ref]
             else:
-                starts.append(s0 + (s1 - s0) * (p_i / n_p))
+                cand = starts[-1] + (s1 - starts[-1]) / (rem + 1)
+            starts.append(max(starts[-1] + 0.2, min(s1 - 0.2 * rem, cand)))
         for p_i, ph in enumerate(sc_photos):
             t_a = starts[p_i]
             t_b = starts[p_i + 1] if p_i + 1 < n_p else s1
@@ -1252,8 +1259,8 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
 
     # 4. Render-stage Shot 0 + Multi-Angle Full-Bleed 9:16 Storyboard Density (>= 18 shots; v5.1 allows direct 9:16 anime opener)
     if data.get("stage") == "render" and scenes:
-        raw_p0 = scenes[0].get("photo") or []
-        p0_list = [raw_p0] if isinstance(raw_p0, dict) else (raw_p0 if isinstance(raw_p0, list) else [])
+        from .custom import picks_of
+        p0_list = picks_of(scenes[0])
         if not v5_1 or uses_book_asset:
             if len(p0_list) != 1:
                 problems.append('scene 1: "kotoba" open-book hook must have 1 photo pick pointing to kotoba_book_base.jpg')
@@ -1264,10 +1271,7 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
                     problems.append(f'scene 1, picture 1: "kotoba" Shot 0 must use stories/media/assets/kotoba_book_base.jpg (got {q0!r})')
                 if p0_list[0].get("depth", True) is not False:
                     problems.append('scene 1, picture 1: "kotoba" open-book Shot 0 must set "depth": false for clean +24.5% baked page zoom')
-        total_shots = sum(
-            len([sc.get("photo")] if isinstance(sc.get("photo"), dict) else (sc.get("photo") or []))
-            for sc in scenes
-        )
+        total_shots = sum(len(picks_of(sc)) for sc in scenes)
         if total_shots < 18:
             problems.append(f'"kotoba" requires >= 18 rapid multi-angle 9:16 shots (~2.0–3.2s/shot across 65s), got {total_shots}')
 
