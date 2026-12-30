@@ -109,10 +109,10 @@ SEALS = {"皇室の物語": {1}, "皇室の話題": {1}, "皇室秘話": {1}, "�
          "歴史ミステリー": {10}, "封印された歴史": {10}, "古代のオーパーツ": {10},
          "旅と乗り物の裏知識": {11}, "世界の衝撃雑学": {11}, "ホテルと空港の謎": {11}, "鉄道と新幹線の謎": {11},
          "世界の地図ミステリー": {11}, "地政学ミステリー": {11},
-         "2chスカッと": {12}, "家族の修羅場": {12}, "遺産相続スカッと": {12},
-         "夫婦の物語": {3, 4}, "家族の物語": {3, 4}, "昭和のスター": {3, 4}, "あの人の今": {3, 4}, "人物伝": {3, 4}}
+         "2chスカッと": {12}, "家族の修羅場": {12, 13}, "遺産相続スカッと": {12, 13},
+         "夫婦の物語": {3, 4, 13}, "家族の物語": {3, 4, 13}, "昭和のスター": {3, 4}, "あの人の今": {3, 4}, "人物伝": {3, 4}}
 SEALED_CHANNELS = {1}   # channel 1 requires an Imperial seal; channels 2..14 each have dedicated FRAMES
-FRAMES = {"koshitsu": {1}, "kagaku": {2}, "jintai": {3}, "yasei": {4}, "fushi": {5, 14}, "ura": {5}, "mukashi": {5}, "kiroku": {6}, "showa_cinema": {6},
+FRAMES = {"magazine": {1}, "koshitsu": {1}, "kagaku": {2}, "jintai": {3}, "yasei": {4}, "fushi": {5}, "ura": {5}, "mukashi": {5}, "kiroku": {6}, "showa_cinema": {6},
           "okane": {7}, "bbs": {7}, "edo": {8}, "shoku": {9}, "showa": {9}, "jinja": {10}, "misuteri": {10}, "tabi": {11},
           "2ch": {12}, "kotoba": {12}, "neon": {13}, "otona": {13}, "chiri": {11, 14}, "rekishi": {6, 8}}
 SPLIT = "2026-12-04"    # the seal of channel 1 is asked for since that day

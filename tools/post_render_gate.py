@@ -252,6 +252,26 @@ def check_pre_render_chunks(story_data: dict) -> list[str]:
                         idx += 1
         for cue in cues:
             problems.extend(check_wrapped_rows(cue["rows"], cue["where"], style_name=style_name))
+        # Also run cross-card kinsoku & atomic-token tear check pre-render (mirrors check_subtitles_srt!)
+        SENTENCE_ENDS = ("。", "！", "？", "!", "?", "」", "』", "…")
+        for k in range(len(cues) - 1):
+            left_flat = "".join(cues[k]["rows"]).strip()
+            right_flat = "".join(cues[k + 1]["rows"]).strip()
+            if not left_flat or not right_flat or left_flat.endswith(SENTENCE_ENDS):
+                continue
+            if right_flat[0] in NO_START_SET:
+                problems.append(
+                    f"{cues[k]['where']}->{cues[k + 1]['where']}: next card starts with kinsoku char {right_flat[0]!r} ({left_flat!r} -> {right_flat!r})"
+                )
+            joined = left_flat + right_flat
+            cut = len(left_flat)
+            for m in ATOMIC_OUTPUT_RE.finditer(joined):
+                s, e = m.span()
+                if s < cut < e:
+                    problems.append(
+                        f"{cues[k]['where']}->{cues[k + 1]['where']}: atomic token {m.group(0)!r} torn across consecutive cards ({left_flat!r} | {right_flat!r})"
+                    )
+                    break
     finally:
         render_mod.use_style(prev_style)
     return problems
@@ -327,7 +347,17 @@ def check_video_mp4(video_path: Path, story_data: dict | None = None, mode: str 
         v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
         a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
         style_name = str((story_data or {}).get("style") or "")
-        exp_w, exp_h = (1920, 1080) if style_name == "rekishi" else (1080, 1920)
+        inferred_rekishi = (
+            style_name == "rekishi"
+            or (
+                not style_name
+                and (
+                    (video_path.parent / "cover_16x9.png").is_file()
+                    or (video_path.parent / "cover_9x16.png").is_file()
+                )
+            )
+        )
+        exp_w, exp_h = (1920, 1080) if inferred_rekishi else (1080, 1920)
         if not v_stream:
             problems.append("video.mp4 has no video stream")
         else:
@@ -337,9 +367,9 @@ def check_video_mp4(video_path: Path, story_data: dict | None = None, mode: str 
         if not a_stream or a_stream.get("codec_name") != "aac":
             problems.append(f"video.mp4 audio stream mismatch: expected 'aac', got {(a_stream or {}).get('codec_name')!r}")
         duration = float((probe.get("format") or {}).get("duration") or 0.0)
-        limit = (960.0 if style_name == "rekishi" else 600.0) if mode == "story" else 91.0
+        limit = (960.0 if inferred_rekishi else 600.0) if mode == "story" else 91.0
         is_trial = bool(story_data and custom.is_trial(story_data, Path(story_name or "story")))
-        floor = 10.0 if (mode != "story" or is_trial) else (60.0 if style_name != "magazine" else 60.0)
+        floor = 10.0 if (mode != "story" or is_trial) else (240.0 if inferred_rekishi else 60.0)
         if not (floor <= duration <= limit):
             problems.append(f"video.mp4 duration {duration:.2f}s outside allowed [{floor:.1f}s, {limit:.1f}s]")
 
@@ -378,20 +408,49 @@ def check_credits_and_sources(
     sources_path = dist_dir / "sources.json"
     style_name = str((story_data or {}).get("style") or "")
 
+    has_video = (dist_dir / "video.mp4").is_file()
+    expected_engines: set[str] = set()
+    if isinstance(story_data, dict):
+        sp_top = str(story_data.get("speaker") or "").strip().lower()
+        if sp_top.startswith("aivis") or (style_name == "rekishi" and not sp_top):
+            expected_engines.add("AivisSpeech")
+        else:
+            expected_engines.add("VOICEVOX")
+        for sc in story_data.get("scenes") or ():
+            if not isinstance(sc, dict):
+                continue
+            for ln in sc.get("lines") or ():
+                if isinstance(ln, dict) and ln.get("voice_role"):
+                    vr = str(ln["voice_role"]).strip().lower()
+                    expected_engines.add("AivisSpeech" if vr.startswith("aivis") else "VOICEVOX")
+
+    if has_video and not credits_path.is_file():
+        problems.append(f"missing credits.txt in {dist_dir}")
     if credits_path.is_file():
         ctext = credits_path.read_text(encoding="utf-8")
         if not ctext.strip():
             problems.append("credits.txt is empty")
         if BAD_CC_ON_LOCAL_RE.search(ctext):
             problems.append("credits.txt attaches fake '(CC)' licence to local イメージ画像/イメージ映像/元動画")
-        if style_name == "kotoba" and "VOICEVOX" not in ctext and "AivisSpeech" not in ctext:
-            problems.append("credits.txt missing voice engine attribution on Channel 12 'kotoba'")
-        elif style_name and style_name != "kotoba" and "VOICEVOX" not in ctext and "AivisSpeech" not in ctext:
-            problems.append(f"credits.txt missing VOICEVOX attribution on style {style_name!r}")
+        if "VOICEVOX:voicevox:" in ctext:
+            problems.append("credits.txt contains malformed duplicate prefix 'VOICEVOX:voicevox:'")
+        for eng in sorted(expected_engines):
+            if eng not in ctext:
+                problems.append(f"credits.txt missing required {eng} attribution on style {style_name!r}")
+        if not expected_engines and style_name and "VOICEVOX" not in ctext and "AivisSpeech" not in ctext:
+            problems.append(f"credits.txt missing voice engine attribution on style {style_name!r}")
 
+    if has_video and not sources_path.is_file():
+        problems.append(f"missing sources.json in {dist_dir}")
     if sources_path.is_file():
         try:
             sdata = json.loads(sources_path.read_text(encoding="utf-8"))
+            vc = str(sdata.get("voice_credit") or "")
+            if "VOICEVOX:voicevox:" in vc:
+                problems.append(f"sources.json voice_credit has malformed prefix: {vc!r}")
+            for eng in sorted(expected_engines):
+                if vc and eng not in vc:
+                    problems.append(f"sources.json voice_credit ({vc!r}) missing required {eng} attribution")
             for p_i, ph in enumerate(sdata.get("photos") or (), 1):
                 cr = str(ph.get("creator") or "").strip()
                 lic = str(ph.get("license") or "").strip()
@@ -474,8 +533,14 @@ def check_cover_and_stills(
     style_name = str((story_data or {}).get("style") or "")
     title_blob = f"{(story_data or {}).get('title', '')} {(story_data or {}).get('masthead', '')}"
 
-    exp_frame_size = (1920, 1080) if style_name == "rekishi" else (1080, 1920)
+    inferred_rekishi = (
+        style_name == "rekishi"
+        or (not style_name and ((dist_dir / "cover_16x9.png").is_file() or (dist_dir / "cover_9x16.png").is_file()))
+    )
+    exp_frame_size = (1920, 1080) if inferred_rekishi else (1080, 1920)
     cover_path = dist_dir / "cover.jpg"
+    if (dist_dir / "video.mp4").is_file() and not cover_path.is_file():
+        problems.append(f"missing cover.jpg in {dist_dir}")
     if cover_path.is_file():
         try:
             with Image.open(cover_path) as cov:
@@ -554,7 +619,7 @@ def check_cover_and_stills(
                     # frosted subtitle pill (x=390..690 always inside pill_w>=320 centered at 540; y=1234..1282 always
                     # inside both y_center=1228 [1171..1285] and y_center=1288 [1231..1345]), preventing false positives
                     # on sunlit shirts/bowls outside short 1-line gold quote pills while still catching missing backing.
-                    if style_name == "otona" and not sf.name.endswith(("01.jpg", "scene-01.jpg")):
+                    if style_name == "otona" and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
                         band = gray[1234:1282, 390:690]
                         bright_mask = band >= 244.0
                         if int(bright_mask.sum()) >= 120:
@@ -575,7 +640,7 @@ def check_cover_and_stills(
                         str((story_data or {}).get("kicker") or "").strip().lower() in ("book", "心理の窓", "心の処方箋")
                         or any("book_base" in str(q).lower() for q in ((story_data or {}).get("searches") or ()))
                     )
-                    if story_date >= "2026-12-30" and style_name in ("ura", "kotoba") and not is_book_kotoba and not sf.name.endswith(("01.jpg", "scene-01.jpg")):
+                    if story_date >= "2026-12-30" and style_name in ("ura", "kotoba") and not is_book_kotoba and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
                         det_boxes = faces.find(im)
                         for fb in faces.main_faces(det_boxes or []):
                             fx_mid = 0.5 * (fb[0] + fb[2])
@@ -703,6 +768,7 @@ def audit_single_render(
                 caption_path=cap_pf,
                 stills_override=stills_dir,
                 duration=dur_pf,
+                story_path=story_path,
             )
         )
     except Exception as exc:

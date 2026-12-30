@@ -237,7 +237,11 @@ def main() -> int:
     })
     sc_k01 = custom.cinema_v61_selfcheck_problems({
         "date": "2027-01-02", "style": "magazine",
-        "scenes": [{"lines": [{"text": "あ" * 380}]}],
+        "scenes": [{"lines": [{"text": "あ" * 530}]}],
+    })
+    sc_k01_ok = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "magazine",
+        "scenes": [{"lines": [{"text": "あ" * 470, "say": "あ" * 595}]}],
     })
     sc_k12 = custom.cinema_v61_selfcheck_problems({
         "date": "2027-01-02", "style": "kotoba", "masthead": "会議で黙って負けた私が、",
@@ -247,14 +251,19 @@ def main() -> int:
         "date": "2027-01-02", "style": "chiri", "chiri": {"scope": "world"},
         "scenes": [{"map": {"layers": [{"code": "JP"}]}, "lines": [{"text": "ロシアも赤道へ下ろせば縮む。"}]}],
     })
+    sc_k11_ok = custom.cinema_v61_selfcheck_problems({
+        "date": "2027-01-02", "style": "chiri",
+        "chiri": {"scope": "world", "polygons": {"russia": {"country": "RUS"}}},
+        "scenes": [{"map": {"layers": [{"poly": "russia", "drag": {"from": [90, 62], "to": [20, 0], "span": [0.05, 0.7]}}]}, "lines": [{"text": "ロシアも赤道へ下ろせば縮む。"}]}],
+    })
     checks.append((
         any("POV/voice mismatch" in p for p in sc_otona)
         and any("ごうてん" in p for p in sc_dec)
         and any('region="world"' in p for p in sc_rk)
-        and any("duration guard" in p for p in sc_k01)
+        and any("duration guard" in p for p in sc_k01) and not sc_k01_ok
         and any("dangling comma" in p for p in sc_k12)
-        and any("'RU'" in p for p in sc_k11),
-        "Cinema v6.1 self-check guards auto-block K13 POV mismatch, 5.x say typo, non-JP map region, K01 bloat, K12 cut cover, K11 RU sync",
+        and any("RUS" in p for p in sc_k11) and not sc_k11_ok,
+        "Cinema v6.1 self-check guards auto-block K13 POV mismatch, 5.x say typo, non-JP map region, K01 bloat (compatible window), K12 cut cover, K11 RU sync",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

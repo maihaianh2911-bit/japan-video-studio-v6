@@ -45,7 +45,7 @@ LOCKED_SPAN_RE = re.compile(
     r"(?:億|万|千|百)?"
     r"(?:年間|か年|年|か月|ヶ月|カ月|箇月|月|週間|週|日間|日|時間|分|秒|世紀|世代|歳|才|代|回|度|倍|割|％|%|G"
     r"|円玉|円|万円|億円|兆円|人|万人|千人|匹|頭|羽|本|枚|個|つ目|つ|位|選|階|軒|台|両|錠|粒|席|桁目|桁|番目|点"
-    r"|キロメートル|キロ|km/s|km|m/s|メートル|m|センチ|cm|ミリ|mm|g|グラム|kg|t車|トン車|t|トン|W|ワット|℃)"
+    r"|キロメートル|キロ|km/s|km²|㎢|km|m/s|メートル|m|センチ|cm|ミリ|mm|g|グラム|kg|t車|トン車|t|トン|W|ワット|hPa|気圧|℃)"
     r"(?:前後|以降|以前|前|後|先|ぶり|目|玉|分|間|半|弱|強|超|未満|以内|以上|以下|ほど|くらい|ぐらい|ごと|近く)?"
     r"|(?:第[0-9０-９一二三四五六七八九十]+位|[一二三四五六七八九十]+つ目|(?:数|何|幾|半)(?:十|百|千|万)?(?:年|日|時間|分|秒|回|人|世紀)(?:前後|以降|以前|前|後|先|ぶり|間|以上|以下)?)"
     # Transitive `-asu` / `-osu` verbs whose okurigana begins with `と/や/が/わ/こ` (`落とす`, `冷やしたり`, `逃がす`, `起こす`)
@@ -54,9 +54,10 @@ LOCKED_SPAN_RE = re.compile(
     r"|(?:建て|捨て|当て|育て|混ぜ|並べ|比べ|調べ|食べ|着せ|見せ|乗り|切り|すり|駆け|寝|老け|抱え|抑え|支え|備え|変え|伝え|考え|重ね|続け|抜け|開け|閉め|止め|集め|始め|決め|温め|冷め|見|出)"
     r"[一-龥々]{1,2}[ぁ-ん]{0,5}"
     r"|[一-龥々]{1,2}[いきぎしちびみり][一-龥々]{1,2}[ぁ-ん]{0,5}"
-    # Consecutive kanji compounds + optional polite prefix & okurigana (`お味噌汁`, `笑顔`, `仕組み`, `食べると`)
-    r"|[おご御]?[一-龥々]{2,8}(?![はがも](?:わずか|およそ|たった|さらに|しかも|ほとんど))(?:[ぁ-ん]{1,3})?"
+    # Consecutive kanji compounds + optional polite prefix & okurigana (lookahead on kana group so 3+ kanji never backtrack!)
+    r"|[おご御]?[一-龥々]{2,8}(?:(?![はがも](?:わずか|およそ|たった|さらに|しかも|ほとんど))[ぁ-ん]{1,3})?"
 )
+_VIS_PUNCT_RE = re.compile(r"[\s、。，．！？!?「」『』（）()【】…・―—]+")
 
 NUMBER_END_RE = re.compile(r"[0-9０-９.,．，]$")
 NUMBER_TAIL_RE = re.compile(r"[0-9０-９.,．，％%]|[兆億万]?円")
@@ -183,7 +184,7 @@ def atomic_phrases(value: str) -> list[str]:
         if any(op in cur and cl not in cur for op, cl in (("「", "」"), ("『", "』"))):
             acc = cur
             j = i + 1
-            while j < len(parts) and len(acc) <= 16:
+            while j < len(parts) and len(acc) + len(parts[j]) <= 16:
                 acc += parts[j]
                 if (acc.count("「") <= acc.count("」")) and (acc.count("『") <= acc.count("』")):
                     cur = acc
@@ -208,7 +209,11 @@ def split_balanced_rows(
         return []
     if "\n" in clean:
         explicit = [r.strip() for r in clean.splitlines() if r.strip()]
-        if 1 <= len(explicit) <= max_rows and all(r[0] not in NO_START for r in explicit):
+        if (
+            1 <= len(explicit) <= max_rows
+            and all(r[0] not in NO_START for r in explicit)
+            and all(r[-1] not in NO_END for r in explicit[:-1])
+        ):
             return explicit
 
     flat = clean.replace("\n", "")
@@ -253,9 +258,10 @@ def split_balanced_rows(
                     c = dp[r - 1][p][0] + (len(seg) - ideal) ** 2
                     if len(seg) > target_max_chars:
                         c += (len(seg) - target_max_chars) * 28.0
-                    if len(seg) <= 2:
-                        c += 85.0
-                    elif len(seg) < 3:
+                    vis_len = len(_VIS_PUNCT_RE.sub("", seg))
+                    if vis_len <= 2:
+                        c += 180.0
+                    elif len(seg) <= 3:
                         c += 45.0
                     if r < k_rows and seg.endswith("の") and not seg.endswith(("もの", "ことなの", "なの")):
                         c += 36.0

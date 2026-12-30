@@ -244,7 +244,7 @@ def line_problems(picks, scene, frame, where):
     for line in lines:
         if line >= count:
             problems.append(f'{where}: a picture pops in with line {line}, but the scene has {count} lines (from 0)')
-    if frame in ("kiroku", "chiri", *UNCOVERED_STYLES):   # the pictures keep their order: the lines named rise with them
+    if frame in ("kiroku", "chiri", "fushi", *UNCOVERED_STYLES):   # the pictures keep their order: the lines named rise with them
         if lines != sorted(lines):
             problems.append(f'{where}: the lines the pictures come in with ("line") must rise with the pictures, '
                             f'got {lines}')
@@ -573,7 +573,12 @@ _BAD_TYPO_TOKENS: tuple[tuple[str, str], ...] = (
     ("の罷権", "missing Kanji '免' in '罷免権' (found typo '罷権')"),
     ("話しても無職", "ASR/typo bug: '話しても無職' should be '話しても無駄'"),
 )
-_SAY_HAYAKU_NUM_RE = re.compile(r"[ぁ-んー]はやく[0-9０-９一二三四五六七八九十百千万億]")
+_SAY_HAYAKU_NUM_RE = re.compile(
+    r"[ぁ-んー]はやく(?:"
+    r"[0-9０-９一二三四五六七八九十百千万億]"
+    r"|(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう|すう)"
+    r")"
+)
 
 
 def tts_homophone_and_typo_problems(data: dict) -> list[str]:
@@ -595,7 +600,7 @@ def tts_homophone_and_typo_problems(data: dict) -> list[str]:
             for tok, msg in _BAD_TYPO_TOKENS:
                 if tok in txt:
                     found.append(f"scene {sc_i} line {ln_i} text: {msg}")
-            if say and _SAY_HAYAKU_NUM_RE.search(say):
+            if say and (_SAY_HAYAKU_NUM_RE.search(say) or ("は約" in txt and re.search(r"[ぁ-んー]はやく", say))):
                 found.append(
                     f"scene {sc_i} line {ln_i} say: kana boundary 'はやく<number>' merges into 早く; insert comma 'は、やく'"
                 )
@@ -640,10 +645,12 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                         f"scene {sc_i} line {ln_i} say: decimal '5.x' miswritten as 'ごうてん…' in say (use 'ごてん…')"
                     )
 
-    # 2. K13 (`otona`) narrator gender/POV mismatch guard
+    # 2. K13 (`otona`) narrator gender/POV mismatch guard (also catches Japanese pro-drop wife POV & requires voicevox: prefix)
     if style == "otona":
         sp = str(data.get("speaker") or "").strip().lower()
-        narrator_is_female = sp.startswith("aivis:まお") or "no.7" in sp or "めたん" in sp or "ひまり" in sp
+        narrator_is_female = sp.startswith("aivis:まお") or (
+            sp.startswith("voicevox:") and any(nm in sp for nm in ("no.7", "めたん", "ひまり", "九州そら", "もち子", "小夜", "whitecul"))
+        )
         if not narrator_is_female:
             narr_lines = []
             for sc in scenes:
@@ -655,12 +662,11 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                         continue
                     narr_lines.append(t_strip)
             joined_narr = "\n".join(narr_lines)
-            has_otto = bool(re.search(r"夫(?:の|は|が|と|に)", joined_narr))
-            has_first_person = bool(re.search(r"私(?:は|が|の|も)|わたし(?:は|が|の|も)", joined_narr))
-            has_third_wife = bool(re.search(r"妻(?:は|が|の)", joined_narr))
-            if has_otto and has_first_person and not has_third_wife:
+            has_otto = bool(re.search(r"夫(?:の|は|が|と|に|を)", joined_narr))
+            has_third_wife = bool(re.search(r"(?:妻|彼女|母)(?:は|が|の|を|に)", joined_narr))
+            if has_otto and not has_third_wife:
                 found.append(
-                    "K13 otona POV/voice mismatch: male default narrator is reading wife's first-person ('私'+'夫') "
+                    "K13 otona POV/voice mismatch: male default narrator is reading wife's first-person ('夫' without 3rd-person '妻') "
                     "narration — rewrite from husband/father/3rd-person POV or set female speaker (e.g. 'voicevox:No.7/アナウンス')"
                 )
 
@@ -679,16 +685,21 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                         f'(use region="world" so GSI Japan-only tiles never render a black map)'
                     )
 
-    # 4. K01 (`magazine`) Short duration spoken-char budget guard (prevents 74s+ bloat)
-    if style == "magazine":
-        spoken_chars = sum(
-            len(re.sub(r"[\s、。！？「」『』（）()・―—…]", "", ln if isinstance(ln, str) else str(ln.get("text") or "")))
-            for sc in scenes for ln in (sc.get("lines") or ())
-        )
-        if spoken_chars > 365:
+    # 4. K01 (`magazine`) Short duration budget guard (aligned with k1_safety_problems >=445c/>=560m floor: ceiling 515c / 635m -> ~61-70s!)
+    if style == "magazine" and not data.get("max_seconds"):
+        k1_raw_chars = 0
+        k1_say_buf = []
+        for sc in scenes:
+            for ln in (sc.get("lines") or ()):
+                txt = (ln if isinstance(ln, str) else str(ln.get("text") or "")).strip()
+                k1_raw_chars += len(txt)
+                if isinstance(ln, dict) and isinstance(ln.get("say"), str):
+                    k1_say_buf.append(ln["say"])
+        k1_moras = len(re.sub(r"[\s、。！？!?「」『』（）()・―—…,.]", "", "".join(k1_say_buf)))
+        if k1_raw_chars > 515 or k1_moras > 635:
             found.append(
-                f"K01 magazine duration guard: {spoken_chars} spoken chars exceeds 365-char budget (~68s target; "
-                f"trim redundant lines so final video stays safely under 70s)"
+                f"K01 magazine duration guard: {k1_raw_chars} raw chars / {k1_moras} moras exceeds 515-char / 635-mora budget "
+                f"(target 445–510 chars & 560–625 moras so final video stays safely under 70s)"
             )
 
     # 5. K12 (`kotoba`) cover headline completeness guard
@@ -705,9 +716,11 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                 f"(provide a complete punchy masthead or scene 1 headline)"
             )
 
-    # 6. K11 (`chiri` world) narration-vs-map layer sync guard
+    # 6. K11 (`chiri` world) narration-vs-map layer sync guard (resolves chiri.polygons[poly] country/countries -> RUS/RU)
     if style == "chiri":
-        scope = str((data.get("chiri") if isinstance(data.get("chiri"), dict) else {}).get("scope") or "").strip().lower()
+        ch_top = data.get("chiri") if isinstance(data.get("chiri"), dict) else {}
+        scope = str(ch_top.get("scope") or "").strip().lower()
+        polys = ch_top.get("polygons") if isinstance(ch_top.get("polygons"), dict) else {}
         if scope == "world":
             for sc_i, sc in enumerate(scenes, 1):
                 sc_text = " ".join(
@@ -716,14 +729,30 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                 )
                 if re.search(r"ロシア(?:も|を)赤道", sc_text):
                     mp = sc.get("map") if isinstance(sc.get("map"), dict) else {}
-                    layer_codes = {
-                        str(ly.get("code") or ly.get("iso") or "").upper()
-                        for ly in (mp.get("layers") or ()) if isinstance(ly, dict)
-                    }
-                    if "RU" not in layer_codes:
+                    has_ru_drag = False
+                    for ly in (mp.get("layers") or ()):
+                        if not isinstance(ly, dict):
+                            continue
+                        is_ru = str(ly.get("code") or ly.get("iso") or "").upper() in ("RU", "RUS")
+                        pname = str(ly.get("poly") or "").strip()
+                        if pname and isinstance(polys.get(pname), dict):
+                            pdef = polys[pname]
+                            ctok = str(pdef.get("country") or "").strip().upper()
+                            clist = [str(c).strip().upper() for c in (pdef.get("countries") or ())]
+                            if ctok in ("RU", "RUS", "RUSSIA", "ロシア") or any(c in ("RU", "RUS", "RUSSIA", "ロシア") for c in clist):
+                                is_ru = True
+                        if pname.lower() in ("ru", "rus", "russia", "ロシア"):
+                            is_ru = True
+                        if is_ru and (isinstance(ly.get("drag"), dict) or not mp.get("layers")):
+                            has_ru_drag = True
+                            break
+                        if is_ru and "drag" not in ly and str(ly.get("code") or ly.get("iso") or "").upper() in ("RU", "RUS"):
+                            has_ru_drag = True
+                            break
+                    if not has_ru_drag:
                         found.append(
                             f"scene {sc_i} chiri sync guard: narration says Russia moves to equator, "
-                            f"but scene map.layers lacks 'RU' polygon animation"
+                            f"but scene map.layers lacks an animated 'RU'/'RUS' drag polygon"
                         )
     return found
 
@@ -4738,7 +4767,7 @@ def script_craft_problems(data, name=""):
 def post_problems(line, at, talk, style_name=""):
     """The keys of a line that put a post on the board of the "bbs" and "2ch" frames (and "strong" crimson inner-voice on "kotoba")."""
     problems = []
-    if style_name == "kotoba" and set(line).issubset(LINE_KEYS) and not any(k in line for k in ("who", "post", "reply", "tag")):
+    if style_name in ("kotoba", "fushi") and set(line).issubset(LINE_KEYS) and not any(k in line for k in ("who", "post", "reply", "tag")):
         if "strong" in line and not isinstance(line["strong"], bool):
             return [f'{at}: "strong" must be true or false, got {line["strong"]!r}']
         return []
@@ -5336,8 +5365,8 @@ def load_story(path, pictures=None):
             photos[index] = []
             for order, pick in enumerate(picks):
                 entry = found[pick["pick"]]
-                # "xpost": the line it pops in with; "kiroku"/"chiri"/UNCOVERED_STYLES: only when the pick names one
-                line = pick.get("line", -1 if data.get("style") in ("kiroku", "chiri", *UNCOVERED_STYLES) else order * len(lines) // len(picks))
+                # "xpost": the line it pops in with; "kiroku"/"chiri"/"fushi"/UNCOVERED_STYLES: only when the pick names one
+                line = pick.get("line", -1 if data.get("style") in ("kiroku", "chiri", "fushi", *UNCOVERED_STYLES) else order * len(lines) // len(picks))
                 tone = pick.get("tone", "color")
                 if entry.get("clip"):   # a clip of the repository (file:…mp4, news/clips.py)
                     clip = Clip(Path(pictures) / entry["clip"], pick.get("start", 0.0))
@@ -5438,6 +5467,16 @@ def review_warnings(data):
     return said
 
 
+def _extract_caption_hashtag_block(cap_text: str) -> str:
+    """Extract only the dedicated hashtag block/line (ignoring inline '#1' references in title/body)."""
+    blocks = [b.strip() for b in re.split(r"\n\s*\n", (cap_text or "").strip()) if b.strip()]
+    for blk in reversed(blocks):
+        lines = [ln.strip() for ln in blk.splitlines() if ln.strip()]
+        if lines and all(tok.startswith("#") for tok in lines[-1].split()):
+            return lines[-1]
+    return cap_text or ""
+
+
 def caption_v51_problems(cap_text, data=None):
     """Cinema v5.1 native TikTok Japan caption gate (active from 2027-01-01):
     blocks internal filename bot-leaks (`credits.txt`), caps hashtags at 4-6 focused Japanese tags,
@@ -5449,7 +5488,7 @@ def caption_v51_problems(cap_text, data=None):
             "caption: Cinema v5.1 bans leaking internal filename 'credits.txt' in public TikTok captions "
             "(write clean native Japanese attribution like '画像出典: イメージ画像・公的資料より作成')"
         )
-    tags = re.findall(r"#[^\s#]+", txt)
+    tags = re.findall(r"#[^\s#]+", _extract_caption_hashtag_block(txt))
     if len(tags) > 6:
         found.append(f"caption: Cinema v5.1 caps hashtags at 4–6 focused Japanese search tags (got {len(tags)})")
     if isinstance(data, dict) and data.get("style") == "chiri":
@@ -5465,7 +5504,7 @@ def caption_v51_problems(cap_text, data=None):
 def caption_hashtag_problems(cap_text):
     """Ban #shorts and zero-search frame-seal hashtags (e.g. #皇室の物語, #原材料チェック, #神社の作法) in posting captions."""
     found = []
-    tokens = re.findall(r"#[^\s#]+", cap_text or "")
+    tokens = re.findall(r"#[^\s#]+", _extract_caption_hashtag_block(cap_text or ""))
     for tag in tokens:
         if tag.lower() == "#shorts":
             found.append("'#shorts' is banned since 14/12/2026 (use 4 fixed channel tags + 1-2 topic tags)")

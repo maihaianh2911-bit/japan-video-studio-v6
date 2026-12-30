@@ -154,8 +154,25 @@ def check_audio_broadcast(video_path: Path, duration: float = 0.0) -> list[str]:
     return problems
 
 
-def check_frame0_motion(video_path: Path, duration: float = 0.0) -> list[str]:
-    """Gate 2: Real visual motion in the first 0.60s (kills static 1.3s freeze like #440 Iwate)."""
+def _probe_video_duration_s(video_path: Path) -> float:
+    """Measure exact duration of `video.mp4` via ffmpeg stderr fallback when sources.json is absent."""
+    ff = _find_ffmpeg()
+    if not ff or not video_path.is_file():
+        return 0.0
+    try:
+        proc = subprocess.run([ff, "-nostdin", "-hide_banner", "-i", str(video_path)], capture_output=True, text=True, timeout=15)
+        m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr or "")
+        if m:
+            return int(m.group(1)) * 3600.0 + int(m.group(2)) * 60.0 + float(m.group(3))
+    except Exception:
+        pass
+    return 0.0
+
+
+def check_frame0_motion(video_path: Path, duration: float = 0.0, style_name: str = "") -> list[str]:
+    """Gate 2: Real visual motion in the first 0.60s on Short 9:16 videos (exempts Long 16:9 `rekishi` docs)."""
+    if style_name == "rekishi":
+        return []
     ff = _find_ffmpeg()
     if not ff or not video_path.is_file() or (duration > 0.0 and duration < 2.0):
         return []
@@ -166,7 +183,7 @@ def check_frame0_motion(video_path: Path, duration: float = 0.0) -> list[str]:
                 [
                     ff, "-nostdin", "-hide_banner", "-loglevel", "error",
                     "-ss", f"{ts:.2f}", "-i", str(video_path),
-                    "-frames:v", "1", "-vf", "scale=270:480", "-f", "image2pipe", "-vcodec", "png", "-",
+                    "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),480,270)':'if(gt(iw,ih),270,480)'", "-f", "image2pipe", "-vcodec", "png", "-",
                 ],
                 capture_output=True,
                 timeout=20,
@@ -177,6 +194,9 @@ def check_frame0_motion(video_path: Path, duration: float = 0.0) -> list[str]:
         except Exception:
             return []
     if len(frames) != 2:
+        return []
+    # Skip portrait freeze threshold if aspect is widescreen 16:9 (Long documentary when --story was omitted)
+    if frames[0].shape[1] > frames[0].shape[0]:
         return []
     delta = float(np.abs(frames[1] - frames[0]).mean())
     if delta < 0.85:
@@ -191,7 +211,7 @@ def check_visual_brightness_and_contrast(
     story_data: dict | None = None,
     stills_override: Path | None = None,
 ) -> list[str]:
-    """Gate 3: Guard against gloomy murky K13/K12/K05 renders, K13 Scene-1 triple-text bug, and flat K05 covers."""
+    """Gate 3: Guard against gloomy murky K13/K12/K05 body renders and flat low-contrast K05 covers."""
     problems: list[str] = []
     style_name = str((story_data or {}).get("style") or "")
     story_date = str((story_data or {}).get("date") or "")
@@ -234,9 +254,11 @@ def check_visual_brightness_and_contrast(
     return problems
 
 
-def check_pacing_budget(story_data: dict | None, duration: float = 0.0) -> list[str]:
-    """Gate 4: Enforce brisk 60-73s BKT retention window on Cinema v5.1 Shorts (`date >= 2027-01-01`)."""
-    if not isinstance(story_data, dict) or story_data.get("trial"):
+def check_pacing_budget(story_data: dict | None, duration: float = 0.0, story_path: Path | None = None) -> list[str]:
+    """Gate 4: Enforce brisk 60-74.5s BKT retention window on Cinema v5.1 Shorts (`date >= 2027-01-01`)."""
+    if not isinstance(story_data, dict):
+        return []
+    if custom.is_trial(story_data, story_path or Path("story.json")):
         return []
     story_date = str(story_data.get("date") or "")
     style_name = str(story_data.get("style") or "")
@@ -271,18 +293,22 @@ def run_preflight(
     stills_override: Path | None = None,
     duration: float = 0.0,
     strict_caption: bool = False,
+    story_path: Path | None = None,
 ) -> list[str]:
     """Run all 5 Cinema v5.1 TikTok Preflight gates and return a list of blocking problems."""
     problems: list[str] = []
+    style_name = str((story_data or {}).get("style") or "")
     if dist_dir is not None:
         video_p = dist_dir / "video.mp4"
         if video_p.is_file():
+            if duration <= 0.0:
+                duration = _probe_video_duration_s(video_p)
             problems.extend(check_audio_broadcast(video_p, duration=duration))
-            problems.extend(check_frame0_motion(video_p, duration=duration))
+            problems.extend(check_frame0_motion(video_p, duration=duration, style_name=style_name))
         problems.extend(check_visual_brightness_and_contrast(dist_dir, story_data=story_data, stills_override=stills_override))
         if caption_path is None and (dist_dir / "caption.txt").is_file():
             caption_path = dist_dir / "caption.txt"
-    problems.extend(check_pacing_budget(story_data, duration=duration))
+    problems.extend(check_pacing_budget(story_data, duration=duration, story_path=story_path))
     problems.extend(check_native_caption(caption_path, story_data=story_data, strict=strict_caption))
     return problems
 
@@ -314,6 +340,7 @@ def main() -> int:
         stills_override=args.stills,
         duration=duration,
         strict_caption=args.strict_caption,
+        story_path=args.story,
     )
     if args.json_out:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)
