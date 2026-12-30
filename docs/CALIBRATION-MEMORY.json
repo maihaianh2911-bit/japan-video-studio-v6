@@ -1,6 +1,6 @@
 {
-  "schema_version": "6.0",
-  "system_name": "Tokyo Studio v6.0 — Japanese Audience Simulator & Multimodal Calibration Engine",
+  "schema_version": "6.5",
+  "system_name": "Tokyo Studio v6.5 — 9 Dedicated Channel Studios (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents)",
   "updated_at": "2026-12-31",
   "pass_thresholds": {
     "short_9x16": {

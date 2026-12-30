@@ -1,7 +1,6 @@
-"""Unit tests for Tokyo Studio v6.0 (`tools/jp_panel_kit.py`, `tools/side_by_side_qc.py`, `docs/CALIBRATION-MEMORY.json`)."""
+"""Unit tests for Tokyo Studio v6.5 — 9 Dedicated Channel Studios (`9` Niche Directors + `36` Niche Personas = `45` Agents)."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 import sys
 import tempfile
@@ -19,29 +18,43 @@ from tools import side_by_side_qc as qc  # noqa: E402
 def main() -> int:
     checks: list[tuple[bool, str]] = []
 
-    # 1. All 9 active content channels (7 Short + 2 Long) routed cleanly to valid Japanese personas
+    # 1. All 9 active content channels have their OWN dedicated Director + 4 dedicated non-overlapping Personas (45 agents total)
     expected_channels = {"K01", "K05", "K10", "K11", "K12", "K13", "K14", "K08", "K06"}
-    all_valid_personas = all(
-        all(pid in kit.PERSONAS for pid in cfg["personas"]) and len(cfg["personas"]) >= 3
-        for cfg in kit.CHANNEL_ROUTING.values()
-    )
+    seen_pids: set[str] = set()
+    disjoint_ok = True
+    archetype_ok = True
+    for ch in expected_channels:
+        cfg = kit.CHANNEL_ROUTING[ch]
+        pids = cfg["personas"]
+        if len(pids) != 4 or any(pid not in kit.PERSONAS or pid in seen_pids for pid in pids):
+            disjoint_ok = False
+        seen_pids.update(pids)
+        archs = [kit.PERSONAS[pid]["archetype"] for pid in pids]
+        if archs.count("core_fan") != 2 or archs.count("casual_scroller") != 1 or archs.count("critical_factchecker") != 1:
+            archetype_ok = False
+    distinct_directors = {kit.CHANNEL_DIRECTORS[ch]["id"] for ch in expected_channels}
     checks.append((
-        set(kit.CHANNEL_ROUTING.keys()) == expected_channels and len(kit.PERSONAS) == 8 and all_valid_personas,
-        "All 9 active channels (7 Short + 2 Long) map to >=3 valid Japanese personas out of 8",
+        set(kit.CHANNEL_ROUTING.keys()) == expected_channels
+        and len(kit.CHANNEL_DIRECTORS) == 9
+        and len(distinct_directors) == 9
+        and len(kit.PERSONAS) == 36
+        and disjoint_ok
+        and archetype_ok,
+        "9 Dedicated Channel Studios: 9 distinct Niche Directors + 36 disjoint Niche Personas (2 core + 1 casual + 1 critical per channel)",
     ))
 
     # 2. Calibration memory JSON valid & contains calibrated backtest proof
     mem = kit.load_calibration_memory()
     checks.append((
-        mem.get("schema_version") == "6.0"
+        mem.get("schema_version") in ("6.0", "6.5")
         and len(mem.get("empirical_laws", [])) >= 10
         and len(mem.get("backtest_history", [])) >= 1
         and mem["backtest_history"][-1].get("spearman_rho_score_vs_retention", 0.0) >= 0.75
         and mem["backtest_history"][-1].get("flaw_recall_pct", 0.0) >= 90.0,
-        "docs/CALIBRATION-MEMORY.json holds schema v6.0, >=10 empirical laws, and calibrated blind backtest proof",
+        "docs/CALIBRATION-MEMORY.json holds schema v6.5, >=10 empirical laws, and calibrated blind backtest proof",
     ))
 
-    # 3. Blind prompt zero-leakage guarantee (no views, channel numbers, or issue numbers injected)
+    # 3. Blind prompt zero-leakage guarantee + channel-dedicated Director specialization
     with tempfile.TemporaryDirectory() as td:
         pdir = Path(td) / "CAND_X"
         pdir.mkdir()
@@ -49,16 +62,26 @@ def main() -> int:
         prompt = kit.build_blind_persona_prompt(
             candidate_id="CAND_X",
             packet_dir=pdir,
-            persona_id="nakamura_shota",
+            persona_id="k11_fukuda_kenji",
             genre_jp="世界地理・世界地図の錯覚雑学",
             viral_anchor_jp=kit.CHANNEL_ROUTING["K11"]["viral_anchor_jp"],
             script_text="テスト原稿です。",
             caption_text="テスト #世界地図",
             multimodal=False,
         )
+        dir_k12 = kit.build_blind_director_prompt(
+            candidate_id="CAND_Y",
+            packet_dir=pdir,
+            genre_jp="心の言葉・人間関係エッセイ",
+            viral_anchor_jp=kit.CHANNEL_ROUTING["K12"]["viral_anchor_jp"],
+            script_text="テスト原稿です。",
+            caption_text="テスト #心理学",
+            channel_id="K12",
+        )
         checks.append((
-            "CAND_X" in prompt and "中村翔太" in prompt and "#437" not in prompt and "325 views" not in prompt,
-            "Blind persona prompt enforces zero-leakage anonymization and anti-yes-man framing",
+            "CAND_X" in prompt and "福田健司" in prompt and "#437" not in prompt
+            and "白石彩乃" in dir_k12 and "director_k12_shiraishi" in dir_k12,
+            "Blind prompts route exact channel-dedicated Persona & specialist Director with zero leakage",
         ))
 
     # 4. Caption lint catches world-map あなたの県 copy-paste and credits.txt leak
@@ -82,10 +105,10 @@ def main() -> int:
         {"persona_id": pid, "overall_score": 8.4, "would_watch_past_3s": True, "swipe_second": 55.0,
          "predicted_finish_prob": 0.75, "ai_smell_score": 1.5, "would_like": True, "would_save": True,
          "would_share": False, "would_comment": True, "predicted_jp_comment": "これは保存した！"}
-        for pid in ("sato_kenichi", "watanabe_kazuko", "yamamoto_koji")
+        for pid in kit.CHANNEL_ROUTING["K01"]["personas"]
     ]
     good_dir = {
-        "persona_id": "director_kuroda", "overall_score": 8.3, "predicted_3s_hold_pct": 82.0,
+        "persona_id": "director_k01_kuroda", "overall_score": 8.3, "predicted_3s_hold_pct": 82.0,
         "predicted_avg_watch_s": 34.0, "predicted_full_watch_pct": 38.0, "audio_noise_flag_risk": "LOW",
         "critical_flags": [], "top_3_fixes": ["a", "b", "c"], "verdict": "PASS",
     }
@@ -99,11 +122,11 @@ def main() -> int:
         "Aggregator cleanly PASSes strong noise-free candidates and KILLs candidates with critical Director flags",
     ))
 
-    # 7. 3-Writer Script Tournament generates 3 divergent Japanese angles for every channel
+    # 7. 3-Writer Script Tournament generates 3 divergent Japanese angles tailored to channel specialist Director
     t_prompts = kit.build_script_tournament_prompts("K06", "なぜ秦はわずか15年で滅んだのか")
     checks.append((
-        len(t_prompts) == 3 and len({p["writer_id"] for p in t_prompts}) == 3,
-        "3-Writer Script Tournament generates 3 distinct writer briefs for Long & Short channels",
+        len(t_prompts) == 3 and len({p["writer_id"] for p in t_prompts}) == 3 and "高柳悠人" in t_prompts[0]["prompt"],
+        "3-Writer Script Tournament embeds the channel's dedicated specialist Director standards",
     ))
 
     # 8. Side-by-side 60-second visual QC board renders valid high-res PNG

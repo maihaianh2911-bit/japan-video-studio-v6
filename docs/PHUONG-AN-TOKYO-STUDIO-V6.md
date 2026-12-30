@@ -7,20 +7,20 @@
 
 ## 1. Kiến Trúc 6 Đột Phá + 4 Nâng Cấp Chủ Động (`Tokyo Studio v6.0`)
 
-### A. 6 Đột Phá Cốt Lõi
-1. **Hội Đồng 8 Khán Giả Nhật Cụ Thể + Đạo Diễn `黒田誠` (`tools/jp_panel_kit.py`)**:
-   - Mỗi nhân vật có **tuổi, giới tính, tỉnh/thành, nghề nghiệp, hoàn cảnh xem TikTok (tàu điện không tiếng / phòng ngủ tối 30% độ sáng / trực đêm bệnh viện / giờ nghỉ trưa lướt 0.8 giây)** và **nút bấm quẹt bỏ (Swipe Triggers)** hoàn toàn riêng biệt:
-     | ID | Nhân vật Nhật giả lập | Hồ sơ & Hoàn cảnh xem TikTok thật | Kênh phụ trách |
-     | :--- | :--- | :--- | :--- |
-     | `sato_kenichi` | **佐藤健一** (`52M`, Saitama) | Trưởng phòng nhà máy; xem trên tàu Saikyo (2s đầu không tiếng/tai nghe nhỏ); cực ghét nói suông không số Yên & giọng dịch AI | `K01, K05, K08, K06` |
-     | `takahashi_misaki` | **高橋美咲** (`38F`, Kawasaki) | Mẹ 2 con đi làm; xem 23:30 phòng ngủ tối `30%` độ sáng; dị ứng chữ mờ/tối/chồng chữ & kiểu dạy đời self-help | `K05, K12, K13` |
-     | `nakamura_shota` | **中村翔太** (`26M`, Osaka) | Kỹ sư IT; phản xạ quẹt `0.8s`; xem `@nekosukizugi` & `@yofukashi_misuteri` hàng ngày; phát hiện ngay đứng hình Frame 0, nhiễu BGM & lỗi copy-paste caption | `K10, K11, K14, K06` |
-     | `watanabe_kazuko` | **渡辺和子** (`63F`, Nagoya) | Làm bán thời gian, có 2 cháu; dùng iPhone chữ to; không đọc nổi chữ trắng nền trắng / chữ `50px` nhạt; thích sự ấm áp & kính trọng lịch sử | `K01, K12, K13, K08` |
-     | `suzuki_hina` | **鈴木陽菜** (`23F`, Setagaya Tokyo) | Planner công ty quảng cáo; soi thẩm mỹ & layout trong `0.5s`; bóc trần ngay đồ họa rẻ tiền, màu đục, mùi AI hàng loạt | `K10, K12, K13` |
-     | `yamamoto_koji` | **山本浩二** (`47M`, Fukuoka) | Chủ doanh nghiệp nhỏ, mê sử & địa lý; góc nhìn Kyushu (phát hiện thiên lệch Tokyo); thích dữ kiện chuẩn & sa bàn 3D có nhãn số rõ ràng | `K01, K05, K11, K14, K08, K06` |
-     | `kobayashi_naomi` | **小林直美** (`56F`, Yokohama) | Y tá sau ca trực đêm; cực nhạy với tiếng ù/rè BGM gây mệt tai & hình ảnh âm u nặng nề; thích câu chốt chạm tâm lý đáng lưu (`保存`) | `K10, K12, K13` |
-     | `tanaka_daisuke` | **田中大輔** (`34M`, Funabashi Chiba) | Nhân viên kinh doanh; xem trên tàu Sobu; mê so sánh tỉnh thành, cấm địa & bẫy thuế công sở; hay bình luận cà khịa (`ツッコミ`) | `K05, K10, K11, K14` |
-     | `director_kuroda` | **黒田誠** (`44M`, Tokyo) | **Nguyên Đạo diễn biên tập NHK / Producer TikTok dọc** — soi đa phương thức `video.mp4` thật (âm thanh, nguy cơ cờ `背景のノイズを減らす`, độ đọc 35% di động, Frame 0, nhịp cắt, caption) | **Toàn bộ 9 kênh** |
+### A. Kiến Trúc `Tokyo Studio v6.5` — **9 Studio Chuyên Biệt Cho 9 Kênh (`9` Biên Đạo Chuyên Ngành + `36` Khán Giả Đúng Tệp = `45` Tác Tử Nhật Độc Lập!)**
+1. **KHÔNG CHẤM CHUNG CHUNG — Mỗi Kênh Có Riêng 1 Studio Chuyên Sâu (`tools/jp_panel_kit.py`)**:
+   - Mọi kênh trong 9 kênh Content đều sở hữu **1 Đạo diễn / Biên đạo chuyên ngành riêng biệt** + **4 Khán giả Nhật đúng tệp ngách riêng biệt** (`2` Core Fan ruột đúng độ tuổi/giới tính/vùng miền + `1` Người lướt nhanh `0.8s` thử độ dừng ngón tay + `1` Khán giả khó tính / Chuyên gia soi lỗi & Troll bình luận bản xứ) — **0% dùng chung người giữa các kênh lệch gu**:
+     | Kênh | Đạo Diễn / Biên Đạo Chuyên Ngành Riêng (`9` người) | 4 Khán Giả Nhật Chuyên Tệp Riêng (`36` người) |
+     | :---: | :--- | :--- |
+     | **K01** | **黒田誠 (`46M`)** — Nguyên Đạo diễn Chính trị/Hoàng thất NHK | `佐藤健一 54M` (Core) · `渡辺和子 64F` (Core) · `森亮太 27M` (Casual `0.8s`) · `石田勝 61M` (Cựu nhà báo soi lỗi chính tả/đọc) |
+     | **K05** | **森下亮 (`39M`)** — Nguyên TBT Money Gendai / Producer `@makotosan1.3` | `高橋雄二 41M` (Core thu nhập 800v) · `中野歩美 35F` (Core kế toán) · `遠藤海斗 24M` (Casual) · `加藤真吾 49M` (FP1 thuế soi công thức) |
+     | **K10** | **神谷怜 (`33M`)** — Đạo diễn Cấm địa/Bí ẩn `@yofukashi_misuteri` | `田中大輔 34M` (Core) · `鈴木陽菜 23F` (Core thẩm mỹ) · `中村翔太 26M` (Casual IT) · `岡田智也 44M` (Giáo viên sử Nara soi khảo cổ) |
+     | **K11** | **早川駿 (`29M`)** — Motion Designer Bản đồ Thế giới `@nekosukizugi` | `青木蓮 22M` (Core SV Quốc tế) · `山本浩二 47M` (Core) · `林美亜 29F` (Casual du lịch) · `福田健司 36M` (Kỹ sư GIS "Cảnh sát bản đồ") |
+     | **K12** | **白石彩乃 (`34F`)** — Đạo diễn Anime Chữa lành `@shinrinomado` | `高橋美咲 38F` (Core `23:30`) · `小林直美 56F` (Core y tá trực đêm) · `斉藤結菜 25F` (Casual thẩm mỹ) · `三浦香穂 33F` (Chuyên gia tâm lý soi mùi AI) |
+     | **K13** | **藤本健太 (`45M`)** — Đạo diễn Phim ngắn 35mm Gia đình `@true_minty` | `松本恵子 51F` (Core cưới 24 năm) · `渡辺春夫 58M` (Core chồng 30 năm) · `久保栞 34F` (Casual cưới 6 năm) · `大橋直子 46F` (Biên tập hiệu đính soi lỗi chữ) |
+     | **K14** | **吉村拓海 (`31M`)** — Producer 47 Tỉnh Nhật `@moshimo_chizu` | `佐々木大輝 32M` (Core Đông Bắc) · `井上拓海 28M` (Core Thủ đô) · `山田健太 21M` (Casual Kyushu) · `小林徹 50M` (Dân đo đạc soi mặt cắt/số liệu) |
+     | **K08** | **西村正樹 (`54M`)** — Tổng Đạo diễn Tài liệu `8分でわかる日本史` (16:9) | `武田博 57M` (Core NHK Taiga) · `中島由美 43F` (Core sử Bakumatsu) · `小川翔 29M` (Casual công sở) · `清水晃 66M` (Cựu GV Sử Nhật soi sử liệu) |
+     | **K06** | **高柳悠人 (`48M`)** — Tổng Đạo diễn Tài liệu `8分でわかる世界史` (16:9) | `藤田耕一 50M` (Core `映像の世紀`) · `黒川颯太 26M` (Core chính trị QT) · `鈴木遥 31F` (Casual tài chính) · `森本龍 42M` (Tác giả sử quân sự soi binh lực) |
 
 2. **5 Đạo Luật Chống AI "Nịnh Chủ" (`Anti-Yes-Man Laws`)**:
    - **Cô lập ngữ cảnh 100% (`Zero-Shared-Context`)**: Mỗi giám khảo chạy trên một phiên tác tử độc lập hoàn toàn (`run_workflow`), không biết người viết là ai, không nhìn thấy điểm của giám khảo khác, không biết view/số hiệu kênh.

@@ -1,27 +1,24 @@
-"""Tokyo Studio v6.0 — Japanese Audience Simulator, Objective Signal Meter & Calibration Engine.
+"""Tokyo Studio v6.5 — 9 Dedicated Channel Studios (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents).
 
-Powers the 3 core pillars of Tokyo Studio v6.0 across all 9 Content Channels
-(7 Short 9:16: K01, K05, K10, K11, K12, K13, K14 + 2 Long 16:9: K08, K06):
+Upgrades the shared-panel v6.0 prototype into 9 completely dedicated, niche-native Japanese
+editorial & audience studios — one per active Content Channel (`K01, K05, K10, K11, K12, K13, K14, K08, K06`):
 
-  1. 8 Specific Japanese Audience Personas + Director 黒田誠 (NHK/TikTok Editor)
-     with strict Anti-Yes-Man Calibration Laws (zero shared context, default SWIPE,
-     9.0 real viral Japanese anchor, mandatory >= 3 concrete flaws, exact predicted
-     Japanese comment, line-by-line swipe survival simulation).
-  2. Objective Scroll-Stop & Signal Meter (`analyze_video_objective`):
-     Computes hard mathematical audio/visual signals directly from `video.mp4` +
-     `cover.jpg` + `caption.txt` + `script.txt` via FFmpeg + Pillow + NumPy
-     (LUFS/TP/LRA, Speech-to-Bed SNR dB, High-Freq Hiss ratio, Frame-0 Motion Δ,
-     35%-mobile thumbnail contrast & dark/white-void ratios, pacing & caption lint).
-  3. Multi-Agent Verdict Aggregator & Empirical Backtest Calibrator:
-     Aggregates blind JSON verdicts into a Vietnamese Executive Scorecard, simulates
-     the TikTok Studio retention curve, computes Spearman rank correlation `rho`,
-     flaw-detection recall, and updates `docs/CALIBRATION-MEMORY.json`.
-
-CLI usage:
-  python tools/jp_panel_kit.py measure --dir <packet_dir>
-  python tools/jp_panel_kit.py prepare-prompts --packets-dir <dir> --out <json>
-  python tools/jp_panel_kit.py aggregate --verdicts <json> --out <json>
-  python tools/jp_panel_kit.py score-backtest --verdicts <json> --truth <json> [--update-memory]
+  - 9 Dedicated Channel-Specific Japanese Directors (`CHANNEL_DIRECTORS`):
+    Each Director is a domain specialist for THAT exact channel's Japanese TikTok/YouTube genre
+    (e.g. NHK Political Archive Director for K01, @makotosan1.3 Tax Producer for K05,
+    @yofukashi_misuteri Nocturnal Mystery Director for K10, @shinrinomado Watercolor Anime Director
+    for K12, 35mm Family Cinema Director for K13, @nekosukizugi Geodesic Map Designer for K11/K14,
+    NHK Historia / Century of Images Showrunners for 16:9 Long K08 & K06).
+  - 36 Dedicated Channel-Specific Japanese Audience Personas (`PERSONAS`, 4 per channel):
+    Every channel gets its OWN exact demographic mix:
+      * 2 Core Target Fans (exact age/gender/region/save triggers for that channel)
+      * 1 Impatient Scroll-Thumb Casual Viewer (0.0-2.5s scroll-stop stress test)
+      * 1 Hyper-Critical Native Fact-Checker / Comment Tsukkomi (hunts TTS misreads, math/history
+        errors, AI smell, caption bugs, and triggers real debate comments!)
+  - Objective Scroll-Stop & Signal Meter (`analyze_video_objective`):
+    Measures `LUFS / True Peak / LRA`, calibrated `PCM SNR05` (`p85 - p05 >= 13.0 dB`),
+    `Frame-0 Motion Δ`, `Cover 35% Mobile Contrast / White-Void / Dark-Luma`, and caption lint.
+  - Multi-Agent Aggregator, 3-Writer Script Tournament Builder & Empirical Backtest Calibrator.
 """
 from __future__ import annotations
 
@@ -49,187 +46,442 @@ CALIBRATION_MEMORY_PATH = ROOT / "docs" / "CALIBRATION-MEMORY.json"
 
 
 # ---------------------------------------------------------------------------
-# 1. 8 Specific Japanese Audience Personas + Director Kuroda
+# 1. 9 Dedicated Channel-Specific Directors (`CHANNEL_DIRECTORS`)
 # ---------------------------------------------------------------------------
+
+CHANNEL_DIRECTORS: dict[str, dict[str, Any]] = {
+    "K01": {
+        "id": "director_k01_kuroda",
+        "channel": "K01",
+        "name_ja": "黒田誠",
+        "age": 46,
+        "gender": "M",
+        "role_ja": "元NHK政治報道・皇室特番ディレクター（週刊文春・@iginkoe系アーカイブ縦型動画専門）",
+        "audit_checklist": [
+            "【皇室・政治の品格と史実/誤読検査】政治家名・役職名・憲法条文のTTS誤読（例: 島村農水大臣→薄い大臣）や漢字脱字（例: 罷免権→罷権）は一発で報道信頼を殺すため即KILL。",
+            "【0.0秒実写顔アップ＆権力衝突フック】実在人物の鮮明な顔アップ＋赤年代バッジ＋権力対立の導入で3秒継続55%超を狙えているか。AI生成絵や戦国ネタ混入は禁止。",
+            "【音声・カバー品質】-14.5 LUFS / SNR05>=13dBの抜けの良い男声、カバー画像に途中字幕の重複焼き込みがないか。",
+            "【議論・保存誘発】名言「…」のキレと、昭和・平成・令和の視聴者が当時の記憶を語りたくなるコメント導線。",
+        ],
+    },
+    "K05": {
+        "id": "director_k05_morishita",
+        "channel": "K05",
+        "name_ja": "森下亮",
+        "age": 39,
+        "gender": "M",
+        "role_ja": "元マネー現代編集長／@makotosan1.3・@burugori系 税金・手取り風刺動画プロデューサー",
+        "audit_checklist": [
+            "【円・％数値と保存表の破壊力】年収・税率・社保控除の具体的な円/％比較（保存率40〜62%の源泉）が正確か。フワッとした自己啓発AI論は即KILL。",
+            "【無音通勤視聴者への字幕連続性】章見出し表示中も発話字幕が1秒も消えないこと（25秒字幕欠落は致命傷）。白地×白文字などの視認性事故ゼロ。",
+            "【35%縮小カバー視認性】白背景カバーに74〜82px特大黒見出し＋深紅帯#C8102E＋強烈な風刺画がスマホ一覧で一撃で読めるか。",
+            "【音声清潔度】重苦しいホラー低音ドローンBGMの混入厳禁。クリアな解説音声＋-14.5 LUFS / SNR05>=13dB。",
+        ],
+    },
+    "K10": {
+        "id": "director_k10_kamiya",
+        "channel": "K10",
+        "name_ja": "神谷怜",
+        "age": 33,
+        "gender": "M",
+        "role_ja": "オカルト・禁足地・歴史ミステリー専門ディレクター（@yofukashi_misuteri・@zoku.zoku8系）",
+        "audit_checklist": [
+            "【TikTokノイズ警告『背景のノイズを減らす』ゼロ厳守】不気味BGMの低域うなりや甲高い笛ピークが声を濁らせていないか（SNR05>=13dB、-14.5 LUFS）。",
+            "【TTS誤読による雰囲気崩壊チェック】『巨大墓だ→きょだいバカだ』等の失笑誤読は即KILL。重厚なミステリーの緊張感を維持せよ。",
+            "【中央大見出しの滞留時間と暗さ管理】122px鮮紅見出し＋ルビは3.0〜3.8秒で潔く消し、黄金の甲冑や石室など主役映像を塞がないこと。暗部潰れ（平均輝度<45）警告。",
+            "【Subject-First導入と史料考証】最初の2秒で禁足地・オーパーツの主役と謎を突きつけ、中国兵馬俑風の埴輪など雑なAI考証ミスを防ぐ。",
+        ],
+    },
+    "K11": {
+        "id": "director_k11_hayakawa",
+        "channel": "K11",
+        "name_ja": "早川駿",
+        "age": 29,
+        "gender": "M",
+        "role_ja": "世界地図・地政学モーションデザイナー（@nekosukizugi・@naruhodo_chiri系 1,100万再生メソッド）",
+        "audit_checklist": [
+            "【Frame 0からの即座ポリゴン移動＆10〜14カット高速テンポ】0.0秒から球面ドラッグが動き出し、60〜66秒で中だるみなく比較を連打できているか。",
+            "【地図ハイライトと説明の100%一致】ナレーションにない国（例: 無関係な緑のエジプト）が誤ハイライトされていないか、250国旗とメルカトル歪み解説が正確か。",
+            "【世界地理キャプション整合性】国内テンプレ『あなたの県では』や内部名『credits.txt』の誤混入は即KILL。",
+            "【音声・カバー品質】単調な電子マリンバ爆音ループ（SNR<13dB）禁止、カバーに途中字幕なし、TTS『全長は約→はやく』誤読ゼロ。",
+        ],
+    },
+    "K12": {
+        "id": "director_k12_shiraishi",
+        "channel": "K12",
+        "name_ja": "白石彩乃",
+        "age": 34,
+        "gender": "F",
+        "role_ja": "深夜アニメ・心の言葉エッセイ演出家（@shinrinomado系 保存率43.5%メソッド）",
+        "audit_checklist": [
+            "【大人の声質適合性】38〜56歳女性視聴者が23:30に聴いて安らぐ落ち着いた大人トーンか（幼く甲高い360Hzアニメ少女声の違和感がないか）。",
+            "【冒頭2.2秒フック＆60〜66秒の締まり】4秒超の静止ノート表紙引き延ばし・79秒の冗長尺は即KILL。2秒以内に感情が動く絵と言葉へ入れ。",
+            "【字幕の顔面回避＆暗室可読性】62px明朝＋自然なぼかし背景幕が人物の顔・口を避けた下部安全帯（y~1280）に収まり、明るさ30%のスマホでもくっきり読めるか。",
+            "【押し付けない余韻】説教臭いAI自己啓発臭を消し、思わず『保存』したくなる静かな気づきで締めているか。",
+        ],
+    },
+    "K13": {
+        "id": "director_k13_fujimoto",
+        "channel": "K13",
+        "name_ja": "藤本健太",
+        "age": 45,
+        "gender": "M",
+        "role_ja": "35mm実写短編映画監督・夫婦家族ドラマ脚本監修（@true_minty・大人ドラマ系）",
+        "audit_checklist": [
+            "【冒頭文字三重衝突＆ネタバレ禁止】Scene 1に上部カード＋重複字幕＋下部ピルの3重詰め込みがないか（下部和紙ピルは結末シーン限定）。",
+            "【Kodak Portra 35mmの温かな光】全編が陰鬱・真っ暗（平均輝度<80）で気分が沈む映像になっていないか。温かみのある生活光と自然な表情を評価。",
+            "【致命的誤植・会話の自然さ】『無駄だ→無職だ』等の誤変換や、夫婦のリアルな温度感を壊す平坦AI朗読を徹底検品。2声会話演出の自然さも確認。",
+            "【共感→いいね/コメント爆発力】中高年・既婚層が『まさにうちだ』とコメント欄に本音を書きたくなるリアルな日常描写か。",
+        ],
+    },
+    "K14": {
+        "id": "director_k14_yoshimura",
+        "channel": "K14",
+        "name_ja": "吉村拓海",
+        "age": 31,
+        "gender": "M",
+        "role_ja": "47都道府県マップ雑学プロデューサー（@nekosukizugi国内・@moshimo_chizu系 コメント率30%設計）",
+        "audit_checklist": [
+            "【0.0秒都道府県ポリゴン即起動＆見切れ防止】冒頭0〜2秒で主役の県が画面外に飛び出さず、即座に比較対象へ重なり始めるか。",
+            "【衛星地図シーム＆断面図ラベル完全検品】画面上端に衛星タイルの北端切れ目（単色紺帯）がないか、断面図に『海面0m・最高標高/山名』の数値ラベルがあるか。",
+            "【TTS誤読＆キャプション整合性】『人口は約→じんこうはやく』誤読、沿岸県に『海なし県の方も』等のチグハグコピペは即KILL。",
+            "【全国47都道府県ツッコミ誘発】東京中心バイアスを避け、北海道・関西・九州など全国の視聴者が地元コメントを投げたくなる比較か。",
+        ],
+    },
+    "K08": {
+        "id": "director_k08_nishimura",
+        "channel": "K08",
+        "name_ja": "西村正樹",
+        "age": 54,
+        "gender": "M",
+        "role_ja": "元NHK歴史ドキュメンタリー総合演出（『8分でわかる日本史』16:9長尺専門）",
+        "audit_checklist": [
+            "【0.0秒歴史逆説フック＆5章8分構成】冒頭15秒で『なぜ最強集団が6年で散ったのか』と知的緊張を張り、第一章〜第五章の緩急で8分間ダレずに完走させるか。",
+            "【16:9古写真単一滑走＆3D GSI DEM地形図】1写真1回の滑らかな+30%カメラワーク、国旗/隊旗（JP/MAKOTO/KINKI）付き3D戦場地形図の戦略的わかりやすさ。",
+            "【ルビ付き明朝字幕＆希少漢字読み】幕末・戦国・明治の難読人名・地名に誤読やルビ抜けがないか（AivisSpeech 阿井田茂/Calmの風格と間合い）。",
+            "【9:16縦カバーのNetflix級訴求力】実在人物の鮮烈な顔アップ＋墨黒×朱赤×金タイトルが縦フィードでも一撃で目を引くか。",
+        ],
+    },
+    "K06": {
+        "id": "director_k06_takayanagi",
+        "channel": "K06",
+        "name_ja": "高柳悠人",
+        "age": 48,
+        "gender": "M",
+        "role_ja": "国際報道・『映像の世紀』系世界史ドキュメンタリー総合演出（『8分でわかる世界史』16:9長尺専門）",
+        "audit_checklist": [
+            "【0.0秒1文逆説疑問フック厳守】最初の1息で帝国・戦争の致命的矛盾を直接突きつけているか（14秒ダラダラ前置き紹介は即KILL）。",
+            "【NARA/Public Domain実写資料＆250国旗3D世界地図】一次資料の迫力、3D世界地形図上の国旗・進軍矢印・地政学コールアウトの正確さ。",
+            "【地政学・現代史の洞察と発音精度】外国地名・将軍名・軍事用語のカタカナ/ルビ発音（Shinjou Tomoharu/ノーマル）と、現代の東アジア・世界に繋がる余韻。",
+            "【8分間の視聴維持設計】各章1.5分ごとの転換点（電撃崩壊→大逆転→消耗戦→現代の傷跡）で飽きさせない密度か。",
+        ],
+    },
+}
+
+# Backward-compatible default Director alias (used when no explicit channel is passed)
+DIRECTOR_KURODA: dict[str, Any] = CHANNEL_DIRECTORS["K01"]
+
+
+# ---------------------------------------------------------------------------
+# 2. 36 Dedicated Channel-Specific Japanese Audience Personas (`4` per channel × `9` channels)
+#    Every channel has: [Core Fan 1, Core Fan 2, Impatient Casual Scroller, Hyper-Critical Fact/Comment Troll]
+# ---------------------------------------------------------------------------
+
+def _mk_persona(
+    pid: str, channel: str, archetype: str, name_ja: str, age: int, gender: str,
+    location: str, job: str, habit: str, swipes: list[str], engages: list[str], cmt_style: str,
+) -> dict[str, Any]:
+    return {
+        "id": pid,
+        "channel": channel,
+        "archetype": archetype,
+        "name_ja": name_ja,
+        "age": age,
+        "gender": gender,
+        "location": location,
+        "job": job,
+        "viewing_habit": habit,
+        "swipe_triggers": swipes,
+        "engagement_triggers": engages,
+        "comment_style": cmt_style,
+    }
+
 
 PERSONAS: dict[str, dict[str, Any]] = {
-    "sato_kenichi": {
-        "id": "sato_kenichi",
-        "name_ja": "佐藤健一",
-        "age": 52,
-        "gender": "M",
-        "location": "埼玉県さいたま市",
-        "job": "中堅製造業の部長",
-        "viewing_habit": "埼京線の通勤電車内（最初の2秒は無音またはイヤホン小音量）でTikTokを見る。政治・戦後史・税金・年金ネタが好き。",
-        "swipe_triggers": [
-            "中身が薄い煽り見出し・結論を引き延ばす構成",
-            "具体的な円・％・年号の根拠がないフワッとした主張",
-            "翻訳調・ChatGPT臭い不自然な日本語表現や説教臭さ",
-            "スマホ画面で文字が小さすぎて読む気にならない動画",
-        ],
-        "engagement_triggers": [
-            "昭和・平成の政治家や歴史の裏話で『そうそう、あの時あったよな』と記憶を刺激する事実",
-            "自分の手取りや年収の壁に直結する具体的な数字の計算表（保存したくなる）",
-        ],
-        "comment_style": "落ち着いた敬語〜やや辛口の社会人コメント（例：『小泉劇場懐かしいな、当時テレビ釘付けだった』『手取り減る仕組みほんとエグい』）",
-    },
-    "takahashi_misaki": {
-        "id": "takahashi_misaki",
-        "name_ja": "高橋美咲",
-        "age": 38,
-        "gender": "F",
-        "location": "神奈川県川崎市",
-        "job": "共働き事務職・小学生2人の母",
-        "viewing_habit": "23:30に子どもを寝かしつけた後、暗い寝室で画面の明るさ30%にしてTikTokを流し見する。",
-        "swipe_triggers": [
-            "画面が暗すぎて何を映しているかわからない、または文字が薄くて読めない",
-            "最初の2秒で文字が何重にも重なってゴチャついている",
-            "ありきたりな自己啓発・上から目線のAI説教トーン",
-            "テンポが遅くてダラダラ1分以上引き伸ばす動画",
-        ],
-        "engagement_triggers": [
-            "夫婦のすれ違いや家計の現実をリアルに言語化していて『これまさにうちの夫…』と刺さる言葉",
-            "後で見返したい・夫やママ友にLINEで共有したい実益や共感フレーズ",
-        ],
-        "comment_style": "リアルな本音・共感コメント（例：『うちもまさにこれ。雑談なくなったら終わりだよね』『分かりやすすぎて保存した』）",
-    },
-    "nakamura_shota": {
-        "id": "nakamura_shota",
-        "name_ja": "中村翔太",
-        "age": 26,
-        "gender": "M",
-        "location": "大阪府吹田市",
-        "job": "Web系ITエンジニア",
-        "viewing_habit": "昼休みや帰宅後に爆速スワイプ（0.8秒で離脱判断）。@nekosukizugi・@yofukashi_misuteri・@iginkoeを毎日見ている。",
-        "swipe_triggers": [
-            "0秒〜1.3秒で画面が静止したまま動かないフリーズ感",
-            "BGMにサーッというノイズや不快な低音うなりがあり声が聞き取りにくい",
-            "世界地図の動画なのにキャプションに『あなたの県では』など明らかなコピペミスがある",
-            "既視感しかない雑学でテンポがモタつく",
-        ],
-        "engagement_triggers": [
-            "地図が0秒から気持ちよく動いて視覚的に『えっマジかよ』と驚く瞬間",
-            "ツッコミたくなる地理・都市伝説の比較（思わずコメントしたくなる）",
-        ],
-        "comment_style": "テンポのいいツッコミ・短文コメント（例：『岩手デカすぎワロタ』『え、日本ってヨーロッパと比べるとそんなデカいの！？』『音ちょっとノイズ乗ってない？』）",
-    },
-    "watanabe_kazuko": {
-        "id": "watanabe_kazuko",
-        "name_ja": "渡辺和子",
-        "age": 63,
-        "gender": "F",
-        "location": "愛知県名古屋市",
-        "job": "パート勤務・孫2人",
-        "viewing_habit": "夕食後にリビングでiPhoneを大きめ文字設定で見る。皇室・昭和史・夫婦の絆・心の言葉チャンネルをよく最後まで見る。",
-        "swipe_triggers": [
-            "白地に細い字や背景と同化して読めない字幕・見出し",
-            "音声がこもっていたりBGMがうるさくてナレーションが聞き取れない",
-            "漢字の読み間違いや、日本人の感覚とズレた不自然な言い回し",
-            "画面全体が陰気・真っ暗で気分が沈む映像",
-        ],
-        "engagement_triggers": [
-            "温かみのある映像とはっきり読める大きな字幕、丁寧で落ち着いた語り口",
-            "人生経験に響く余韻のある結末（思わずいいね・保存を押す）",
-        ],
-        "comment_style": "丁寧で温かい感想コメント（例：『本当にその通りですね。涙が出ました』『懐かしい時代を思い出しました』）",
-    },
-    "suzuki_hina": {
-        "id": "suzuki_hina",
-        "name_ja": "鈴木陽菜",
-        "age": 23,
-        "gender": "F",
-        "location": "東京都世田谷区",
-        "job": "デジタル広告代理店のプランナー",
-        "viewing_habit": "仕事柄TikTokのクリエイティブ品質に異常に厳しい。0.5秒で『伸びる編集か・素人テンプレ量産か』を見抜く。",
-        "swipe_triggers": [
-            "サムネ／冒頭1秒のタイポグラフィが安っぽい・余白の使い方が下手・文字被り",
-            "明らかにAI量産っぽいテンプレ構成（『実は〇〇なんです』の連発、感情のない構成）",
-            "TikTok右側のいいね欄や下のキャプション欄と文字が干渉している",
-            "色調が濁っている、または冒頭3秒以上ずっと同じ絵が止まっている",
-        ],
-        "engagement_triggers": [
-            "映画・雑誌・人気アニメアカウント級の洗練された画面設計と音の抜けの良さ",
-            "冒頭1.5秒の強いビジュアルフック＋保存したくなる情報密度",
-        ],
-        "comment_style": "鋭いZ世代・クリエイター目線の短評（例：『最初の1秒で引き込まれた』『めっちゃ刺さる、保存した』）",
-    },
-    "yamamoto_koji": {
-        "id": "yamamoto_koji",
-        "name_ja": "山本浩二",
-        "age": 47,
-        "gender": "M",
-        "location": "福岡県福岡市",
-        "job": "中小企業経営者・歴史＆地理マニア",
-        "viewing_habit": "夜の晩酌タイムにYouTube/TikTokで8分歴史ドキュメンタリーや地理・経済動画をじっくり見る。九州目線で東京中心バイアスにも気づく。",
-        "swipe_triggers": [
-            "歴史・地理・税金の事実関係が雑、または説明が浅すぎて物足りない",
-            "8分ドキュメンタリーなのに冒頭10秒ダラダラ前置きして本題に入らない",
-            "図解や断面図に数字・単位ラベルがなく何が言いたいかわからない",
-        ],
-        "engagement_triggers": [
-            "『なぜたった15年で滅んだのか』のような鋭い歴史の逆説フック＋立体地図の説得力",
-            "経営者・社会人として唸る税金や経済構造の本質解説",
-        ],
-        "comment_style": "知見を補足したくなるコメント（例：『これ歴史の授業で教えてほしかった』『福岡から見ても岩手の広さは異常だな』）",
-    },
-    "kobayashi_naomi": {
-        "id": "kobayashi_naomi",
-        "name_ja": "小林直美",
-        "age": 56,
-        "gender": "F",
-        "location": "神奈川県横浜市",
-        "job": "病院勤務の看護師",
-        "viewing_habit": "夜勤明けの静かな部屋で、心の言葉・家族ドラマ・ちょっとした歴史ミステリーを見て癒やされたい。",
-        "swipe_triggers": [
-            "耳が疲れるノイズ・大きすぎるBGM・キンキンする音声バランス",
-            "導入が長すぎて『で、何が言いたいの？』と疲れてしまう動画",
-            "画面が陰鬱すぎて夜勤明けに見る気が失せるトーン",
-        ],
-        "engagement_triggers": [
-            "優しい声の抜けの良さと、心にスッと入る余韻のある言葉",
-            "『あ、まさに私のことだ』とそっと保存したくなる共感",
-        ],
-        "comment_style": "静かで深い共感コメント（例：『夜勤明けに刺さりすぎました…』『優しい人ほど黙って離れるの、本当ですね』）",
-    },
-    "tanaka_daisuke": {
-        "id": "tanaka_daisuke",
-        "name_ja": "田中大輔",
-        "age": 34,
-        "gender": "M",
-        "location": "千葉県船橋市",
-        "job": "法人営業職・地理＆都市伝説好き",
-        "viewing_habit": "総武線の移動中と昼休みにTikTokを視聴。都道府県ネタ・禁足地・サラリーマンの手取りネタが大好物。",
-        "swipe_triggers": [
-            "冒頭2秒の掴みが弱くて『よくある雑学だな』と感じたら即スワイプ",
-            "途中からテンポが失速して同じ地図や絵が長く続く",
-            "オチが弱くて『へぇ』で終わってしまう",
-        ],
-        "engagement_triggers": [
-            "地元（千葉・首都圏）や自分の年収と直接比較されて思わずツッコミたくなる展開",
-            "禁足地や歴史ミステリーで『マジで入れないの？』と引き込む導入",
-        ],
-        "comment_style": "地元ネタ・ツッコミ系コメント（例：『1都3県丸ごとはヤバすぎｗ』『仁徳天皇陵って宮内庁管轄なんだよな、ロマンある』）",
-    },
-}
+    # ===================== K01: Hoàng thất & Chính trị gia Nhật =====================
+    "k01_sato_kenichi": _mk_persona(
+        "k01_sato_kenichi", "K01", "core_fan", "佐藤健一", 54, "M", "埼玉県さいたま市", "製造業の部長",
+        "埼京線の通勤電車で無音または小音量で政治・昭和平成史のショートを見る。",
+        ["政治家の役職や人名の読み間違い", "ネットの噂レベルの薄い内容", "画面が眩しい白紙テンプレ感"],
+        ["昭和・平成の政局裏話で当時の記憶が蘇る一次史実", "政治家の名言の背景にある権力衝突"],
+        "『小泉劇場懐かしい、当時ニュース釘付けだったな』『憲法68条まで知らなかった』",
+    ),
+    "k01_watanabe_kazuko": _mk_persona(
+        "k01_watanabe_kazuko", "K01", "core_fan", "渡辺和子", 64, "F", "愛知県名古屋市", "パート勤務・孫2人",
+        "夕食後にリビングでiPhoneの文字大きめ設定で皇室・昭和史チャンネルを最後まで視聴。",
+        ["皇室や歴史人物に対する敬意が欠ける軽い語り", "細くて読みにくい字幕・白抜け画面", "音声がこもって聞き取れない"],
+        ["実在写真から伝わる品格と落ち着いた語り口", "思わず保存・家族に話したくなる知られざる逸話"],
+        "『本当に立派な時代でしたね』『涙が出ました、ありがとうございます』",
+    ),
+    "k01_mori_ryota": _mk_persona(
+        "k01_mori_ryota", "K01", "casual_scroller", "森亮太", 27, "M", "東京都中野区", "IT企業営業",
+        "昼休みに0.8秒反射でスワイプ。政治に詳しくないので冒頭2秒で面白そうじゃなければ即飛ばす。",
+        ["冒頭2秒が新聞の社説みたいに退屈", "誰の顔なのか・何が揉めているのか一瞬でわからない"],
+        ["『自民党をぶっ壊す』級の1秒で伝わる劇的な対立フック", "60秒で戦後政治の大事件がスッキリわかる快感"],
+        "『今の政治家より迫力エグくて草』『これ学校の授業でやってほしかった』",
+    ),
+    "k01_ishida_masaru": _mk_persona(
+        "k01_ishida_masaru", "K01", "critical_factchecker", "石田勝", 61, "M", "東京都杉並区", "元新聞記者・現代史オタク",
+        "歴史・政治動画の誤字・誤読・時系列ミスを即座に見抜いてコメント欄で厳しく指摘する辛口視聴者。",
+        ["漢字の誤字脱字（例: 罷免権→罷権）", "TTSの恥ずかしい誤読（例: 農水大臣→薄い大臣）", "不自然なAI翻訳調・credits.txt漏れ"],
+        ["一次資料・年代・発言引用が1ミリも狂っていない硬派な構成"],
+        "『0:24「のうすい」だろ、AI任せでチェックしてないな』『罷免権の免が抜けてるぞ』",
+    ),
 
-DIRECTOR_KURODA: dict[str, Any] = {
-    "id": "director_kuroda",
-    "name_ja": "黒田誠",
-    "age": 44,
-    "gender": "M",
-    "role_ja": "元NHK報道・ドキュメンタリー編集ディレクター／現・東京TikTok縦型動画プロデューサー",
-    "audit_checklist": [
-        "【音声品質・TikTokノイズ判定リスク】声の明瞭度、BGMとの音量バランス、低域うなり・高域サーノイズ（TikTok『背景のノイズを減らす』警告リスク）、TTSの漢字読み誤り・不自然なイントネーション。",
-        "【0.0秒〜3.0秒スクロール停止力】Frame 0からの実運動（静止フリーズ禁止）、最初の1.5秒で主役と疑問が一瞬で伝わるか、35%縮小スマホ画面での見出し可読性。",
-        "【字幕・レイアウト事故】文字同士の衝突・三重重ね、白地×白文字／薄色文字の視認性崩壊、TikTok右側アイコン列・下部キャプション領域との干渉、画面の暗さ・濁り。",
-        "【脚本密度と尺の締まり】ダレる中盤・過剰な長尺（70秒超の冗長）、翻訳調／AI臭、図解・断面図のラベル欠落、コメント・保存を誘発する設計。",
-        "【キャプション品質】チャンネル文脈との整合性（世界地図に『あなたの県では』等の事故がないか）、不要なクレジット文字列漏れ、ハッシュタグ数（4〜6個が適正）。",
-    ],
+    # ===================== K05: Kinh tế thực chiến & Thuế Yên =====================
+    "k05_takahashi_yuji": _mk_persona(
+        "k05_takahashi_yuji", "K05", "core_fan", "高橋雄二", 41, "M", "千葉県市川市", "年収800万台の会社員（課長代理）",
+        "総武線の満員電車で無音視聴が多い。手取り・年収の壁・確定申告・社保節約ネタは即保存する。",
+        ["章見出し中に字幕が消えて無音だと内容が途切れる", "具体的な手取り額の計算がないフワッとした話", "暗くてホラーっぽい不気味BGM"],
+        ["年収800万→900万で手取りがどれだけ消えるか一目でわかる比較表（即保存）"],
+        "『まさに今年これ食らったわ…保存した』『昇給して手取り率下がるの本当バグ』",
+    ),
+    "k05_nakano_ayumi": _mk_persona(
+        "k05_nakano_ayumi", "K05", "core_fan", "中野歩美", 35, "F", "神奈川県横浜市", "共働き経理職・2児の母",
+        "夜の家計簿チェック後に@makotosan1.3やお金系ショートをチェック。実益重視。",
+        ["白地に小さい文字でスマホ一覧で何が書いてあるか読めない", "白帯に白文字など視認性崩壊", "説教臭い自己啓発トーン"],
+        ["家族の控除や児童手当の所得制限など明日から使えるリアルな数字"],
+        "『旦那に見せる用に保存しました！』『これ知らないと普通に数十万損するよね』",
+    ),
+    "k05_endo_kaito": _mk_persona(
+        "k05_endo_kaito", "K05", "casual_scroller", "遠藤海斗", 24, "M", "大阪府大阪市", "新卒2年目の営業職",
+        "帰宅後の布団で流し見。冒頭2秒が地味な紙芝居なら1.5秒でスワイプ。",
+        ["冒頭5秒も同じ白カバー静止画が居座る", "専門用語だらけでテンポが遅く眠くなる"],
+        ["風刺イラストの皮肉が効いていて『マジかよ日本の税金エグ』と1秒で掴まれる構成"],
+        "『日本オワタｗ』『これから年収上がる気失せたわ』",
+    ),
+    "k05_kato_shingo": _mk_persona(
+        "k05_kato_shingo", "K05", "critical_factchecker", "加藤真吾", 49, "M", "東京都港区", "税理士事務所勤務・FP1級",
+        "TikTokのお金系動画の誤情報や過剰煽りを厳しくチェックするプロ視聴者。",
+        ["累進課税の仕組みを誤解させる雑な計算（超過分のみ適用等を無視）", "国税庁出典と書きつつ中身がスカスカ", "BGMノイズが酷い"],
+        ["税率・社保上限・控除額の数字が正確で、会社員の構造的罠を的確に突いている"],
+        "『厳密には超過累進税率だから全体にかかるわけじゃないけど、社保と控除減はガチ』",
+    ),
+
+    # ===================== K10: Bí ẩn lịch sử & Cấm địa Nhật =====================
+    "k10_tanaka_daisuke": _mk_persona(
+        "k10_tanaka_daisuke", "K10", "core_fan", "田中大輔", 34, "M", "千葉県船橋市", "法人営業・都市伝説＆禁足地ファン",
+        "夜22時以降に@yofukashi_misuteriや@zoku.zoku8をイヤホンで一気見するコアファン。",
+        ["BGMに不快なノイズ・笛の甲高いピーク・声との干渉", "冒頭26秒も教科書スペックばかりで本命の謎が遅い", "70秒超のダレる尺"],
+        ["0.0秒から禁足地・封印された黄金の甲冑の核心へ踏み込むゾクゾク感"],
+        "『宮内庁が絶対調査させない理由マジでロマンある』『明治5年の記録ガチなの鳥肌』",
+    ),
+    "k10_suzuki_hina": _mk_persona(
+        "k10_suzuki_hina", "K10", "core_fan", "鈴木陽菜", 23, "F", "東京都世田谷区", "広告代理店プランナー",
+        "深夜にダーク系ショートを視聴。クリエイティブの安っぽさとAI量産臭に異常に敏感。",
+        ["画面が真っ暗でスマホだと何が映っているかわからない", "中央見出しが14秒も居座って肝心の絵に被る", "全編1カット7秒の紙芝居AI画"],
+        ["鮮烈な赤タイポ＋ルビ、実景とダークシネマの緩急、音の抜けの良さ"],
+        "『鳥肌立った…最初の1秒の入り方うますぎる』『これ保存して夜また見よ』",
+    ),
+    "k10_nakamura_shota": _mk_persona(
+        "k10_nakamura_shota", "K10", "casual_scroller", "中村翔太", 26, "M", "大阪府吹田市", "Webエンジニア",
+        "爆速スワイプ層。冒頭3秒でAI感や読み間違いを感じたら即笑い飛ばしてスワイプ。",
+        ["0:05『巨大墓→きょだいバカだ』等の致命的TTS誤読", "ミステリーと噛み合わない明るい和風笛BGM", "credits.txt漏れ"],
+        ["『え、日本のど真ん中にそんな禁足地あるの？』と理系目線でも気になる実在ミステリー"],
+        "『きょだいバカだで盛大に吹いたｗ』『音割れ直してくれたら最高なのに』",
+    ),
+    "k10_okada_tomoya": _mk_persona(
+        "k10_okada_tomoya", "K10", "critical_factchecker", "岡田智也", 44, "M", "奈良県奈良市", "考古学好きの高校歴史教師",
+        "古墳・古代史・オーパーツ動画の考証ミス（兵馬俑風の埴輪など）に一発で気づく専門家。",
+        ["古墳時代なのに中国兵馬俑や戦国兜が出るAI絵の考証ミス", "史実と都市伝説を混同した断定表現"],
+        ["史実（明治5年崩落記録など）と未解明の謎を誠実に分けて語る硬派なミステリー"],
+        "『埴輪が完全に兵馬俑で草、でも明治5年のボストン美術館の甲冑話は本当なんだよな』",
+    ),
+
+    # ===================== K11: Địa lý Thế giới (chiri / world) =====================
+    "k11_aoki_ren": _mk_persona(
+        "k11_aoki_ren", "K11", "core_fan", "青木蓮", 22, "M", "京都府京都市", "大学生（国際関係専攻）",
+        "@nekosukizugiと@naruhodo_chiriのヘビー視聴者。世界地図の錯覚や国境雑学を毎日見る。",
+        ["0〜8秒も地図がノロノロ遅く動く・カット数が4シーンしかない", "メルカトル解説なのに地球儀展開図がない"],
+        ["0.0秒からポリゴンが気持ちよく重なって『日本デカっ！ロシア縮んだ！』と視覚で驚く快感"],
+        "『メルカトル図法ほんと詐欺レベルだよなｗ』『日本がロンドンからローマまで届くのヤバ』",
+    ),
+    "k11_yamamoto_koji": _mk_persona(
+        "k11_yamamoto_koji", "K11", "core_fan", "山本浩二", 47, "M", "福岡県福岡市", "中小企業経営者・世界地理マニア",
+        "晩酌しながら地理・地政学ショートをチェック。数値と面積比の正確さを重視。",
+        ["チープな電子マリンバBGMがうるさく声に被る", "後半20秒同じ地図の使い回しでダレる", "TTS『全長は約→はやく』誤読"],
+        ["面積・緯度・EEZなどのデータと地図ビジュアルが完全にシンクロする知的満足感"],
+        "『アフリカ大陸のデカさは毎回驚くよな。グリーンランド比較もやってほしい』",
+    ),
+    "k11_hayashi_mia": _mk_persona(
+        "k11_hayashi_mia", "K11", "casual_scroller", "林美亜", 29, "F", "東京都目黒区", "旅行会社勤務",
+        "通勤中に海外ネタ・旅行系ショートを流し見。視覚が暗くてごちゃつくと2秒で飛ばす。",
+        ["地図が暗く文字がTikTok右アイコン列に被る", "最初の2秒で何の比較か一目でわからない"],
+        ["国旗バッジと都市名ラベルが一瞬でわかり、海外旅行トリビアとして友達に話したくなる"],
+        "『え、イタリアからイギリスまで日本と同じ長さなの！？初めて知った！』",
+    ),
+    "k11_fukuda_kenji": _mk_persona(
+        "k11_fukuda_kenji", "K11", "critical_factchecker", "福田健司", 36, "M", "神奈川県藤沢市", "GISエンジニア・地図警察",
+        "地図動画の地理ミス・キャプションミスを容赦なくツッコむ『地図警察』。",
+        ["世界地図なのにキャプションに『あなたの県では』コピペ事故", "関係ない国（エジプト等）が謎に緑ハイライトされるバグ", "面積比の曖昧な誇張"],
+        ["球面等積移動（Geodesic）が正確で、ハイライト国とナレーションが100%一致"],
+        "『世界地図動画なのに「あなたの県では」ってコピペ丸出しｗ』『なんでエジプトだけ緑なの？』",
+    ),
+
+    # ===================== K12: Tâm lý & Chữa lành Anime (kotoba) =====================
+    "k12_takahashi_misaki": _mk_persona(
+        "k12_takahashi_misaki", "K12", "core_fan", "高橋美咲", 38, "F", "神奈川県川崎市", "共働き・2児の母",
+        "23:30の暗い寝室（画面明るさ30%）で心の疲れを癒やす言葉動画を見て、刺さったら保存する。",
+        ["大人のエッセイなのにアニメ少女みたいな甲高い幼い声", "4秒以上ずっと本の表紙が止まっていて退屈", "字幕が薄く顔に被って読みづらい"],
+        ["落ち着いた優しい声と温かな水彩アニメ、自分の本音を代弁してくれる静かな言葉"],
+        "『ちょうど今日限界だったから涙出た…保存して見返します』",
+    ),
+    "k12_kobayashi_naomi": _mk_persona(
+        "k12_kobayashi_naomi", "K12", "core_fan", "小林直美", 56, "F", "神奈川県横浜市", "病院勤務の看護師",
+        "夜勤明けの静かな朝に心系チャンネルを視聴。耳に優しい音質と余韻を最重視。",
+        ["耳が疲れるキンキンした高音TTS・過圧縮ミックス", "79秒もダラダラ同じことを繰り返す説教臭い構成"],
+        ["60秒前後の過不足ない余韻、優しい人ほど黙って離れる心理への深い共感"],
+        "『夜勤明けに刺さりすぎました。怒らなくなった時が本当に終わりですよね…』",
+    ),
+    "k12_saito_yuna": _mk_persona(
+        "k12_saito_yuna", "K12", "casual_scroller", "斉藤結菜", 25, "F", "東京都渋谷区", "アパレル広報",
+        "@shinrinomadoのファン。サムネと1秒目の雰囲気・色味・フォントの洗練度で0.5秒判断。",
+        ["文字が画面ど真ん中でキャラの目や口に直撃している", "前のシーンの文字が薄く残るバグ", "いかにも量産AIっぽいテンプレ"],
+        ["映画のワンシーンのような光と余白、スッと心に入る下部配置の美しい明朝字幕"],
+        "『作画と空気感めっちゃ好き、これ誰にも言えなかった気持ちそのまんま』",
+    ),
+    "k12_miura_kaho": _mk_persona(
+        "k12_miura_kaho", "K12", "critical_factchecker", "三浦香穂", 33, "F", "愛知県名古屋市", "臨床心理士・Webライター",
+        "TikTokの量産ポエム・AI自己啓発の浅さや翻訳調の日本語に超辛口。",
+        ["『実は〇〇なんです』等の薄っぺらいAIポエム量産臭", "credits.txt流出など雑な自動投稿感", "具体例ゼロの抽象論の繰り返し"],
+        ["心理の機微を具体的な日常仕草（返信の速度・笑顔の奥）で描く本物の言葉の力"],
+        "『よくあるコピペ心理学じゃなくて、具体的な行動描写がリアルで腑に落ちた』",
+    ),
+
+    # ===================== K13: Gia đình & Vợ chồng 35mm (otona) =====================
+    "k13_matsumoto_keiko": _mk_persona(
+        "k13_matsumoto_keiko", "K13", "core_fan", "松本恵子", 51, "F", "大阪府豊中市", "パート勤務・結婚24年",
+        "夜の家事終わりに夫婦・熟年離婚・親子の実話ショートを視聴。共感すると即いいね＆コメント。",
+        ["冒頭0秒で上・中・下に文字が3重に重なってゴチャゴチャ", "全編真っ暗で陰気くさい部屋", "誤植（例: 無駄→無職）で冷める"],
+        ["35mmフィルムの温かな日常光の中で描かれる、結婚20年目のリアルなすれ違いと本音"],
+        "『まさにうち。雑談しなくなった時からもう同居人です…』『これ夫に見てほしい』",
+    ),
+    "k13_watanabe_haruo": _mk_persona(
+        "k13_watanabe_haruo", "K13", "core_fan", "渡辺春夫", 58, "M", "静岡県静岡市", "会社員・結婚30年",
+        "定年が近づき夫婦関係や老後を意識し始めた男性層。説教ではなくハッとする気づきに反応。",
+        ["夫だけを一方的に悪者にする極端な煽り", "平坦な棒読みAI音声で人間味がない"],
+        ["『悪気なく雑談を聞き流していた』と自分の胸に刺さる等身大の夫婦描写・2声会話"],
+        "『耳が痛い…今日帰ったら妻の話ちゃんと聞こうと思った』『ありがとう、気づかされた』",
+    ),
+    "k13_kubo_shiori": _mk_persona(
+        "k13_kubo_shiori", "K13", "casual_scroller", "久保栞", 34, "F", "兵庫県神戸市", "結婚6年目の会社員",
+        "寝る前にスマホ流し見。冒頭2秒が微動だにしない暗い静止画スライドショーだと即スワイプ。",
+        ["冒頭4.5秒も同じ暗いAI静止画が止まったまま", "冒頭0秒で下部ピルが動画全体のオチをネタバレしている"],
+        ["妻と夫のリアルな一言掛け合いから一気に引き込まれる短編ドラマ感"],
+        "『結婚6年目だけどもう兆候あるかも…怖いから保存した』",
+    ),
+    "k13_ohashi_naoko": _mk_persona(
+        "k13_ohashi_naoko", "K13", "critical_factchecker", "大橋直子", 46, "F", "東京都練馬区", "編集プロダクション校閲担当",
+        "字幕の誤字脱字・文体ブレ・AI量産ドラマの不自然な日本語を許さない校閲のプロ。",
+        ["『無駄だ→無職だ』等の致命的誤変換", "同じ意味の文を言い換えて引き伸ばすAI構成", "credits.txt漏れ"],
+        ["一言一句にムダがなく、余韻ある結末ピルまで完璧に磨かれた脚本"],
+        "『0:36「無職だ」になってて涙引っ込んだわｗ』『文字の配置がスッキリして見やすい』",
+    ),
+
+    # ===================== K14: Địa lý 47 Tỉnh Nhật (chiri / japan) =====================
+    "k14_sasaki_daiki": _mk_persona(
+        "k14_sasaki_daiki", "K14", "core_fan", "佐々木大輝", 32, "M", "岩手県盛岡市", "地元自治体職員・東北出身",
+        "都道府県比較・地元ネタショートの大ファン。地元や隣県が出ると即コメント＆シェア。",
+        ["主役の県が冒頭1秒で画面外に見切れる", "沿岸の岩手県なのにキャプションに『海なし県の方も』等の頓珍漢ミス"],
+        ["『岩手って1都3県よりデカいのかよ！』と他県民が驚く立体マップ比較"],
+        "『盛岡から宮古まで行くだけで県境越えるレベルで広いんよｗ』『岩手県民として誇らしい』",
+    ),
+    "k14_inoue_takumi": _mk_persona(
+        "k14_inoue_takumi", "K14", "core_fan", "井上拓海", 28, "M", "神奈川県横浜市", "首都圏勤務のSE",
+        "@nekosukizugiと@moshimo_chizuの登録者。通勤中に47都道府県ランキングや飛び地ネタを視聴。",
+        ["0.0〜1.3秒が静止フリーズして動き出しが遅い", "66秒ずっと同じ眠いBGMループ"],
+        ["自分の住む1都3県に他県がドカンと重なる視覚的インパクトとテンポの良さ"],
+        "『首都圏3,700万人が岩手1県に収まるのバグすぎるだろｗ』『千葉と東京ちっさ！』",
+    ),
+    "k14_yamada_kenta": _mk_persona(
+        "k14_yamada_kenta", "K14", "casual_scroller", "山田健太", 21, "M", "福岡県北九州市", "大学生",
+        "九州目線でTikTok流し見。冒頭2秒が地味・暗い・ごちゃついていると即スワイプ。",
+        ["画面上端に衛星地図の切れ目（紺の直線帯）が出ている素人バグ", "カバーに途中字幕『実は首都圏の1都3県を』が焼き込まれている"],
+        ["3秒以内に『へぇマジか！』と視覚で理解できて、地元（福岡・九州）とも比べたくなる"],
+        "『九州と比べたらどうなるんだろ？』『北海道抜きでこれヤバすぎ』",
+    ),
+    "k14_kobayashi_tetsu": _mk_persona(
+        "k14_kobayashi_tetsu", "K14", "critical_factchecker", "小林徹", 50, "M", "長野県松本市", "測量・地理マニア（地形図コレクター）",
+        "断面図・標高・人口データ・TTS読み間違いを徹底検証するガチ地理オタク。",
+        ["断面図に標高・山名・単位ラベルが一切ない無地の三角線画", "TTS『人口は約→じんこうはやく』誤読", "面積や人口データの古さ・曖昧さ"],
+        ["奥羽山脈・北上高地の標高や海面0m基準が明記された説得力ある断面図＋正確な統計"],
+        "『0:21「人口早く115万人」って誤読してるぞ』『断面図に岩手山2,038mとか数値入れろよ』",
+    ),
+
+    # ===================== K08: Long-01 8分でわかる日本史 (16:9) =====================
+    "k08_takeda_hiroshi": _mk_persona(
+        "k08_takeda_hiroshi", "K08", "core_fan", "武田博", 57, "M", "兵庫県西宮市", "会社役員・NHK大河＆歴史秘話ファン",
+        "夜にタブレットやスマホ横画面で8分日本史ドキュメンタリーをじっくり楽しむ層。",
+        ["冒頭15秒で核心の問いが立たずダラダラ前置きする", "古写真の動きがカクつく・チープなAI絵ばかり"],
+        ["墨黒×朱赤の重厚な画面設計、3D地形図による戦局解説、阿井田茂の落ち着いた語り"],
+        "『8分でここまで濃密にまとめるの凄すぎる。西南戦争編も見たい』『鳥羽伏見の立体地図わかりやすい』",
+    ),
+    "k08_nakajima_yumi": _mk_persona(
+        "k08_nakajima_yumi", "K08", "core_fan", "中島由美", 43, "F", "京都府宇治市", "司書・幕末史好き",
+        "家事の合間や寝る前に歴史解説の長尺動画を完走視聴。難読漢字にルビがあると嬉しい。",
+        ["幕末の人名・地名の読み間違いやルビ欠落", "BGMが大きすぎてナレーションの余韻を邪魔する"],
+        ["一次史料の手紙や最期の言葉を誠実に引用し、歴史の無常とロマンを残す構成"],
+        "『ルビがあってすごく見やすかったです。土方歳三の最期に涙が出ました』",
+    ),
+    "k08_ogawa_sho": _mk_persona(
+        "k08_ogawa_sho", "K08", "casual_scroller", "小川翔", 29, "M", "東京都品川区", "コンサルタント（タイパ重視）",
+        "TikTok縦フィードで9:16カバーを見て横画面8分を見るか3秒で決めるタイパ重視層。",
+        ["9:16縦カバーの顔やタイトルが弱くて8分見る価値を感じない", "第2章以降でテンポが落ちて同じ話の繰り返しになる"],
+        ["『なぜ最強集団はたった6年で散ったのか』とビジネス・組織論としても刺さる構造分析"],
+        "『組織の硬直化と技術革新（剣vs大砲）の話として今の会社にも刺さるわ』",
+    ),
+    "k08_shimizu_akira": _mk_persona(
+        "k08_shimizu_akira", "K08", "critical_factchecker", "清水晃", 66, "M", "鹿児島県鹿児島市", "元高校日本史教諭",
+        "日本史長尺の史実考証・年号・地理関係・軍旗の正確さを厳格にチェック。",
+        ["年号の誤りや俗説を史実のように語る雑な脚本", "3D地図の進軍方向や城の位置ズレ", "難読史料名の読みミス"],
+        ["一次史料に基づき5章の因果関係（背景→転換→崩壊→遺産）が揺るぎない正統派構成"],
+        "『田原坂の地形と徴兵軍の火力差をここまで正確に図解した動画は珍しい。見事だ』",
+    ),
+
+    # ===================== K06: Long-02 8分でわかる世界史 (16:9) =====================
+    "k06_fujita_koichi": _mk_persona(
+        "k06_fujita_koichi", "K06", "core_fan", "藤田耕一", 50, "M", "神奈川県鎌倉市", "外資系メーカー管理職・『映像の世紀』ファン",
+        "夜の書斎で世界史・現代戦・帝国崩壊の8分ドキュメンタリーを横画面で視聴。",
+        ["冒頭0.0秒から1文で核心を突かず、14秒も前置き紹介をする構成", "NARA実写資料の迫力不足・薄っぺらい教科書要約"],
+        ["0.0秒の逆説疑問フック→極大対比→国旗付き3D世界地形図で地政学の本質を射抜く快感"],
+        "『映像の世紀みたいで引き込まれた。たった15年で滅んだ秦の構造、現代にも通じるな』",
+    ),
+    "k06_kurokawa_sota": _mk_persona(
+        "k06_kurokawa_sota", "K06", "core_fan", "黒川颯太", 26, "M", "愛知県名古屋市", "大学院生（国際政治）",
+        "冷戦・中東・東アジア現代史の解説動画を日課で視聴。地図の分かりやすさで保存判断。",
+        ["外国地名や司令官名のカタカナ発音崩れ", "3D世界地図に国旗や境界線がなく勢力図が頭に入らない"],
+        ["北緯38度線や仁川上陸作戦などの戦略転換を3D世界地形図＋国旗で鮮やかに可視化"],
+        "『仁川上陸作戦の挟み撃ちが立体地図で一発で理解できた！保存した』",
+    ),
+    "k06_suzuki_haruka": _mk_persona(
+        "k06_suzuki_haruka", "K06", "casual_scroller", "鈴木遥", 31, "F", "東京都港区", "金融アナリスト",
+        "教養として世界史8分動画を見るが、冒頭10秒で引き込まれなければすぐ別動画へ移る。",
+        ["専門用語が多すぎてルビも補足もなく置いていかれる", "声が単調で3分あたりで眠くなる"],
+        ["『100万の大軍を砕いたのは泥にまみれた900人の農民だった』級の鮮やかな対比ストーリー"],
+        "『世界史苦手だったけど8分あっという間だった！ローマ帝国崩壊もやってほしい』",
+    ),
+    "k06_morimoto_ryu": _mk_persona(
+        "k06_morimoto_ryu", "K06", "critical_factchecker", "森本龍", 42, "M", "大阪府堺市", "軍事史・世界史ライター",
+        "世界史・戦争史の年号・兵力数・国旗（当時の政権旗vs現代旗）・因果の飛躍に鋭いツッコミ。",
+        ["歴史の誇張・根拠のない兵力数字・現代視点の後知恵バイアス", "音声ノイズやBGMバランス破綻"],
+        ["地政学的背景・兵站・指導者の誤算を冷徹かつ公正に描き切るNHK報道級の完成度"],
+        "『陳勝・呉広の乱の900人から始皇帝の法家統治の限界まで筋が通っている。良作』",
+    ),
 }
 
 
 # ---------------------------------------------------------------------------
-# 2. 9-Channel Routing Matrix & Real Viral Japanese Anchors (55-video benchmark)
+# 3. 9-Channel Studio Routing Matrix (Each channel -> 4 dedicated Personas + 1 dedicated Director!)
 # ---------------------------------------------------------------------------
 
 CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
@@ -237,7 +489,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K01 — Hoàng thất & Chính trị gia Nhật (magazine)",
         "format": "short_9x16",
         "genre_jp": "日本現代史・政治・皇室ドキュメンタリー",
-        "personas": ["sato_kenichi", "watanabe_kazuko", "yamamoto_koji"],
+        "director_id": "director_k01_kuroda",
+        "personas": ["k01_sato_kenichi", "k01_watanabe_kazuko", "k01_mori_ryota", "k01_ishida_masaru"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @iginkoe / @wakewakame_na_nichijou（84万〜592万再生・保存2.5万）。"
             "0.0秒から実在人物の鮮明な顔アップ＋赤の年代バッジ＋権力衝突フックで一気に引き込み、"
@@ -248,7 +501,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K05 — Kinh tế thực chiến & Thuế Yên (fushi)",
         "format": "short_9x16",
         "genre_jp": "日本の税金・お金・会社員風刺",
-        "personas": ["sato_kenichi", "takahashi_misaki", "tanaka_daisuke"],
+        "director_id": "director_k05_morishita",
+        "personas": ["k05_takahashi_yuji", "k05_nakano_ayumi", "k05_endo_kaito", "k05_kato_shingo"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @makotosan1.3 / @burugori_official（55万〜398万再生・保存率40〜62%）。"
             "スマホ縮小でも一瞬で読める特大見出し＋赤帯＋強烈な風刺画、具体的な円・％の比較表で"
@@ -259,10 +513,11 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K10 — Bí ẩn lịch sử & Cấm địa Nhật (misuteri)",
         "format": "short_9x16",
         "genre_jp": "日本の都市伝説・歴史ミステリー・禁足地",
-        "personas": ["nakamura_shota", "tanaka_daisuke", "suzuki_hina"],
+        "director_id": "director_k10_kamiya",
+        "personas": ["k10_tanaka_daisuke", "k10_suzuki_hina", "k10_nakamura_shota", "k10_okada_tomoya"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @yofukashi_misuteri / @zoku.zoku8（40万〜430万再生）。"
-            "ノイズゼロの澄んだ重低音ミックス、鮮烈な赤の特大中央見出し＋ルビ、"
+            "ノイズゼロの澄んだ重低音ミックス、鮮烈な赤の特大中央見出し＋ルビ（3秒で解除）、"
             "実景とダークシネマ映像の緩急で3秒離脱を防ぎながら謎を畳み掛ける。"
         ),
     },
@@ -270,7 +525,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K11 — Địa lý Thế giới (chiri / world)",
         "format": "short_9x16",
         "genre_jp": "世界地理・世界地図の錯覚雑学",
-        "personas": ["nakamura_shota", "yamamoto_koji", "tanaka_daisuke"],
+        "director_id": "director_k11_hayakawa",
+        "personas": ["k11_aoki_ren", "k11_yamamoto_koji", "k11_hayashi_mia", "k11_fukuda_kenji"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @nekosukizugi / @naruhodo_chiri（52万〜1,100万再生）。"
             "0.0秒から地図ポリゴンが滑らかに動き、10〜14カットの高速テンポで視覚的錯覚を連打。"
@@ -281,10 +537,11 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K12 — Tâm lý & Chữa lành Anime (kotoba)",
         "format": "short_9x16",
         "genre_jp": "心の言葉・人間関係エッセイ",
-        "personas": ["takahashi_misaki", "kobayashi_naomi", "suzuki_hina"],
+        "director_id": "director_k12_shiraishi",
+        "personas": ["k12_takahashi_misaki", "k12_kobayashi_naomi", "k12_saito_yuna", "k12_miura_kaho"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @shinrinomado ほか心系アニメ（39万〜100万再生・保存率43.5%）。"
-            "冒頭2秒以内に感情が動く絵と一言を突き刺し、暗い寝室でもくっきり読める大字明朝＋自然な背景幕、"
+            "冒頭2秒以内に感情が動く絵と一言を突き刺し、落ち着いた大人の声＋下部安全帯の62px明朝字幕、"
             "60〜66秒の無駄のない余韻で思わず保存させる。"
         ),
     },
@@ -292,7 +549,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K13 — Gia đình & Vợ chồng 35mm (otona)",
         "format": "short_9x16",
         "genre_jp": "夫婦・家族・大人の人間関係ドラマ",
-        "personas": ["takahashi_misaki", "watanabe_kazuko", "kobayashi_naomi"],
+        "director_id": "director_k13_fujimoto",
+        "personas": ["k13_matsumoto_keiko", "k13_watanabe_haruo", "k13_kubo_shiori", "k13_ohashi_naoko"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @true_minty / 大人の夫婦ドラマ（57万〜240万再生・保存率43.7%）。"
             "35mmフィルム調の明るく温かな光、文字被りゼロのすっきりした冒頭、"
@@ -303,7 +561,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K14 — Địa lý 47 Tỉnh Nhật (chiri / japan)",
         "format": "short_9x16",
         "genre_jp": "日本地理・都道府県雑学",
-        "personas": ["nakamura_shota", "yamamoto_koji", "tanaka_daisuke"],
+        "director_id": "director_k14_yoshimura",
+        "personas": ["k14_sasaki_daiki", "k14_inoue_takumi", "k14_yamada_kenta", "k14_kobayashi_tetsu"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: @nekosukizugi / @moshimo_chizu（37万〜94万再生・コメント率30%超）。"
             "0.0秒から都道府県の立体ポリゴンが即動き、全ての図解・断面図に数値ラベルが明確、"
@@ -314,7 +573,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K08 (Long-01) — 8分でわかる日本史 (rekishi / nihonshi 16:9)",
         "format": "long_16x9",
         "genre_jp": "8分でわかる日本史ドキュメンタリー（横画面16:9）",
-        "personas": ["sato_kenichi", "yamamoto_koji", "watanabe_kazuko"],
+        "director_id": "director_k08_nishimura",
+        "personas": ["k08_takeda_hiroshi", "k08_nakajima_yumi", "k08_ogawa_sho", "k08_shimizu_akira"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: NHK歴史秘話ヒストリア級・『8分でわかる日本史』横型長尺。"
             "0.0秒の逆説フックで掴み、古写真・錦絵の滑らかな単一カメラワークと3D地形図、"
@@ -325,7 +585,8 @@ CHANNEL_ROUTING: dict[str, dict[str, Any]] = {
         "name": "K06 (Long-02) — 8分でわかる世界史 (rekishi / sekaishi 16:9)",
         "format": "long_16x9",
         "genre_jp": "8分でわかる世界史・現代戦ドキュメンタリー（横画面16:9）",
-        "personas": ["sato_kenichi", "yamamoto_koji", "nakamura_shota"],
+        "director_id": "director_k06_takayanagi",
+        "personas": ["k06_fujita_koichi", "k06_kurokawa_sota", "k06_suzuki_haruka", "k06_morimoto_ryu"],
         "viral_anchor_jp": (
             "参照基準（9.0点アンカー）: NHK映像の世紀級・『8分でわかる世界史』横型長尺。"
             "0.0秒の1文逆説疑問フック（前置き禁止）から即座に極大対比を畳み掛け、"
@@ -340,34 +601,18 @@ GENRE_TO_CHANNEL_HINT: dict[str, str] = {
 
 
 # ---------------------------------------------------------------------------
-# 3. Strict JSON Schemas for Multi-Agent Workflow (`run_workflow`)
+# 4. Strict JSON Schemas for Multi-Agent Workflow (`run_workflow`)
 # ---------------------------------------------------------------------------
 
 PERSONA_VERDICT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "required": [
-        "candidate_id",
-        "persona_id",
-        "overall_score",
-        "would_watch_past_3s",
-        "swipe_second",
-        "swipe_trigger",
-        "predicted_finish_prob",
-        "audio_score",
-        "visual_score",
-        "script_score",
-        "ai_smell_score",
-        "would_like",
-        "would_save",
-        "would_share",
-        "would_comment",
-        "predicted_jp_comment",
-        "fatal_flaws",
-        "audio_flaws",
-        "visual_flaws",
-        "script_caption_flaws",
-        "strengths",
-        "verdict",
+        "candidate_id", "persona_id", "overall_score", "would_watch_past_3s",
+        "swipe_second", "swipe_trigger", "predicted_finish_prob",
+        "audio_score", "visual_score", "script_score", "ai_smell_score",
+        "would_like", "would_save", "would_share", "would_comment",
+        "predicted_jp_comment", "fatal_flaws", "audio_flaws", "visual_flaws",
+        "script_caption_flaws", "strengths", "verdict",
     ],
     "properties": {
         "candidate_id": {"type": "string"},
@@ -398,25 +643,12 @@ PERSONA_VERDICT_SCHEMA: dict[str, Any] = {
 DIRECTOR_VERDICT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "required": [
-        "candidate_id",
-        "persona_id",
-        "overall_score",
-        "predicted_3s_hold_pct",
-        "predicted_avg_watch_s",
-        "predicted_full_watch_pct",
-        "audio_score",
-        "audio_noise_flag_risk",
-        "visual_score",
-        "mobile_35pct_legibility_score",
-        "frame0_hook_score",
-        "script_pacing_score",
-        "caption_quality_score",
-        "critical_flags",
-        "audio_flaws",
-        "visual_flaws",
-        "script_caption_flaws",
-        "top_3_fixes",
-        "verdict",
+        "candidate_id", "persona_id", "overall_score", "predicted_3s_hold_pct",
+        "predicted_avg_watch_s", "predicted_full_watch_pct", "audio_score",
+        "audio_noise_flag_risk", "visual_score", "mobile_35pct_legibility_score",
+        "frame0_hook_score", "script_pacing_score", "caption_quality_score",
+        "critical_flags", "audio_flaws", "visual_flaws", "script_caption_flaws",
+        "top_3_fixes", "verdict",
     ],
     "properties": {
         "candidate_id": {"type": "string"},
@@ -443,17 +675,13 @@ DIRECTOR_VERDICT_SCHEMA: dict[str, Any] = {
 
 
 # ---------------------------------------------------------------------------
-# 4. Objective Scroll-Stop & Signal Meter (FFmpeg + Pillow + NumPy)
+# 5. Objective Scroll-Stop & Signal Meter (FFmpeg + Pillow + NumPy)
 # ---------------------------------------------------------------------------
 
 def _probe_duration(video_path: Path, ffmpeg_bin: str) -> float:
     proc = subprocess.run(
         [ffmpeg_bin, "-nostdin", "-hide_banner", "-i", str(video_path)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=20,
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
     )
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr or "")
     if not m:
@@ -462,24 +690,18 @@ def _probe_duration(video_path: Path, ffmpeg_bin: str) -> float:
 
 
 def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, float]:
-    """Decode mono 16kHz PCM audio via FFmpeg and compute Speech-to-Bed SNR (dB) & High-Freq Hiss ratio.
-
-    Detects the exact continuous noise-floor bed that triggers TikTok Quality Advisor's
-    `背景のノイズを減らす` flag (like #436 K10 Nintoku).
-    """
+    """Decode mono 16kHz PCM audio via FFmpeg and compute calibrated Speech-to-Bed SNR05 (p85 - p05 dB)."""
     proc = subprocess.run(
         [
             ffmpeg_bin, "-nostdin", "-hide_banner", "-loglevel", "error",
             "-i", str(video_path),
             "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-",
         ],
-        capture_output=True,
-        timeout=45,
+        capture_output=True, timeout=45,
     )
     if proc.returncode != 0 or len(proc.stdout) < 32000:
         return {}
     samples = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
-    # 100ms frames -> 1600 samples per frame
     hop = 1600
     n_frames = len(samples) // hop
     if n_frames < 10:
@@ -488,8 +710,6 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
     rms = np.sqrt(np.mean(framed * framed, axis=1) + 1e-12)
     rms_db = 20.0 * np.log10(rms + 1e-12)
 
-    # 85th percentile = active speech level; 5th percentile = true inter-sentence BGM/noise bed floor
-    # Empirically calibrated: Cinema v5.0 noisy mixes = 5.9-11.0 dB vs Cinema v5.1 Broadcast -14.5 LUFS = 16.2 dB
     non_silent = rms_db[rms_db > -75.0]
     if len(non_silent) < 8:
         non_silent = rms_db
@@ -497,7 +717,6 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
     bed_floor_db = float(np.percentile(non_silent, 5))
     snr_db = speech_db - bed_floor_db
 
-    # Spectral energy ratio in 4kHz-8kHz (hiss/air) during low-energy bed frames
     bed_mask = rms_db <= (bed_floor_db + 3.0)
     bed_frames = framed[bed_mask]
     if len(bed_frames) == 0:
@@ -523,8 +742,7 @@ def _extract_frame_rgb(video_path: Path, ffmpeg_bin: str, ts: float, w: int = 27
             "-ss", f"{ts:.2f}", "-i", str(video_path),
             "-frames:v", "1", "-vf", f"scale={w}:{h}", "-f", "image2pipe", "-vcodec", "png", "-",
         ],
-        capture_output=True,
-        timeout=20,
+        capture_output=True, timeout=20,
     )
     if proc.returncode != 0 or not proc.stdout:
         return None
@@ -532,19 +750,16 @@ def _extract_frame_rgb(video_path: Path, ffmpeg_bin: str, ts: float, w: int = 27
 
 
 def _measure_cover_mobile35(cover_path: Path) -> dict[str, float]:
-    """Evaluate thumbnail readability and visual mood at realistic 35% mobile scale."""
     if not cover_path.is_file():
         return {}
     im = Image.open(cover_path).convert("RGB")
     arr = np.asarray(im, dtype=np.float32)
     luma = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
 
-    # Downscale to 35% mobile feed thumbnail size (~378px wide for 1080px source)
     small_w = max(180, int(im.width * 0.35))
     small_h = max(180, int(im.height * 0.35))
     small = im.resize((small_w, small_h), Image.Resampling.LANCZOS).convert("L")
     edges = np.asarray(small.filter(ImageFilter.FIND_EDGES), dtype=np.float32)
-
     return {
         "mean_luma": round(float(luma.mean()), 1),
         "p90_luma": round(float(np.percentile(luma, 90)), 1),
@@ -579,7 +794,6 @@ def analyze_video_objective(
     script_text: str = "",
     genre_jp: str = "",
 ) -> dict[str, Any]:
-    """Run full mathematical audio/motion/visual/caption analysis on a rendered candidate."""
     ff = preflight._find_ffmpeg()
     result: dict[str, Any] = {
         "video_exists": video_path.is_file(),
@@ -602,7 +816,6 @@ def analyze_video_objective(
     pcm = _measure_pcm_snr_and_hiss(video_path, ff)
     result["pcm_audio"] = pcm
 
-    # Frame-0 motion checks (0.04s -> 0.60s and 0.04s -> 1.40s) + body luma sample
     f0 = _extract_frame_rgb(video_path, ff, 0.04)
     f06 = _extract_frame_rgb(video_path, ff, 0.60)
     f14 = _extract_frame_rgb(video_path, ff, 1.40)
@@ -631,7 +844,6 @@ def analyze_video_objective(
     cap_issues = _lint_caption(caption_text, genre_jp)
     result["caption_issues"] = cap_issues
 
-    # Synthesize hard objective warning flags
     flags: list[str] = []
     if ebur:
         lufs = ebur.get("integrated_lufs", -14.5)
@@ -658,7 +870,7 @@ def analyze_video_objective(
 
 
 # ---------------------------------------------------------------------------
-# 5. Blind Prompt Builders (100% Zero-Leakage, Anti-Yes-Man Laws)
+# 6. Blind Prompt Builders (Channel-Dedicated Personas & Channel-Dedicated Directors)
 # ---------------------------------------------------------------------------
 
 def load_calibration_memory(path: Path = CALIBRATION_MEMORY_PATH) -> dict[str, Any]:
@@ -679,7 +891,6 @@ def build_blind_persona_prompt(
     format_kind: str = "short_9x16",
     calibration_notes: str = "",
 ) -> str:
-    """Build a 100% blind, anti-yes-man prompt for a specific Japanese Audience Persona."""
     p = PERSONAS[persona_id]
     video_path = (packet_dir / "video.mp4").resolve()
     cover_path = (packet_dir / "cover.jpg").resolve()
@@ -689,27 +900,31 @@ def build_blind_persona_prompt(
         if format_kind == "long_16x9":
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
-                f"1. まず `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n"
-                f"2. 次に `read_file` で実際の動画 `{video_path}` の冒頭20秒を映像＋音声つきで再生せよ：\n"
+                f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n"
+                f"2. `read_file` で実際の動画 `{video_path}` の冒頭20秒を映像＋音声つきで視聴せよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 20000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                f"3. 続いて中盤 `{video_path}`（60000ms〜180000ms, FPS=0.15, ContentLayers=['frames', 'audio']）を確認し、"
-                "実際の声・BGMノイズ・字幕の読みやすさ・映像のテンポを体感してから評価せよ。\n"
+                f"3. 続いて中盤 `{video_path}`（60000ms〜180000ms, FPS=0.15, ContentLayers=['frames', 'audio']）を確認せよ。\n"
+                "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
         else:
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
-                f"1. まず `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）をスマホ一覧画面の感覚で1秒確認せよ。\n"
-                f"2. 次に `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
+                f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）をスマホ一覧画面の感覚で1秒確認せよ。\n"
+                f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}`\n"
                 f"3. 続いて `{video_path}` の**本編（10000ms〜75000ms）**も映像＋音声つきで確認せよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 75000, 'FPS': 0.25, 'MediaResolution': 'low'}`\n"
-                "※ 実際の音声（声の明瞭さ・BGMの耳障りなノイズ・うなり・棒読み感）と実際の画面（冒頭静止フリーズ・文字被り・暗さ・小さすぎる字・薄すぎる字幕）を自分の目と耳で厳しく判定すること！\n"
                 "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
 
-    cal_block = f"\n【過去の校正メモ（あなたの採点傾向への注意）】\n{calibration_notes}\n" if calibration_notes else ""
+    cal_block = f"\n【過去の校正メモ】\n{calibration_notes}\n" if calibration_notes else ""
+    arch_ja = {
+        "core_fan": "このジャンルの熱心なコア視聴者",
+        "casual_scroller": "爆速スワイプする一般カジュアル視聴者",
+        "critical_factchecker": "誤読・誤字・考証ミス・AI臭を容赦なく見抜く辛口ツッコミ視聴者",
+    }.get(p.get("archetype", ""), "一般TikTok視聴者")
 
-    return f"""あなたは日本の一般TikTok視聴者「{p['name_ja']}（{p['age']}歳・{p['gender']}・{p['location']}・{p['job']}）」です。
+    return f"""あなたは日本の{arch_ja}「{p['name_ja']}（{p['age']}歳・{p['gender']}・{p['location']}・{p['job']}）」です。
 制作者でもAI審査員でもありません。自分のスマホでTikTokのおすすめ（For You）を何気なくスワイプしている本物の日本人視聴者として振る舞ってください。
 
 【あなたのプロフィールと視聴環境】
@@ -719,17 +934,17 @@ def build_blind_persona_prompt(
 - コメントの口調: {p['comment_style']}
 
 【厳守すべき5つの反イエスマン原則（甘口採点禁止）】
-1. **デフォルトは「スワイプ（離脱）」**: 23時のスマホで親指は常に上スワイプ待機中。最初の1〜3秒で強い理由がなければ遠慮なく2秒で飛ばせ。
+1. **デフォルトは「スワイプ（離脱）」**: 最初の1〜3秒で強い理由がなければ遠慮なく2秒で飛ばせ。
 2. **採点アンカーは「実在の日本のバズ動画＝9.0点」**:
    {viral_anchor_jp}
-   - 1〜3.9点: 冒頭1〜3秒で即離脱する致命的欠陥（静止フリーズ、文字被り、読めない白字、不快なノイズ、暗すぎ、AI臭）。
-   - 4.0〜5.9点: よくある凡庸な量産ショート。200再生の壁で止まる水準。
-   - 6.0〜7.4点: 悪くはないが何かが引っかかる・中盤で飽きる・コメントや保存の決め手に欠ける。
+   - 1〜3.9点: 即離脱する致命的欠陥（誤読、誤字、静止フリーズ、文字被り、読めない白字、ノイズ、暗すぎ、AI臭）。
+   - 4.0〜5.9点: 凡庸な量産動画。200再生の壁で止まる水準。
+   - 6.0〜7.4点: 悪くはないが中盤で飽きる・保存やコメントの決め手に欠ける。
    - 7.5〜8.4点: 普通に面白く最後まで見る。バズ候補。
    - 8.5〜9.5点: 思わずいいね・保存・コメント・LINE共有したくなる完成度。
-3. **最低2つ以上（推奨3つ）の具体的な致命的／減点ポイント（秒数・画面の部位・具体的な日本語フレーズ）を必ず挙げよ**。「全体的によい」等の社交辞令は禁止。
-4. **日本語の違和感（翻訳調・ChatGPT臭・漢字読みミス・不自然な敬語）**を0〜10で厳格に採点せよ（0=完全ネイティブ、10=不自然なAI翻訳）。
-5. **もし本当にコメント欄を開くなら書くであろうリアルな日本語コメント**を1文で書け（コメントする気が起きない場合は空文字 `""` にせよ）。
+3. **最低2つ以上（推奨3つ）の具体的な致命的／減点ポイント（秒数・画面部位・具体的な日本語フレーズ）を必ず挙げよ**。
+4. **日本語の違和感（翻訳調・ChatGPT臭・漢字読みミス・誤植）**を0〜10で厳格に採点せよ（0=完全ネイティブ、10=不自然なAI）。
+5. **もし本当にコメント欄を開くなら書くであろうリアルな日本語コメント**を1文で書け（書く気が起きなければ `""`）。
 {cal_block}
 {media_steps}
 【審査対象データ（完全ブラインド）】
@@ -744,8 +959,8 @@ def build_blind_persona_prompt(
 {script_text.strip()}
 ```
 
-視聴・確認が完了したら、指定されたJSONスキーマに厳密に従って `finish` ツールで結果を返してください。
-`candidate_id` には必ず `"{candidate_id}"`、`persona_id` には必ず `"{persona_id}"` を入れてください。
+確認完了後、指定JSONスキーマで `finish` ツールを呼び出してください。
+`candidate_id` には `"{candidate_id}"`、`persona_id` には `"{persona_id}"` を入れてください。
 """
 
 
@@ -757,9 +972,11 @@ def build_blind_director_prompt(
     script_text: str,
     caption_text: str,
     format_kind: str = "short_9x16",
+    channel_id: str = "K01",
+    objective: dict[str, Any] | None = None,
 ) -> str:
-    """Build a 100% blind multimodal technical+editorial audit prompt for Director 黒田誠."""
-    d = DIRECTOR_KURODA
+    """Build a 100% blind multimodal technical+editorial audit prompt for the channel's DEDICATED specialist Director."""
+    d = CHANNEL_DIRECTORS.get(channel_id, DIRECTOR_KURODA)
     video_path = (packet_dir / "video.mp4").resolve()
     cover_path = (packet_dir / "cover.jpg").resolve()
     checks = "\n".join(f"- {c}" for c in d["audit_checklist"])
@@ -768,36 +985,47 @@ def build_blind_director_prompt(
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認。\n"
             f"2. `read_file` で `{video_path}` の0〜20000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-            f"3. `read_file` で `{video_path}` の60000〜180000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。"
+            f"3. `read_file` で `{video_path}` の60000〜180000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+            "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
         )
     else:
         watch_spec = (
             f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n"
-            f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ（Frame 0の静止フリーズ、冒頭文字被り、声とBGMのノイズ比を徹底検査）。\n"
-            f"3. `read_file` で `{video_path}` の**10000〜80000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 80000, 'FPS': 0.25, 'MediaResolution': 'medium'}}` で視聴せよ（中盤の図解ラベル欠落、白文字×白背景、色調の暗さ、ダレる尺を徹底検査）。\n"
-            "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、自分の目と耳での視聴が完了したら直ちに `finish` ツールを呼び出せ。"
+            f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+            f"3. `read_file` で `{video_path}` の**10000〜80000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': 80000, 'FPS': 0.25, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+            "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+        )
+
+    # Pass pre-computed objective FFmpeg/PCM telemetry directly so Director NEVER wastes turns running shell scripts!
+    obj_block = ""
+    if objective and objective.get("video_exists"):
+        eb = objective.get("ebur128", {})
+        pcm = objective.get("pcm_audio", {})
+        mot = objective.get("motion", {})
+        cov = objective.get("cover_mobile35", {})
+        obj_block = (
+            "\n【事前計測テレメトリ（FFmpeg実測値 — シェル再計測不要）】\n"
+            f"- 総尺: {objective.get('duration_s')}秒 | 統合ラウドネス: {eb.get('integrated_lufs')} LUFS | "
+            f"True Peak: {eb.get('true_peak_dbtp')} dBTP | LRA: {eb.get('lra_lu')} LU\n"
+            f"- PCM音声SNR05 (p85-p05): {pcm.get('speech_to_bed_snr_db')} dB (発話 {pcm.get('speech_rms_db')} dB / 床 {pcm.get('bed_floor_rms_db')} dB / 低域ドローン比 {pcm.get('bed_low_drone_ratio')})\n"
+            f"- 冒頭フレーム運動 Δ0.6s={mot.get('delta_0_06s')} Δ1.4s={mot.get('delta_0_14s')} | Frame0平均輝度={mot.get('frame0_mean_luma')} | 中盤平均輝度={mot.get('mid_mean_luma')}\n"
+            f"- カバー35%縮小: 白余白比={cov.get('white_void_ratio')} | 暗画素比={cov.get('dark_pixel_ratio')} | 自動警告={objective.get('auto_flags')}\n"
         )
 
     return f"""あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。
-制作チームに一切忖度しない冷徹な編集長・品質管理ディレクターとして、TikTok日本市場で本気で戦えるかを実データ（映像＋音声＋字幕＋キャプション）から査定してください。
+このジャンル専門の冷徹な編集長・品質管理ディレクターとして、TikTok／YouTube日本市場で本気でバズる水準かを実映像＋実音声＋字幕＋キャプションから査定してください。
 
-【絶対に確認する5大技術・編集チェック項目】
+【このジャンル専任ディレクターの5大厳格チェック項目】
 {checks}
 
 【ジャンル別9.0点アンカー】
 {viral_anchor_jp}
-
+{obj_block}
 【必須のマルチモーダル実視聴手順】
 {watch_spec}
 
 【採点と数値予測の厳格ルール】
-- TikTok日本の現実の継続率分布を直視せよ：
-  - 冒頭2秒で画面静止・文字被り・読めない白カバー・極端な暗さがあると、3秒継続率は **15%〜28%**、平均視聴時間は **3秒〜6秒**、フル視聴率は **0.8%〜2.5%** に急落する。
-  - 普通〜やや良い動画は 3秒継続率 **35%〜45%**、平均視聴時間 **8秒〜15秒**、フル視聴率 **3%〜12%**。
-  - 冒頭0.0秒から鮮明な顔/主役＋明快フック＋クリーン音声で引き込む良作は 3秒継続率 **50%〜65%**、平均視聴時間 **18秒〜28秒**、フル視聴率 **15%〜30%**。
-- **TikTok Quality Advisorの「背景のノイズを減らす」警告リスク (`audio_noise_flag_risk`)**:
-  声の後ろに連続的なうなり・サー音・こもり・過剰な低音ドローンBGMが聞こえたら迷わず `"HIGH"` を立て、`critical_flags` に明記せよ。
-- 少しでも致命的欠陥（ノイズ警告リスクHIGH、冒頭文字三重衝突、読めない白文字×白背景、1秒以上の冒頭静止フリーズ、世界地図に『あなたの県』コピペミス、極端な薄字/暗画面）を見抜いたら `verdict` は `"KILL"` または `"REVISE"` とし、絶対に甘く `"PASS"` を出すな。
+- 少しでも致命的欠陥（TikTokノイズ警告リスクHIGH、TTS誤読、漢字誤植、冒頭文字三重衝突、字幕欠落、1秒以上の静止フリーズ、無関係な地図ハイライト、キャプションコピペ/credits.txt漏れ）があれば `verdict` は必ず `"KILL"` または `"REVISE"` とせよ。
 
 【審査対象データ（完全ブラインド）】
 - 候補ID: `{candidate_id}`
@@ -812,16 +1040,15 @@ def build_blind_director_prompt(
 ```
 
 実視聴を終えたら、指定JSONスキーマで `finish` ツールを呼び出してください。
-`candidate_id` は `"{candidate_id}"`、`persona_id` は `"director_kuroda"` としてください。
+`candidate_id` は `"{candidate_id}"`、`persona_id` は `"{d['id']}"` としてください。
 """
 
 
 # ---------------------------------------------------------------------------
-# 6. Verdict Aggregation, Retention Curve Simulation & Backtest Calibration
+# 7. Verdict Aggregation, Retention Curve Simulation & Backtest Calibration
 # ---------------------------------------------------------------------------
 
 def _rank_desc(values: dict[str, float]) -> dict[str, float]:
-    """Assign average ranks (1 = highest value) for Spearman correlation."""
     sorted_items = sorted(values.items(), key=lambda kv: kv[1], reverse=True)
     ranks: dict[str, float] = {}
     i = 0
@@ -837,7 +1064,6 @@ def _rank_desc(values: dict[str, float]) -> dict[str, float]:
 
 
 def compute_spearman_rho(pred_scores: dict[str, float], true_scores: dict[str, float]) -> float:
-    """Compute Spearman rank correlation coefficient between predicted and ground-truth scores."""
     keys = [k for k in pred_scores if k in true_scores]
     n = len(keys)
     if n < 2:
@@ -863,7 +1089,6 @@ def aggregate_candidate_verdicts(
     format_kind: str = "short_9x16",
     memory: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Aggregate independent Japanese persona + Director verdicts into one executive summary."""
     mem = memory or load_calibration_memory()
     cal = mem.get("persona_calibration", {})
     thresh = mem.get("pass_thresholds", {}).get(format_kind, {})
@@ -913,13 +1138,13 @@ def aggregate_candidate_verdicts(
     n_p = max(len(persona_verdicts), 1)
     median_p_score = round(statistics.median(p_scores), 2) if p_scores else 0.0
     director_score = float(director_verdict.get("overall_score", median_p_score)) if director_verdict else median_p_score
-    d_w = float(cal.get("director_kuroda", {}).get("weight", 1.35))
+    d_pid = (director_verdict or {}).get("persona_id", "director_kuroda")
+    d_w = float(cal.get(d_pid, cal.get("director_kuroda", {})).get("weight", 1.35))
     if director_verdict:
         weighted_sum += director_score * d_w
         weight_total += d_w
     composite_score = round(weighted_sum / max(weight_total, 1e-6), 2)
 
-    # Retention simulation blending persona swipe seconds + Director prediction
     p_3s_rate = past_3s / n_p
     p_avg_watch = statistics.mean(swipe_secs) if swipe_secs else 0.0
     if director_verdict:
@@ -931,7 +1156,6 @@ def aggregate_candidate_verdicts(
         pred_avg_watch = round(p_avg_watch, 2)
         pred_full_pct = round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in persona_verdicts]), 1)
 
-    # Simulated survival curve at standard TikTok checkpoints
     survival_curve = {
         "0s": 100.0,
         "2s": round(100.0 * sum(1 for s in swipe_secs if s >= 2.0) / n_p, 1),
@@ -948,7 +1172,6 @@ def aggregate_candidate_verdicts(
     if objective:
         critical_flags.extend([f"OBJ:{x}" for x in (objective.get("auto_flags") or [])])
 
-    # Apply composite ranking penalty for hard TikTok blocker flags (like noise flag)
     rank_score = composite_score
     if director_verdict and director_verdict.get("audio_noise_flag_risk") == "HIGH":
         rank_score = round(rank_score - 0.8, 2)
@@ -956,7 +1179,6 @@ def aggregate_candidate_verdicts(
     engage_rate = round(sum(1 for v in persona_verdicts if v.get("would_save") or v.get("would_comment")) / n_p, 2)
     avg_ai_smell = round(statistics.mean(ai_smells), 2) if ai_smells else 0.0
 
-    # Gate decision
     min_med = float(thresh.get("median_overall_score_min", 7.8))
     min_dir = float(thresh.get("director_score_min", 7.5))
     min_3s = float(thresh.get("watch_past_3s_rate_min", 0.75)) * 100.0
@@ -1000,28 +1222,19 @@ def aggregate_candidate_verdicts(
     }
 
 
-# Known real failure signatures in Đợt 0 (#434-#440) for automated Flaw-Detection Recall grading
 KNOWN_BACKTEST_FLAW_CHECKS: dict[str, list[tuple[str, list[str]]]] = {
-    "K10": [
-        ("noise_or_bgm_flag", ["ノイズ", "うなり", "bgm", "雑音", "低音", "聞き取り", "high", "こも", "耳"]),
-    ],
+    "K10": [("noise_or_bgm_flag", ["ノイズ", "うなり", "bgm", "雑音", "低音", "聞き取り", "high", "こも", "耳"])],
     "K13": [
         ("scene1_text_overlap", ["重な", "被り", "被っ", "三重", "3つ", "ゴチャ", "ごちゃ", "干渉", "読め", "テキスト"]),
         ("dark_gloomy_visual", ["暗", "陰気", "陰鬱", "沈", "見えにく", "濁"]),
     ],
-    "K05": [
-        ("tiny_or_white_void_cover", ["白", "小さ", "余白", "同化", "読め", "視認", "薄", "コントラスト"]),
-    ],
+    "K05": [("tiny_or_white_void_cover", ["白", "小さ", "余白", "同化", "読め", "視認", "薄", "コントラスト"])],
     "K12": [
         ("slow_static_or_bloated", ["長", "静止", "止ま", "ダラ", "遅", "本", "テンポ", "79", "冗長"]),
         ("washed_or_small_subtitles", ["字幕", "薄", "小さ", "読みにく", "白", "視認", "コントラスト"]),
     ],
-    "K14": [
-        ("frame0_freeze_or_bare_diagram", ["静止", "動かな", "フリーズ", "止ま", "断面", "図解", "ラベル", "数値", "三角", "1秒"]),
-    ],
-    "K11": [
-        ("wrong_caption_ken_leak", ["あなたの県", "都道府県", "コピペ", "キャプション", "世界"]),
-    ],
+    "K14": [("frame0_freeze_or_bare_diagram", ["静止", "動かな", "フリーズ", "止ま", "断面", "図解", "ラベル", "数値", "三角", "1秒"])],
+    "K11": [("wrong_caption_ken_leak", ["あなたの県", "都道府県", "コピペ", "キャプション", "世界"])],
 }
 
 
@@ -1030,7 +1243,6 @@ def evaluate_backtest(
     raw_verdicts: dict[str, Any],
     ground_truth: dict[str, Any],
 ) -> dict[str, Any]:
-    """De-anonymize blind backtest results and score accuracy against real TikTok Studio analytics."""
     items = ground_truth.get("items", [])
     rows: list[dict[str, Any]] = []
     pred_score_map: dict[str, float] = {}
@@ -1054,12 +1266,9 @@ def evaluate_backtest(
         true_watch_map[ch] = float(actual["avg_watch_s"])
         true_views_map[ch] = float(actual["views"])
 
-        # Collect all text emitted by blind personas + Director for this candidate to test Flaw Recall
-        blob_parts = [json.dumps(raw, ensure_ascii=False).lower(), json.dumps(agg, ensure_ascii=False).lower()]
-        blob = " ".join(blob_parts)
+        blob = (json.dumps(raw, ensure_ascii=False) + " " + json.dumps(agg, ensure_ascii=False)).lower()
         ch_checks = KNOWN_BACKTEST_FLAW_CHECKS.get(ch, [])
-        ch_hit_names: list[str] = []
-        ch_miss_names: list[str] = []
+        ch_hit_names, ch_miss_names = [], []
         for flaw_name, keywords in ch_checks:
             flaw_total += 1
             if any(kw.lower() in blob for kw in keywords):
@@ -1071,10 +1280,7 @@ def evaluate_backtest(
             flaw_details.append({"channel": ch, "hits": ch_hit_names, "misses": ch_miss_names})
 
         rows.append({
-            "candidate_id": cid,
-            "channel": ch,
-            "issue": it["issue"],
-            "slug": it["slug"],
+            "candidate_id": cid, "channel": ch, "issue": it["issue"], "slug": it["slug"],
             "blind_composite_score": agg.get("composite_score", 0.0),
             "blind_director_score": agg.get("director_score", 0.0),
             "blind_pred_3s_pct": agg.get("predicted_3s_hold_pct", 0.0),
@@ -1091,32 +1297,19 @@ def evaluate_backtest(
             "actual_rank_retention": actual["rank_retention"],
         })
 
-    # Assign blind ranks by composite_score and by predicted_avg_watch_s
     score_ranks = _rank_desc(pred_score_map)
     watch_ranks = _rank_desc(pred_watch_map)
     for r in rows:
         r["blind_rank_score"] = score_ranks.get(r["channel"], 0.0)
         r["blind_rank_watch"] = watch_ranks.get(r["channel"], 0.0)
 
-    rho_score_vs_retention = compute_spearman_rho(pred_score_map, true_watch_map)
-    rho_watch_vs_retention = compute_spearman_rho(pred_watch_map, true_watch_map)
-    rho_score_vs_views = compute_spearman_rho(pred_score_map, true_views_map)
-
-    watch_mae = round(
-        statistics.mean([abs(r["blind_pred_watch_s"] - r["actual_avg_watch_s"]) for r in rows]), 2
-    ) if rows else 0.0
-    hold3s_mae = round(
-        statistics.mean([abs(r["blind_pred_3s_pct"] - r["actual_hold_3s_pct"]) for r in rows]), 1
-    ) if rows else 0.0
-
-    # Top-1 and Bottom-2 hit check
+    watch_mae = round(statistics.mean([abs(r["blind_pred_watch_s"] - r["actual_avg_watch_s"]) for r in rows]), 2) if rows else 0.0
+    hold3s_mae = round(statistics.mean([abs(r["blind_pred_3s_pct"] - r["actual_hold_3s_pct"]) for r in rows]), 1) if rows else 0.0
     best_pred_ch = max(pred_score_map.items(), key=lambda kv: kv[1])[0] if pred_score_map else ""
     best_true_ch = max(true_watch_map.items(), key=lambda kv: kv[1])[0] if true_watch_map else ""
     bottom2_pred = {k for k, _ in sorted(pred_score_map.items(), key=lambda kv: kv[1])[:2]}
     bottom3_true = {k for k, _ in sorted(true_watch_map.items(), key=lambda kv: kv[1])[:3]}
 
-    # Compute per-persona leniency / calibration offsets from blind backtest
-    # Target score curve mapped from actual TikTok retention: 20.88s->7.8, 14.67s->6.4(noise), 8.84s->5.6, 7.89s->5.2, 5.3s->4.2, 3.4s->3.5, 3.15s->3.4
     persona_errors: dict[str, list[float]] = {}
     for it in items:
         cid = it["cid"]
@@ -1131,8 +1324,6 @@ def evaluate_backtest(
     persona_adjustments: dict[str, dict[str, Any]] = {}
     for pid, errs in persona_errors.items():
         mean_err = round(statistics.mean(errs), 2)
-        # Strict-preserving calibration: only tighten overly lenient personas (mean_err >= +1.0);
-        # never soften a strict Japanese critic who penalizes real TTS misreads or typos.
         offset = round(-0.5 * mean_err, 2) if mean_err >= 1.0 else 0.0
         offset = max(-1.5, min(0.0, offset))
         persona_adjustments[pid] = {
@@ -1143,9 +1334,9 @@ def evaluate_backtest(
 
     rows.sort(key=lambda r: r["actual_rank_retention"])
     return {
-        "spearman_rho_score_vs_retention": rho_score_vs_retention,
-        "spearman_rho_watch_vs_retention": rho_watch_vs_retention,
-        "spearman_rho_score_vs_views": rho_score_vs_views,
+        "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, true_watch_map),
+        "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_map, true_watch_map),
+        "spearman_rho_score_vs_views": compute_spearman_rho(pred_score_map, true_views_map),
         "top1_hit": best_pred_ch == best_true_ch,
         "top1_predicted": best_pred_ch,
         "top1_actual": best_true_ch,
@@ -1166,22 +1357,17 @@ def apply_calibration_to_memory(
     backtest_summary: dict[str, Any],
     memory_path: Path = CALIBRATION_MEMORY_PATH,
 ) -> dict[str, Any]:
-    """Persist blind backtest proof and persona calibration offsets into docs/CALIBRATION-MEMORY.json."""
     mem = load_calibration_memory(memory_path)
     pcal = mem.setdefault("persona_calibration", {})
     for pid, adj in backtest_summary.get("persona_adjustments", {}).items():
         entry = pcal.setdefault(pid, {"weight": 1.0, "score_bias_offset": 0.0, "notes": ""})
         entry["score_bias_offset"] = adj["recommended_bias_offset"]
-        entry["notes"] = (
-            f"Calibrated via 2026-12-30 blind multimodal backtest "
-            f"(mean_err={adj['mean_error_vs_truth']:+.2f} across n={adj['n_samples']})"
-        )
-
+        entry["notes"] = f"Calibrated via blind backtest (mean_err={adj['mean_error_vs_truth']:+.2f}, n={adj['n_samples']})"
     history = mem.setdefault("backtest_history", [])
     history.append({
         "date": "2026-12-31",
         "batch_id": "batch_0_2026_12_30",
-        "mode": "100% Blind Multimodal (video.mp4 frames+audio + cover + script + caption)",
+        "mode": "100% Blind Multimodal",
         "spearman_rho_score_vs_retention": backtest_summary["spearman_rho_score_vs_retention"],
         "spearman_rho_watch_vs_retention": backtest_summary["spearman_rho_watch_vs_retention"],
         "top1_hit": backtest_summary["top1_hit"],
@@ -1193,61 +1379,13 @@ def apply_calibration_to_memory(
     return mem
 
 
-# ---------------------------------------------------------------------------
-# 7. CLI Entrypoint
-# ---------------------------------------------------------------------------
-
-def _cmd_measure(args: argparse.Namespace) -> int:
-    pdir = Path(args.dir)
-    meta = json.loads((pdir / "meta.json").read_text(encoding="utf-8")) if (pdir / "meta.json").is_file() else {}
-    cap = (pdir / "caption.txt").read_text(encoding="utf-8") if (pdir / "caption.txt").is_file() else ""
-    scr = (pdir / "script.txt").read_text(encoding="utf-8") if (pdir / "script.txt").is_file() else ""
-    res = analyze_video_objective(
-        pdir / "video.mp4",
-        pdir / "cover.jpg",
-        caption_text=cap,
-        script_text=scr,
-        genre_jp=meta.get("genre_jp", ""),
-    )
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
-
-
-def _cmd_score_backtest(args: argparse.Namespace) -> int:
-    verdicts_doc = json.loads(Path(args.verdicts).read_text(encoding="utf-8"))
-    truth_doc = json.loads(Path(args.truth).read_text(encoding="utf-8"))
-    raw_map = verdicts_doc.get("raw", verdicts_doc)
-    obj_map = verdicts_doc.get("objective", {})
-
-    aggregated: dict[str, dict[str, Any]] = {}
-    for cid, payload in raw_map.items():
-        aggregated[cid] = aggregate_candidate_verdicts(
-            candidate_id=cid,
-            persona_verdicts=payload.get("personas", []),
-            director_verdict=payload.get("director"),
-            objective=obj_map.get(cid),
-        )
-    summary = evaluate_backtest(aggregated, raw_map, truth_doc)
-    if args.out:
-        Path(args.out).write_text(
-            json.dumps({"aggregated": aggregated, "summary": summary}, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-    if args.update_memory:
-        apply_calibration_to_memory(summary)
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
-
-
 def _resolve_channel_from_meta(meta: dict[str, Any]) -> str:
-    """Resolve routing channel from explicit channel_id or Japanese genre without leaking channel ID into prompts."""
     ch = str(meta.get("channel") or "").upper()
     if ch in CHANNEL_ROUTING:
         return ch
     genre_jp = str(meta.get("genre_jp") or "")
     if genre_jp in GENRE_TO_CHANNEL_HINT:
         return GENRE_TO_CHANNEL_HINT[genre_jp]
-    # Fuzzy keyword fallback on Japanese genre
     if "世界地理" in genre_jp:
         return "K11"
     if "日本地理" in genre_jp or "都道府県" in genre_jp:
@@ -1272,26 +1410,19 @@ def build_script_tournament_prompts(
     topic_brief: str,
     viral_research_notes: str = "",
 ) -> list[dict[str, str]]:
-    """Build 3 divergent Japanese scriptwriter briefs (Angles A/B/C) for the 3-Writer Script Tournament."""
+    """Build 3 divergent Japanese scriptwriter briefs tailored to the channel's dedicated Director & niche."""
     cfg = CHANNEL_ROUTING[channel_id]
+    d = CHANNEL_DIRECTORS[channel_id]
     angles = [
-        (
-            "WRITER_A_PARADOX",
-            "逆説・衝撃数値フック型（0.0秒で常識を覆す数字・矛盾を突きつけ、テンポよく謎解きする構成）",
-        ),
-        (
-            "WRITER_B_HUMAN_DRAMA",
-            "実話ドラマ・当事者目線フック型（具体的な場面・会話・本音から一気に感情移入させ、余韻で保存させる構成）",
-        ),
-        (
-            "WRITER_C_COMPARISON_SAVE",
-            "徹底比較・保存版データフック型（比較表・ランキング・対比構図で『後で見返したい』保存欲を最大化する構成）",
-        ),
+        ("WRITER_A_PARADOX", "逆説・衝撃数値フック型（0.0秒で常識を覆す数字・矛盾を突きつけ、テンポよく謎解きする構成）"),
+        ("WRITER_B_HUMAN_DRAMA", "実話ドラマ・当事者目線フック型（具体的な場面・会話・本音から一気に感情移入させ、余韻で保存させる構成）"),
+        ("WRITER_C_COMPARISON_SAVE", "徹底比較・保存版データフック型（比較表・ランキング・対比構図で『後で見返したい』保存欲を最大化する構成）"),
     ]
     jobs: list[dict[str, str]] = []
     for wid, angle_desc in angles:
         prompt = f"""あなたは日本のトップTikTok／YouTube構成作家（担当スタイル: {angle_desc}）です。
-対象チャンネルジャンル: {cfg['genre_jp']}（フォーマット: {cfg['format']}）
+対象ジャンル: {cfg['genre_jp']}（フォーマット: {cfg['format']}）
+専任監修基準（{d['name_ja']}・{d['role_ja']}）:
 {cfg['viral_anchor_jp']}
 
 【企画テーマ】
@@ -1302,11 +1433,11 @@ def build_script_tournament_prompts(
 
 【厳守ルール】
 1. 冒頭0.0秒の1文目で親指を止めよ（前置き・挨拶・「実は〇〇なんです」のAIテンプレ厳禁）。
-2. 自然な日本語の話し言葉（翻訳調・ChatGPT臭ゼロ）で書き、具体的な固有名詞・年号・円/％/距離の数値を最低3つ織り込め。
+2. 自然な日本語の話し言葉（翻訳調・ChatGPT臭・誤読しやすい熟語『巨大墓』や『は約』連続厳禁）で書き、具体的な固有名詞・年号・円/％/距離の数値を最低3つ織り込め。
 3. 最後またはキャプションに、日本人が思わずツッコミ／体験談を書きたくなる自然な問いかけを設計せよ。
-4. ナレーション全文、画面構成メモ（秒数配分）、キャプション案（ハッシュタグ4〜6個）を出力せよ。
+4. ナレーション全文、画面構成メモ（秒数配分）、キャプション案（ハッシュタグ4〜6個、credits.txt厳禁）を出力せよ。
 """
-        jobs.append({"writer_id": wid, "angle": angle_desc, "prompt": prompt})
+        jobs.append({"writer_id": wid, "channel_id": channel_id, "angle": angle_desc, "prompt": prompt})
     return jobs
 
 
@@ -1315,7 +1446,7 @@ def prepare_blind_jobs(
     multimodal: bool = True,
     use_calibration_notes: bool = False,
 ) -> dict[str, Any]:
-    """Scan anonymized packet folders, compute objective signals, and emit zero-leakage agent jobs."""
+    """Scan anonymized packet folders and emit 5 dedicated specialist jobs/candidate (4 niche personas + 1 niche Director)."""
     mem = load_calibration_memory()
     pcal = mem.get("persona_calibration", {})
     objective_map: dict[str, Any] = {}
@@ -1330,15 +1461,12 @@ def prepare_blind_jobs(
         scr = (sub / "script.txt").read_text(encoding="utf-8") if (sub / "script.txt").is_file() else ""
         ch = _resolve_channel_from_meta(meta)
         cfg = CHANNEL_ROUTING[ch]
+        director = CHANNEL_DIRECTORS[ch]
         genre_jp = meta.get("genre_jp") or cfg["genre_jp"]
         fmt = cfg["format"]
 
         obj = analyze_video_objective(
-            sub / "video.mp4",
-            sub / "cover.jpg",
-            caption_text=cap,
-            script_text=scr,
-            genre_jp=genre_jp,
+            sub / "video.mp4", sub / "cover.jpg", caption_text=cap, script_text=scr, genre_jp=genre_jp,
         )
         objective_map[cid] = obj
 
@@ -1347,44 +1475,27 @@ def prepare_blind_jobs(
             if use_calibration_notes:
                 offset = float(pcal.get(pid, {}).get("score_bias_offset", 0.0))
                 if offset <= -0.4:
-                    cal_note = f"あなたは過去のブラインド審査で平均より甘く採点する傾向があった（補正 {offset:+.2f}）。より辛口に現実の200再生ストップを警戒して採点せよ。"
+                    cal_note = f"あなたは過去のブラインド審査で甘く採点する傾向があった（補正 {offset:+.2f}）。より辛口に採点せよ。"
             prompt = build_blind_persona_prompt(
-                candidate_id=cid,
-                packet_dir=sub,
-                persona_id=pid,
-                genre_jp=genre_jp,
-                viral_anchor_jp=cfg["viral_anchor_jp"],
-                script_text=scr,
-                caption_text=cap,
-                multimodal=multimodal,
-                format_kind=fmt,
-                calibration_notes=cal_note,
+                candidate_id=cid, packet_dir=sub, persona_id=pid, genre_jp=genre_jp,
+                viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
+                multimodal=multimodal, format_kind=fmt, calibration_notes=cal_note,
             )
             jobs.append({
-                "candidate_id": cid,
-                "persona_id": pid,
-                "kind": "persona",
-                "role": f"{cid} | {PERSONAS[pid]['name_ja']} ({PERSONAS[pid]['age']}{PERSONAS[pid]['gender']})",
-                "prompt": prompt,
-                "schema": PERSONA_VERDICT_SCHEMA,
+                "candidate_id": cid, "channel_id": ch, "persona_id": pid, "kind": "persona",
+                "role": f"{cid} | {PERSONAS[pid]['name_ja']} ({PERSONAS[pid]['age']}{PERSONAS[pid]['gender']}·{PERSONAS[pid]['archetype']})",
+                "prompt": prompt, "schema": PERSONA_VERDICT_SCHEMA,
             })
 
         dir_prompt = build_blind_director_prompt(
-            candidate_id=cid,
-            packet_dir=sub,
-            genre_jp=genre_jp,
-            viral_anchor_jp=cfg["viral_anchor_jp"],
-            script_text=scr,
-            caption_text=cap,
-            format_kind=fmt,
+            candidate_id=cid, packet_dir=sub, genre_jp=genre_jp,
+            viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
+            format_kind=fmt, channel_id=ch, objective=obj,
         )
         jobs.append({
-            "candidate_id": cid,
-            "persona_id": "director_kuroda",
-            "kind": "director",
-            "role": f"{cid} | Director 黒田誠 (Multimodal QC)",
-            "prompt": dir_prompt,
-            "schema": DIRECTOR_VERDICT_SCHEMA,
+            "candidate_id": cid, "channel_id": ch, "persona_id": director["id"], "kind": "director",
+            "role": f"{cid} | Director {director['name_ja']} ({ch} Specialist)",
+            "prompt": dir_prompt, "schema": DIRECTOR_VERDICT_SCHEMA,
         })
 
     return {
@@ -1395,27 +1506,24 @@ def prepare_blind_jobs(
     }
 
 
-def _cmd_prepare_blind_jobs(args: argparse.Namespace) -> int:
-    doc = prepare_blind_jobs(
-        Path(args.packets_dir),
-        multimodal=not args.script_only,
-        use_calibration_notes=args.use_calibration_notes,
+def _cmd_measure(args: argparse.Namespace) -> int:
+    pdir = Path(args.dir)
+    meta = json.loads((pdir / "meta.json").read_text(encoding="utf-8")) if (pdir / "meta.json").is_file() else {}
+    cap = (pdir / "caption.txt").read_text(encoding="utf-8") if (pdir / "caption.txt").is_file() else ""
+    scr = (pdir / "script.txt").read_text(encoding="utf-8") if (pdir / "script.txt").is_file() else ""
+    res = analyze_video_objective(
+        pdir / "video.mp4", pdir / "cover.jpg", caption_text=cap, script_text=scr, genre_jp=meta.get("genre_jp", ""),
     )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_prepare_blind_jobs(args: argparse.Namespace) -> int:
+    doc = prepare_blind_jobs(Path(args.packets_dir), multimodal=not args.script_only, use_calibration_notes=args.use_calibration_notes)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Prepared {len(doc['jobs'])} blind agent jobs across {len(doc['objective'])} candidates -> {out}")
-    for cid, obj in sorted(doc["objective"].items()):
-        ebur = obj.get("ebur128", {})
-        pcm = obj.get("pcm_audio", {})
-        mot = obj.get("motion", {})
-        cov = obj.get("cover_mobile35", {})
-        print(
-            f"  {cid}: dur={obj['duration_s']}s | LUFS={ebur.get('integrated_lufs')} TP={ebur.get('true_peak_dbtp')} "
-            f"| SNR={pcm.get('speech_to_bed_snr_db')}dB bed={pcm.get('bed_floor_rms_db')}dB hf={pcm.get('bed_hf_hiss_ratio')} "
-            f"| d0.6s={mot.get('delta_0_06s')} d1.4s={mot.get('delta_0_14s')} luma0={mot.get('frame0_mean_luma')} "
-            f"| white={cov.get('white_void_ratio')} flags={obj.get('auto_flags')}"
-        )
+    print(f"Prepared {len(doc['jobs'])} specialist blind jobs across {len(doc['objective'])} candidates -> {out}")
     return 0
 
 
@@ -1423,42 +1531,55 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
     verdicts_doc = json.loads(Path(args.verdicts).read_text(encoding="utf-8"))
     raw_map = verdicts_doc.get("raw", verdicts_doc)
     obj_map = verdicts_doc.get("objective", {})
-    aggregated: dict[str, Any] = {}
-    for cid, payload in sorted(raw_map.items()):
-        aggregated[cid] = aggregate_candidate_verdicts(
-            candidate_id=cid,
-            persona_verdicts=payload.get("personas", []),
-            director_verdict=payload.get("director"),
-            objective=obj_map.get(cid),
-        )
-    out_doc = {"objective": obj_map, "aggregated": aggregated}
+    aggregated = {
+        cid: aggregate_candidate_verdicts(cid, payload.get("personas", []), payload.get("director"), obj_map.get(cid))
+        for cid, payload in sorted(raw_map.items())
+    }
     if args.out:
-        Path(args.out).write_text(json.dumps(out_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+        Path(args.out).write_text(json.dumps({"objective": obj_map, "aggregated": aggregated}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(aggregated, ensure_ascii=False, indent=2))
     return 0
 
 
+def _cmd_score_backtest(args: argparse.Namespace) -> int:
+    verdicts_doc = json.loads(Path(args.verdicts).read_text(encoding="utf-8"))
+    truth_doc = json.loads(Path(args.truth).read_text(encoding="utf-8"))
+    raw_map = verdicts_doc.get("raw", verdicts_doc)
+    obj_map = verdicts_doc.get("objective", {})
+    aggregated = {
+        cid: aggregate_candidate_verdicts(cid, payload.get("personas", []), payload.get("director"), obj_map.get(cid))
+        for cid, payload in raw_map.items()
+    }
+    summary = evaluate_backtest(aggregated, raw_map, truth_doc)
+    if args.out:
+        Path(args.out).write_text(json.dumps({"aggregated": aggregated, "summary": summary}, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.update_memory:
+        apply_calibration_to_memory(summary)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Tokyo Studio v6.0 Japanese Audience Panel & Calibration Kit")
+    parser = argparse.ArgumentParser(description="Tokyo Studio v6.5 — 9 Dedicated Channel Studios (45 Japanese Specialist Agents)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_m = sub.add_parser("measure", help="Run objective audio/motion/cover/caption measurement on a packet directory")
+    p_m = sub.add_parser("measure")
     p_m.add_argument("--dir", required=True)
     p_m.set_defaults(func=_cmd_measure)
 
-    p_pb = sub.add_parser("prepare-blind-jobs", help="Compute objective signals and emit blind multi-agent job specs")
+    p_pb = sub.add_parser("prepare-blind-jobs")
     p_pb.add_argument("--packets-dir", required=True)
     p_pb.add_argument("--out", required=True)
     p_pb.add_argument("--script-only", action="store_true")
     p_pb.add_argument("--use-calibration-notes", action="store_true")
     p_pb.set_defaults(func=_cmd_prepare_blind_jobs)
 
-    p_ag = sub.add_parser("aggregate", help="Aggregate panel + director verdicts without ground truth")
+    p_ag = sub.add_parser("aggregate")
     p_ag.add_argument("--verdicts", required=True)
     p_ag.add_argument("--out", default="")
     p_ag.set_defaults(func=_cmd_aggregate)
 
-    p_sb = sub.add_parser("score-backtest", help="De-anonymize and score a blind backtest against real TikTok Studio truth")
+    p_sb = sub.add_parser("score-backtest")
     p_sb.add_argument("--verdicts", required=True)
     p_sb.add_argument("--truth", required=True)
     p_sb.add_argument("--out", default="")
