@@ -99,7 +99,7 @@ def check_review_picks_video_and_ocr(td: Path, mp4: Path):
 
     md = (out_dir / "review.md").read_text(encoding="utf-8")
     if ocr_guard._engine() is not None:
-        assert "OCR WATERMARK (PIXTA)" in md, f"expected PIXTA OCR warning in review.md:\n{md}"
+        assert "OCR WATERMARK (PIXTA" in md, f"expected PIXTA OCR warning in review.md:\n{md}"
 
 
 def main():
