@@ -61,46 +61,65 @@ def _obj_sig(obj):
         return None
     eb = obj.get("ebur128") or {}
     pcm = obj.get("pcm_audio") or {}
+    mot = obj.get("motion") or {}
+    cov = obj.get("cover_mobile35") or {}
+    pac = obj.get("pacing") or {}
     return (
         obj.get("duration_s"),
         eb.get("integrated_lufs"),
         eb.get("true_peak_dbtp"),
         pcm.get("speech_to_bed_snr_db"),
-        obj.get("auto_flags"),
+        mot.get("delta_0_06s"),
+        mot.get("delta_0_14s"),
+        mot.get("frame0_mean_luma"),
+        mot.get("mid_mean_luma"),
+        cov.get("mean_luma"),
+        cov.get("white_void_ratio"),
+        cov.get("mobile35_edge_energy"),
+        cov.get("mobile35_contrast_std"),
+        pac.get("script_chars"),
+        tuple(obj.get("caption_issues") or ()),
+        tuple(obj.get("auto_flags") or ()),
     )
 
 
 # Always preserve non-selected candidates when re-auditing a subset (even if resume=False)
-should_load_prev = out_path.is_file() and (resume or bool(candidate_filter))
+should_load_prev = out_path.is_file() and (resume or bool(candidate_filter) or bool(rerun_filter))
 if should_load_prev:
     try:
         prev = json.loads(out_path.read_text(encoding="utf-8"))
         raw = prev.get("raw") or {}
         errors = list(prev.get("errors") or [])
         prev_obj = prev.get("objective") or {}
+        prev_ch_map = prev.get("channel_map") or {}
         for k, v in prev_obj.items():
             objective.setdefault(k, v)
         for k, v in (prev.get("format_map") or {}).items():
             format_map.setdefault(k, v)
-        for k, v in (prev.get("channel_map") or {}).items():
+        for k, v in prev_ch_map.items():
             channel_map.setdefault(k, v)
         if not calibration_notes_applied and prev.get("calibration_notes_applied"):
             calibration_notes_applied = True
 
-        # Invalidate selected candidates if explicitly forced (rerun_candidates or subset resume=False)
-        # OR if the candidate's rendered video objective telemetry changed since the checkpoint.
+        # Invalidate selected candidates if explicitly forced (rerun_candidates or subset resume=False),
+        # if channel routing changed, OR if the candidate's audio/visual/cover/caption telemetry changed.
         invalidated = []
         for cid in list(raw.keys()):
             ch = channel_map.get(cid, "")
             explicit_clear = (not resume and bool(candidate_filter) and _matches_filter(cid, ch, candidate_filter)) or (
                 bool(rerun_filter) and _matches_filter(cid, ch, rerun_filter)
             )
+            ch_changed = (
+                cid in doc.get("channel_map", {})
+                and cid in prev_ch_map
+                and doc["channel_map"][cid] != prev_ch_map[cid]
+            )
             obj_changed = (
                 cid in doc.get("objective", {})
                 and cid in prev_obj
                 and _obj_sig(doc["objective"][cid]) != _obj_sig(prev_obj[cid])
             )
-            if explicit_clear or obj_changed:
+            if explicit_clear or ch_changed or obj_changed:
                 raw.pop(cid, None)
                 errors = [e for e in errors if e.get("candidate_id") != cid]
                 invalidated.append(cid)
@@ -121,7 +140,8 @@ def _is_done(job):
     if not bucket:
         return False
     if job["kind"] == "director":
-        return isinstance(bucket.get("director"), dict)
+        d = bucket.get("director")
+        return isinstance(d, dict) and d.get("persona_id") == job["persona_id"]
     done_pids = {p.get("persona_id") for p in bucket.get("personas", []) if isinstance(p, dict)}
     return job["persona_id"] in done_pids
 

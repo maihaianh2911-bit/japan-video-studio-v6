@@ -1391,7 +1391,8 @@ def video_find(words, k, out):
     """The clips of a video: search — zero-key Commons 1080p/4K + SQL categories, Wikidata scientific taxon (video:wiki:),
     PeerTube SepiaSearch CC-BY/CC0 (video:peertube:), NOAA, NASA, or Internet Archive HD — saved as <k>-<n>.mp4 (no sound)."""
     import subprocess
-    if re.match(r"https?://\S+$", words):
+    is_direct_url = bool(re.match(r"https?://\S+$", words))
+    if is_direct_url:
         parts = urlsplit(words)
         if not parts.hostname or parts.username or parts.password or re.fullmatch(r"[0-9.:\[\]]+", parts.hostname):
             raise Unusable(f"video: unsupported address {words}")
@@ -1456,7 +1457,7 @@ def video_find(words, k, out):
             continue
         kept.append({**entry, "file": name, "seconds": round(seconds, 1), "width": width, "height": height,
                      "kind": "video"})
-    if not kept and len(candidates) == 1 and candidates[0][1] == BROWSER:
+    if not kept and is_direct_url:
         raise Unusable(f"video: could not load {words}")
     _split_multi_angle_clips(kept, k, out)
     return kept
@@ -1502,7 +1503,7 @@ def _compile_still_to_mp4(img_path: Path, out_mp4: Path, idx: int = 0, duration:
 
     w, h, fps = 1080, 1920, 30
     with Image.open(img_path) as raw:
-        src = flat(raw)
+        src = flat(upright(raw))
     sw, sh = src.size
     scale = max((w * 1.16) / max(1, sw), (h * 1.16) / max(1, sh))
     ow, oh = max(w + 4, round(sw * scale)), max(h + 4, round(sh * scale))
@@ -1555,16 +1556,22 @@ def file_find(path, k, out):
         next((source.with_suffix(ext) for ext in (".jpg", ".jpeg", ".png", ".webp") if source.with_suffix(ext).is_file()), None)
         if source.suffix.lower() == ".mp4" else None
     )
+    compiled_clip: Path | None = None
     if not source.is_file() and source.suffix.lower() == ".mp4":
         if still_src is not None:
-            _compile_still_to_mp4(still_src, source, idx=k)
-    if not source.is_file():
+            # Compile directly into out/ so stories/media/ stays clean and regenerating still_src never reuses stale .mp4
+            compiled_clip = out / f"{k}-1.mp4"
+            _compile_still_to_mp4(still_src, compiled_clip, idx=k)
+    if compiled_clip is None and not source.is_file():
         raise ValueError(f"file: must name a picture under stories/media/, got {path!r}")
-    if source.suffix.lower() in CLIP_SUFFIXES:   # a moving picture (news/clips.py): the clip and a still of it
+    if compiled_clip is not None or source.suffix.lower() in CLIP_SUFFIXES:   # a moving picture (news/clips.py): the clip and a still of it
         from .clips import probe, still
-        width, height, seconds = probe(source)
-        shutil.copyfile(source, out / f"{k}-1{source.suffix.lower()}")
-        still(source, seconds / 2, out / f"{k}-1.jpg")
+        clip_ext = ".mp4" if compiled_clip is not None else source.suffix.lower()
+        clip_dst = compiled_clip if compiled_clip is not None else (out / f"{k}-1{clip_ext}")
+        if compiled_clip is None:
+            shutil.copyfile(source, clip_dst)
+        width, height, seconds = probe(clip_dst)
+        still(clip_dst, seconds / 2, out / f"{k}-1.jpg")
         # a clip drawn here in code (tools/uchu_anim) names what it is drawn from in <name>.credit.txt, as a picture does
         credit = source.with_suffix(".credit.txt")
         drawn = credit.is_file() or (zu_spec is not None and zu_spec.is_file())
@@ -1576,7 +1583,7 @@ def file_find(path, k, out):
         return [{"title": source.name, "page": f"local:{path}", "width": width, "height": height, "license": "",
                  "license_url": "", "artist": artist,
                  "description": f"clip drawn in code: {path}" if drawn else f"clip from the source video: {path}",
-                 "file": f"{k}-1.jpg", "clip": f"{k}-1{source.suffix.lower()}", "seconds": round(seconds, 2)}]
+                 "file": f"{k}-1.jpg", "clip": f"{k}-1{clip_ext}", "seconds": round(seconds, 2)}]
     with Image.open(source) as original:
         picture = flat(upright(original))
     picture.thumbnail((LARGEST, LARGEST))

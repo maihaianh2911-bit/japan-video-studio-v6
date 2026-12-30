@@ -465,6 +465,7 @@ def main() -> int:
         checks.append((
             bm_res["top1_actual"] == "K01" and bm_res["top1_hit"] is True
             and bm_res["spearman_rho_score_vs_retention"] == 1.0
+            and bm_res["spearman_rho_watch_vs_retention"] == 1.0
             and "director_k08_nishimura" in bm_res["persona_adjustments"]
             and rec0["slug"] == "k01-slug" and rec0["saves"] == 300 and rec0["comments"] == 45,
             "v7.0 Lock: Gate 6 backtest normalizes mixed Short+Long rankings, calibrates Directors, and preserves all record fields",
@@ -482,7 +483,7 @@ def main() -> int:
         "v7.0 Lock: calibration_notes_applied=True prevents double-penalizing persona score_bias_offset",
     ))
 
-    # 32. v7.0 Lock: side_by_side_qc survives 0-byte corrupt cover, Vietnamese/CJK mixed labels, and 1-col header clipping
+    # 32. v7.0 Lock: side_by_side_qc survives 0-byte corrupt cover, multiline LLM fixes, Vietnamese/CJK mixed labels & 1-col clipping
     with tempfile.TemporaryDirectory() as td:
         bad_cov = Path(td) / "corrupt.jpg"
         bad_cov.write_bytes(b"")
@@ -490,20 +491,39 @@ def main() -> int:
         qc.render_qc_board(
             [{
                 "candidate_id": "K01",
-                "label": "K01 (#434) — 1972年沖縄返還・佐藤栄作の核密約とベトナム語 Đợt 1",
+                "label": "K01 (#434) — 1972年沖縄返還\n佐藤栄作の核密約とベトナム語 Đợt 1",
                 "verdict": "REVISE",
                 "cover_path": str(bad_cov),
-                "lines": ["FLAGS: LỖI NGHIÊM TRỌNG — テスト警告", "GATES: median_score 7.2 < 7.8"],
+                "lines": ["FLAGS: LỖI NGHIÊM TRỌNG\nテスト警告", "Fix1: 0:24の誤読を修正\n0:48の透かしを削除"],
             }],
             out_p,
-            title="TOKYO STUDIO v7.0 — Đợt 1 Bảng Duyệt Rất Dài Không Được Tràn Khung",
+            title="TOKYO STUDIO v7.0 — Đợt 1\nBảng Duyệt Rất Dài Không Được Tràn Khung",
             cols=1,
         )
         with Image.open(out_p) as im_b:
             ok_qc2 = out_p.is_file() and im_b.width == 608
         checks.append((
             ok_qc2,
-            "v7.0 Lock: side_by_side_qc handles corrupt covers, mixed Vietnamese+CJK fonts, and 1-column header clipping",
+            "v7.0 Lock: side_by_side_qc handles corrupt covers, multiline LLM strings, mixed VN+CJK fonts & 1-col header clipping",
+        ))
+
+    # 33. v7.0 Lock: _measure_cover_mobile35 survives 0-byte cover & same-batch EMA calibration is 100% idempotent
+    with tempfile.TemporaryDirectory() as td:
+        bad_c = Path(td) / "cover.jpg"
+        bad_c.write_bytes(b"")
+        obj_corrupt = kit.analyze_video_objective(Path(td) / "missing.mp4", bad_c, caption_text="テスト？ #a #b #c #d")
+        mem_idem = Path(td) / "CAL_IDEM.json"
+        mem_idem.write_text(kit.CALIBRATION_MEMORY_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        s_b1 = {"batch_id": "b1", "date": "2027-01-03", "spearman_rho_score_vs_retention": 0.9, "spearman_rho_watch_vs_retention": 0.9, "top1_hit": True, "flaw_recall_pct": None, "avg_watch_mae_s": 2.0, "hold_3s_mae_pct": 5.0, "persona_adjustments": {"k01_sato_kenichi": {"mean_error_vs_truth": 1.6, "recommended_bias_offset": -0.8, "n_samples": 1}}, "rows": []}
+        kit.apply_calibration_to_memory(s_b1, memory_path=mem_idem)
+        s_b2 = dict(s_b1, batch_id="b2", date="2027-01-10", persona_adjustments={"k01_sato_kenichi": {"mean_error_vs_truth": 0.2, "recommended_bias_offset": 0.0, "n_samples": 1}})
+        m_r1 = kit.apply_calibration_to_memory(s_b2, memory_path=mem_idem)
+        m_r2 = kit.apply_calibration_to_memory(s_b2, memory_path=mem_idem)
+        checks.append((
+            "COVER_UNREADABLE" in obj_corrupt["auto_flags"]
+            and m_r1["persona_calibration"]["k01_sato_kenichi"]["score_bias_offset"] == -0.48
+            and m_r2["persona_calibration"]["k01_sato_kenichi"]["score_bias_offset"] == -0.48,
+            "v7.0 Lock: corrupt cover emits COVER_UNREADABLE cleanly & Gate 6 EMA calibration is idempotent on same-batch re-runs",
         ))
 
     failed = [msg for ok, msg in checks if not ok]

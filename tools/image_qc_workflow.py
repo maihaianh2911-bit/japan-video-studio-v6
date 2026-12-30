@@ -16,6 +16,7 @@ Args:
 """
 import json
 import os
+import time
 from pathlib import Path
 
 spec_path = Path(args["spec_path"])
@@ -24,6 +25,7 @@ director_model = args.get("director_model", "inherit")
 max_concurrent = max(1, int(args.get("max_concurrent", 2)))
 resume = bool(args.get("resume", True))
 max_seconds = int(args.get("max_seconds", 1200))
+WORKFLOW_START = time.monotonic()
 
 spec = json.loads(spec_path.read_text(encoding="utf-8"))
 all_jobs = spec.get("jobs") or []
@@ -46,10 +48,18 @@ for _j in all_jobs:
     _seen_keys[_base] = _cnt
     _j["_key"] = _base if _cnt == 1 else f"{_base}#{_cnt}"
 
-# Fail fast if any target sheet image is missing on disk before spending agent turns
+# Fail fast if any target sheet image is missing or empty before spending agent turns
 _missing_sheets = []
 for _j in all_jobs:
-    _paths = _j.get("sheet_paths") or ([_j["sheet_path"]] if _j.get("sheet_path") else [])
+    if "sheet_paths" in _j and _j["sheet_paths"] is not None:
+        _raw_paths = _j["sheet_paths"]
+        _paths = [str(p).strip() for p in (_raw_paths if isinstance(_raw_paths, list) else [_raw_paths]) if str(p).strip()]
+    else:
+        _sp = str(_j.get("sheet_path") or "").strip()
+        _paths = [_sp] if _sp else []
+    if not _paths:
+        _missing_sheets.append(f"{_j['_key']}: no sheet_path/sheet_paths specified")
+        continue
     for _p in _paths:
         if not Path(_p).is_file():
             _missing_sheets.append(f"{_j['_key']}: {_p}")
@@ -66,7 +76,7 @@ if resume and out_path.is_file():
         errors = list(prev.get("errors") or [])
         log(f"Resumed Gate 3 checkpoint from {out_path} ({len(results)} sheet job(s) done).")
     except Exception as exc:
-        backup = out_path.with_suffix(out_path.suffix + ".corrupt")
+        backup = out_path.with_name(f"{out_path.name}.corrupt.{int(time.time())}")
         try:
             backup.write_bytes(out_path.read_bytes())
         except Exception:
@@ -78,11 +88,20 @@ for _j in all_jobs:
     _ch_counts[_j["channel_id"]] = _ch_counts.get(_j["channel_id"], 0) + 1
 
 
-def _is_done(job):
-    if job["_key"] in results:
-        return True
+def _resolved_result(job):
+    val = results.get(job["_key"])
+    if isinstance(val, dict):
+        return val
     # Backward compatibility with single-sheet legacy checkpoints keyed by bare channel_id
-    return _ch_counts.get(job["channel_id"], 0) == 1 and job["channel_id"] in results
+    if _ch_counts.get(job["channel_id"], 0) == 1:
+        legacy = results.get(job["channel_id"])
+        if isinstance(legacy, dict):
+            return legacy
+    return None
+
+
+def _is_done(job):
+    return _resolved_result(job) is not None
 
 
 pending = [j for j in all_jobs if not _is_done(j)]
@@ -91,7 +110,7 @@ log(f"Gate 3 Image QC: {len(pending)} pending / {len(all_jobs)} total (max_concu
 
 def flush():
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+    tmp_path = out_path.with_name(f"{out_path.name}.{os.getpid()}.{time.time_ns()}.tmp")
     tmp_path.write_text(
         json.dumps({"spec_path": str(spec_path), "results": results, "errors": errors}, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -103,6 +122,7 @@ async def run_one(job):
     ch = job["channel_id"]
     jkey = job["_key"]
     for attempt in range(2):
+        attempt_start = time.monotonic()
         try:
             res = await with_budget(
                 lambda: agent(
@@ -113,22 +133,37 @@ async def run_one(job):
                 ),
                 max_seconds=300,
             )
+            if not isinstance(res, dict):
+                raise ValueError(f"Gate 3 {jkey} returned non-dict verdict")
+            res["channel_id"] = ch
             results[jkey] = res
-            errors[:] = [e for e in errors if e.get("job_id") != jkey and not (e.get("job_id") is None and e.get("channel_id") == ch and _ch_counts.get(ch, 0) == 1)]
+            errors[:] = [
+                e for e in errors
+                if e.get("job_id") != jkey
+                and not (e.get("job_id") is None and e.get("channel_id") == ch and _ch_counts.get(ch, 0) == 1)
+            ]
             flush()
             return {"ok": True, "job_id": jkey, "channel_id": ch, "verdict": res.get("verdict")}
         except BudgetExceeded:
+            if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15 or (time.monotonic() - attempt_start) < 290:
+                raise
             if attempt == 0:
                 log(f"WARN Gate 3 {jkey} timed out, retrying once...")
                 continue
-            errors[:] = [e for e in errors if e.get("job_id") != jkey]
+            errors[:] = [
+                e for e in errors
+                if e.get("job_id") != jkey and not (e.get("job_id") is None and e.get("channel_id") == ch)
+            ]
             errors.append({"job_id": jkey, "channel_id": ch, "error": "timeout"})
             flush()
             return {"ok": False, "job_id": jkey, "channel_id": ch, "error": "timeout"}
         except Exception as exc:
             log(f"WARN Gate 3 {jkey} attempt {attempt + 1} failed: {exc}")
             if attempt == 1:
-                errors[:] = [e for e in errors if e.get("job_id") != jkey]
+                errors[:] = [
+                    e for e in errors
+                    if e.get("job_id") != jkey and not (e.get("job_id") is None and e.get("channel_id") == ch)
+                ]
                 errors.append({"job_id": jkey, "channel_id": ch, "error": str(exc)})
                 flush()
                 return {"ok": False, "job_id": jkey, "channel_id": ch, "error": str(exc)}
@@ -154,16 +189,27 @@ async def execute_all(scope):
     return outcomes
 
 
-all_outcomes = await with_budget(
-    execute_all,
-    max_agents=max(4, len(pending) * 2 + 2),
-    max_seconds=max_seconds,
-)
+try:
+    all_outcomes = await with_budget(
+        execute_all,
+        max_agents=max(4, len(pending) * 2 + 2),
+        max_seconds=max_seconds,
+    )
+except BudgetExceeded:
+    log("WARN outer Gate 3 budget reached — partial checkpoint preserved cleanly.")
+finally:
+    # Prune stale legacy bare-channel errors once all active jobs for that channel succeeded
+    for _ch in set(_ch_counts.keys()):
+        if all(_is_done(_j) for _j in all_jobs if _j["channel_id"] == _ch):
+            errors[:] = [e for e in errors if not (e.get("job_id") is None and e.get("channel_id") == _ch)]
+    flush()
 
-flush()
+active_results = {j["_key"]: _resolved_result(j) for j in all_jobs if _resolved_result(j) is not None}
 must_regen = [
-    k for k, r in sorted(results.items())
-    if isinstance(r, dict) and (r.get("must_regenerate_before_render") or str(r.get("verdict") or "").upper() in ("REVISE", "KILL"))
+    k for k, r in sorted(active_results.items())
+    if r.get("must_regenerate_before_render") or str(r.get("verdict") or "").upper() in ("REVISE", "KILL")
 ]
-log(f"Gate 3 complete: {len(results)}/{len(all_jobs)} audited, must_regenerate={must_regen}")
-print(json.dumps({"completed": len(results), "total": len(all_jobs), "must_regenerate": must_regen, "errors": len(errors)}))
+active_job_ids = {j["_key"] for j in all_jobs}
+active_errors = [e for e in errors if (e.get("job_id") in active_job_ids) or (e.get("job_id") is None and e.get("channel_id") in _ch_counts)]
+log(f"Gate 3 complete: {len(active_results)}/{len(all_jobs)} audited, must_regenerate={must_regen}")
+print(json.dumps({"completed": len(active_results), "total": len(all_jobs), "must_regenerate": must_regen, "errors": len(active_errors)}))

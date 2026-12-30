@@ -205,7 +205,10 @@ def publish_to_renders(slug: str, find_dir: Path, out_dir: Path) -> None:
 
         target = wt / slug
         target.mkdir(parents=True, exist_ok=True)
-        for name in ("video.mp4", "cover.jpg", "subtitles.srt", "credits.txt", "caption.txt"):
+        for name in (
+            "video.mp4", "cover.jpg", "cover_9x16.png", "cover_16x9.png",
+            "subtitles.srt", "credits.txt", "caption.txt", "sources.json", "script-ja.txt",
+        ):
             src = out_dir / name
             if src.exists():
                 shutil.copy2(src, target / name)
@@ -218,6 +221,19 @@ def publish_to_renders(slug: str, find_dir: Path, out_dir: Path) -> None:
             if (target / "find").exists():
                 shutil.rmtree(target / "find")
             shutil.copytree(find_dir, target / "find")
+        head_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=str(REPO), check=True, capture_output=True, text=True
+        ).stdout.strip()
+        from datetime import datetime, timezone
+        status_doc = {
+            "stage": "render",
+            "outcome": "ok",
+            "run_id": "local-turbo",
+            "run_url": "",
+            "commit": head_sha,
+            "published_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        (target / "status.json").write_text(json.dumps(status_doc, indent=1) + "\n", encoding="utf-8")
 
         subprocess.run(["git", "add", slug], cwd=str(wt), check=True)
         status = subprocess.run(["git", "status", "--porcelain"], cwd=str(wt), check=True, capture_output=True, text=True).stdout
@@ -267,7 +283,9 @@ def main() -> None:
         for ln in (sc.get("lines") or [])
     )
     has_role_vv = any(
-        isinstance(ln, dict) and str(ln.get("voice_role") or "").strip().lower().startswith("voicevox")
+        isinstance(ln, dict)
+        and bool(str(ln.get("voice_role") or "").strip())
+        and not str(ln.get("voice_role") or "").strip().lower().startswith("aivis")
         for sc in (story_meta.get("scenes") or []) if isinstance(sc, dict)
         for ln in (sc.get("lines") or [])
     )
@@ -285,6 +303,12 @@ def main() -> None:
          "--out", str(out_dir), "--also-stills", str(out_dir / "stills")],
         cwd=str(REPO), check=True,
     )
+    if (out_dir / "sources.json").is_file():
+        subprocess.run(
+            [sys.executable, str(REPO / "tools" / "credits.py"),
+             str(out_dir / "sources.json"), str(out_dir / "credits.txt")],
+            cwd=str(REPO), check=True,
+        )
     if cap_path.exists():
         shutil.copy2(cap_path, out_dir / "caption.txt")
     t_ren = time.perf_counter() - t_ren0

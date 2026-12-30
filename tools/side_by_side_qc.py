@@ -93,8 +93,13 @@ def _segment_runs(text: str) -> list[tuple[bool, str]]:
     return runs
 
 
+def _single_line(text: str) -> str:
+    return " ".join(str(text or "").splitlines()).strip()
+
+
 def _mixed_textlength(draw: ImageDraw.ImageDraw, text: str, cjk_font: ImageFont.ImageFont, vn_font: ImageFont.ImageFont) -> float:
-    return sum(draw.textlength(seg, font=cjk_font if is_cjk else vn_font) for is_cjk, seg in _segment_runs(text))
+    clean = _single_line(text)
+    return sum(draw.textlength(seg, font=cjk_font if is_cjk else vn_font) for is_cjk, seg in _segment_runs(clean))
 
 
 def _draw_mixed_text(
@@ -106,7 +111,7 @@ def _draw_mixed_text(
     fill: tuple[int, int, int],
 ) -> None:
     x, y = xy
-    for is_cjk, seg in _segment_runs(text):
+    for is_cjk, seg in _segment_runs(_single_line(text)):
         fnt = cjk_font if is_cjk else vn_font
         draw.text((x, y), seg, fill=fill, font=fnt)
         x += draw.textlength(seg, font=fnt)
@@ -190,6 +195,7 @@ def _trim_to_width(
     vn_font: ImageFont.ImageFont | None = None,
 ) -> str:
     """Trim Latin/CJK/Vietnamese strings cleanly by true rendered pixel width (zero card overflow)."""
+    text = _single_line(text)
     measure = (lambda s: _mixed_textlength(draw, s, font, vn_font)) if vn_font is not None else (lambda s: draw.textlength(s, font=font))
     if measure(text) <= max_w:
         return text

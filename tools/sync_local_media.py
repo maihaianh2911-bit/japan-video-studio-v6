@@ -59,7 +59,7 @@ def main() -> int:
                 res = music_file(words[len("file:"):].strip(), k, out)
             else:
                 res = file_find(words.strip(), k, out)
-        except (ValueError, Unusable) as exc:
+        except Exception as exc:
             msg = f"thiếu hoặc lỗi file local trong stories/media/ ở mục tìm kiếm số {k}: {exc}"
             _write_github_env("WHY", msg)
             print(f"error: sync_local_media: {msg}", file=sys.stderr)

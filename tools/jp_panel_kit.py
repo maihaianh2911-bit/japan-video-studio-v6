@@ -745,23 +745,32 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
 
 
 def _extract_frame_rgb(video_path: Path, ffmpeg_bin: str, ts: float, w: int = 270, h: int = 480) -> np.ndarray | None:
+    scale_expr = f"scale='if(gt(iw,ih),{max(w, h)},{min(w, h)})':'if(gt(iw,ih),{min(w, h)},{max(w, h)})'"
     proc = subprocess.run(
         [
             ffmpeg_bin, "-nostdin", "-hide_banner", "-loglevel", "error",
             "-ss", f"{ts:.2f}", "-i", str(video_path),
-            "-frames:v", "1", "-vf", f"scale={w}:{h}", "-f", "image2pipe", "-vcodec", "png", "-",
+            "-frames:v", "1", "-vf", scale_expr, "-f", "image2pipe", "-vcodec", "png", "-",
         ],
         capture_output=True, timeout=20,
     )
     if proc.returncode != 0 or not proc.stdout:
         return None
-    return np.asarray(Image.open(io.BytesIO(proc.stdout)).convert("RGB"), dtype=np.float32)
+    try:
+        with Image.open(io.BytesIO(proc.stdout)) as raw_im:
+            return np.asarray(raw_im.convert("RGB"), dtype=np.float32)
+    except Exception:
+        return None
 
 
 def _measure_cover_mobile35(cover_path: Path) -> dict[str, float]:
     if not cover_path.is_file():
         return {}
-    im = Image.open(cover_path).convert("RGB")
+    try:
+        with Image.open(cover_path) as raw_im:
+            im = raw_im.convert("RGB")
+    except Exception:
+        return {}
     arr = np.asarray(im, dtype=np.float32)
     luma = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
 
@@ -820,7 +829,9 @@ def analyze_video_objective(
 
     if cover_path and cover_path.is_file():
         result["cover_mobile35"] = _measure_cover_mobile35(cover_path)
-        if result["cover_mobile35"].get("white_void_ratio", 0.0) > 0.62:
+        if not result["cover_mobile35"]:
+            flags.append("COVER_UNREADABLE")
+        elif result["cover_mobile35"].get("white_void_ratio", 0.0) > 0.62:
             flags.append(f"COVER_WHITE_VOID ({result['cover_mobile35']['white_void_ratio']*100:.0f}% white)")
 
     clean_chars = len(re.sub(r"\s+", "", script_text or ""))
@@ -881,7 +892,7 @@ def analyze_video_objective(
         flags.append(
             f"AUDIO_LOW_SNR_NOISE_RISK (SNR05={pcm['speech_to_bed_snr_db']:.1f} dB < 13.0 dB, bed={pcm['bed_floor_rms_db']:.1f} dBFS)"
         )
-    if motion.get("delta_0_06s", 99.0) < 0.85:
+    if eff_fmt != "long_16x9" and motion.get("delta_0_06s", 99.0) < 0.85:
         flags.append(f"FRAME0_STATIC_FREEZE (delta_0_06s={motion['delta_0_06s']})")
     if eff_fmt == "short_9x16" and dur > 74.5:
         flags.append(f"SHORT_BLOATED_DURATION ({dur:.1f}s > 74.5s)")
@@ -1473,6 +1484,7 @@ def evaluate_backtest(
     rows: list[dict[str, Any]] = []
     pred_score_map: dict[str, float] = {}
     pred_watch_map: dict[str, float] = {}
+    pred_norm_watch_map: dict[str, float] = {}
     true_watch_map: dict[str, float] = {}
     true_norm_ret_map: dict[str, float] = {}
     true_views_map: dict[str, float] = {}
@@ -1499,9 +1511,11 @@ def evaluate_backtest(
         h3 = float(actual.get("hold_3s_pct") or 0.0)
         views = float(actual.get("views") or 0.0)
         q_flags = list(actual.get("quality_flags") or [])
+        pw = float(agg.get("predicted_avg_watch_s", 0.0))
 
         pred_score_map[cid] = float(agg.get("composite_score", 0.0))
-        pred_watch_map[cid] = float(agg.get("predicted_avg_watch_s", 0.0))
+        pred_watch_map[cid] = pw
+        pred_norm_watch_map[cid] = (pw / 180.0) if fmt == "long_16x9" else (pw / 30.0)
         true_watch_map[cid] = aw
         # Format-normalized retention prevents raw 480s Long avg_watch_s from falsely outranking 60s viral Shorts
         true_norm_ret_map[cid] = (aw / 180.0) if fmt == "long_16x9" else (aw / 30.0)
@@ -1546,9 +1560,10 @@ def evaluate_backtest(
 
     has_mixed_formats = len(set(fmt_by_cid.values())) > 1
     ret_target_map = true_norm_ret_map if has_mixed_formats else true_watch_map
+    pred_watch_target = pred_norm_watch_map if has_mixed_formats else pred_watch_map
     auto_ret_ranks = _rank_desc(ret_target_map)
     score_ranks = _rank_desc(pred_score_map)
-    watch_ranks = _rank_desc(pred_watch_map)
+    watch_ranks = _rank_desc(pred_watch_target)
     for r in rows:
         cid = r["candidate_id"]
         if r["actual_rank_retention"] is None:
@@ -1619,7 +1634,7 @@ def evaluate_backtest(
         "date": str(ground_truth.get("date") or today_iso),
         "label": str(ground_truth.get("label") or ""),
         "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, ret_target_map),
-        "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_map, ret_target_map),
+        "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_target, ret_target_map),
         "spearman_rho_score_vs_views": compute_spearman_rho(pred_score_map, true_views_map),
         "by_format": by_format,
         "top1_hit": best_pred_cid == best_true_cid,
@@ -1654,12 +1669,18 @@ def apply_calibration_to_memory(
     for pid, adj in backtest_summary.get("persona_adjustments", {}).items():
         default_w = 1.35 if str(pid).startswith("director_") else 1.0
         entry = pcal.setdefault(pid, {"weight": default_w, "score_bias_offset": 0.0, "notes": ""})
-        old_offset = float(entry.get("score_bias_offset", 0.0))
+        # Idempotent EMA: if re-running the exact same batch_id, blend from pre-batch baseline instead of drifting!
+        if entry.get("last_batch_id") == eff_batch:
+            base_offset = float(entry.get("prev_score_bias_offset", 0.0))
+        else:
+            base_offset = float(entry.get("score_bias_offset", 0.0))
+            entry["prev_score_bias_offset"] = base_offset
+            entry["last_batch_id"] = eff_batch
         new_offset = float(adj["recommended_bias_offset"])
         n_samp = int(adj.get("n_samples", 1))
         # Blend via conservative EMA when updating prior calibration from n=1 so single-video noise never whipsaws bias
-        if abs(old_offset) > 1e-6 and n_samp < 2:
-            eff_offset = round(0.6 * old_offset + 0.4 * new_offset, 2)
+        if abs(base_offset) > 1e-6 and n_samp < 2:
+            eff_offset = round(0.6 * base_offset + 0.4 * new_offset, 2)
         else:
             eff_offset = round(new_offset, 2)
         entry["score_bias_offset"] = max(-1.5, min(0.0, eff_offset))
@@ -1946,7 +1967,12 @@ def build_image_qc_prompt(
     """
     d = CHANNEL_DIRECTORS[channel_id]
     cfg = CHANNEL_ROUTING[channel_id]
-    sheet_list = [Path(p).resolve() for p in sheet_path] if isinstance(sheet_path, (list, tuple)) else [Path(sheet_path).resolve()]
+    if isinstance(sheet_path, (list, tuple)):
+        sheet_list = [Path(p).resolve() for p in sheet_path if str(p).strip()]
+    else:
+        sheet_list = [Path(sheet_path).resolve()] if str(sheet_path or "").strip() else []
+    if not sheet_list:
+        raise ValueError(f"Gate 3 build_image_qc_prompt for {channel_id} requires at least one sheet path")
     if len(sheet_list) == 1:
         read_instr = f"1. `read_file` でコンタクトシート／素材一覧画像 `{sheet_list[0]}`（ImageOptions: MediaResolution='high'）を1ターン目で確認せよ（外部コマンド不要）。"
     else:
@@ -1981,17 +2007,20 @@ def prepare_image_qc_spec(items: list[dict[str, Any]], *, verify_exists: bool = 
     jobs: list[dict[str, Any]] = []
     seen_job_ids: dict[str, int] = {}
     for item in items:
-        ch = str(item["channel_id"]).upper()
+        ch = _normalize_channel_code(item["channel_id"])
+        if not ch:
+            raise ValueError(f"Unknown channel_id in Gate 3 items: {item.get('channel_id')!r}")
         d = CHANNEL_DIRECTORS[ch]
-        raw_paths = item.get("sheet_paths")
-        if raw_paths:
+        if "sheet_paths" in item and item["sheet_paths"] is not None:
+            raw_paths = item["sheet_paths"]
             if isinstance(raw_paths, (str, Path)):
                 raw_paths = [raw_paths]
-            sheet_list = [Path(p).resolve() for p in raw_paths]
+            sheet_list = [Path(p).resolve() for p in raw_paths if str(p).strip()]
         else:
-            sheet_list = [Path(item["sheet_path"]).resolve()]
+            sp_raw = str(item.get("sheet_path") or "").strip()
+            sheet_list = [Path(sp_raw).resolve()] if sp_raw else []
         if not sheet_list:
-            raise ValueError(f"Gate 3 item for {ch} has no sheet_path/sheet_paths")
+            raise ValueError(f"Gate 3 item for {ch} has no non-empty sheet_path/sheet_paths")
         if verify_exists:
             missing = [str(p) for p in sheet_list if not p.is_file()]
             if missing:

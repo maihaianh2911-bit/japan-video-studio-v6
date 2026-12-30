@@ -160,7 +160,7 @@ jobs:
               fi
             fi
             # a search with a wish ("… => what the picture must show") is ranked: only then is the ranking installed
-            if [[ "$STAGE" == "find" ]] && grep -q ' => ' "stories/$STORY.json"; then echo "rank=yes" >> "$GITHUB_OUTPUT"; fi
+            if [[ "$STAGE" == "find" ]] && python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if any(search_parts(str(q))[2] for q in s) else 1)" "stories/$STORY.json"; then echo "rank=yes" >> "$GITHUB_OUTPUT"; fi
             # a story with picture effects ("fx") or display-font frames gets libraries and display fonts
             if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sys.exit(0 if any((d.get('fx') or {}).values()) or d.get('style') in ('chiri','fushi','misuteri','magazine','kotoba','otona','rekishi') else 1)" "stories/$STORY.json"; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
             if [[ "$STAGE" == "render" ]] && python -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding='utf-8')).get('style') in ('chiri','rekishi') else 1)" "stories/$STORY.json"; then echo "chiri=yes" >> "$GITHUB_OUTPUT"; fi
@@ -357,8 +357,13 @@ jobs:
           ls pictures | head -50 || true
           if [[ "$MODE" == "story" ]] && python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all((lambda p: p[0]=='file' or (p[0]=='music' and p[1].startswith('file:')))(search_parts(str(q))) for q in s) else 1)" "stories/$STORY.json"; then
             rm -rf pictures && mkdir -p pictures
-            python -m news.find "stories/$STORY.json" pictures
-            echo "LOCAL_SYNCED=yes" >> "$GITHUB_ENV"
+            if [[ "${{ steps.plan.outputs.stage }}" == "render" ]]; then
+              if ! python -m news.find "stories/$STORY.json" pictures; then
+                echo "WHY=lỗi đọc file local trong stories/media/ khi chuẩn bị render (ảnh/nhạc hỏng hoặc thiếu)" >> "$GITHUB_ENV"
+                exit 1
+              fi
+              echo "LOCAL_SYNCED=yes" >> "$GITHUB_ENV"
+            fi
           elif [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
             python tools/sync_local_media.py "stories/$STORY.json" pictures
           fi
@@ -594,7 +599,7 @@ jobs:
         run: |
           if [[ "$MODE" == "story" ]]; then
             if [[ ! -f pictures/index.json ]]; then
-              if grep -q ' => ' "stories/$STORY.json"; then
+              if python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if any(search_parts(str(q))[2] for q in s) else 1)" "stories/$STORY.json"; then
                 echo "WHY=chưa có renders/$STORY/find/index.json cho kịch bản có tìm kiếm xếp hạng (=>); hãy chạy stage: find trước khi chuyển sang render để tránh lệch thứ tự ảnh" >> "$GITHUB_ENV"
                 echo "::error::stories/$STORY.json has ranked wishes (=>) but renders/$STORY/find/index.json is missing; run stage: find first"
                 exit 1
