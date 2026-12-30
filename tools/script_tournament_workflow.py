@@ -20,6 +20,8 @@ Args:
   max_seconds (int, optional): Outer wall-clock cap in seconds (default: 2400).
 """
 import json
+import os
+import time
 from pathlib import Path
 
 spec_path = Path(args["tournament_spec_path"])
@@ -37,43 +39,47 @@ WRITER_SCHEMA = {
     "type": "object",
     "required": ["channel_id", "writer_id", "hook_0s_line", "title_ja", "script_ja", "caption_ja", "scene_notes"],
     "properties": {
-        "channel_id": {"type": "string"},
-        "writer_id": {"type": "string"},
-        "hook_0s_line": {"type": "string"},
-        "title_ja": {"type": "string"},
-        "script_ja": {"type": "string"},
-        "caption_ja": {"type": "string"},
+        "channel_id": {"type": "string", "minLength": 1},
+        "writer_id": {"type": "string", "minLength": 1},
+        "hook_0s_line": {"type": "string", "minLength": 1},
+        "title_ja": {"type": "string", "minLength": 1},
+        "script_ja": {"type": "string", "minLength": 50},
+        "caption_ja": {"type": "string", "minLength": 1},
         "scene_notes": {"type": "array", "items": {"type": "string"}},
     },
 }
 
-RANK_SCHEMA = {
-    "type": "object",
-    "required": [
-        "channel_id", "judge_id", "winner_option", "option_scores",
-        "winner_strengths", "winner_mandatory_fixes", "ai_smell_warnings",
-        "tts_homophone_warnings", "predicted_jp_comment",
-    ],
-    "properties": {
-        "channel_id": {"type": "string"},
-        "judge_id": {"type": "string"},
-        "winner_option": {"type": "string", "enum": ["OPT_1", "OPT_2", "OPT_3"]},
-        "option_scores": {
-            "type": "object",
-            "required": ["OPT_1", "OPT_2", "OPT_3"],
-            "properties": {
-                "OPT_1": {"type": "number", "minimum": 1.0, "maximum": 10.0},
-                "OPT_2": {"type": "number", "minimum": 1.0, "maximum": 10.0},
-                "OPT_3": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+
+def _make_rank_schema(opt_labels):
+    return {
+        "type": "object",
+        "required": [
+            "channel_id", "judge_id", "winner_option", "option_scores",
+            "winner_strengths", "winner_mandatory_fixes", "ai_smell_warnings",
+            "tts_homophone_warnings", "predicted_jp_comment",
+        ],
+        "properties": {
+            "channel_id": {"type": "string"},
+            "judge_id": {"type": "string"},
+            "winner_option": {"type": "string", "enum": list(opt_labels)},
+            "option_scores": {
+                "type": "object",
+                "required": list(opt_labels),
+                "properties": {
+                    lbl: {"type": "number", "minimum": 1.0, "maximum": 10.0}
+                    for lbl in opt_labels
+                },
             },
+            "winner_strengths": {"type": "array", "items": {"type": "string"}},
+            "winner_mandatory_fixes": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+            "ai_smell_warnings": {"type": "array", "items": {"type": "string"}},
+            "tts_homophone_warnings": {"type": "array", "items": {"type": "string"}},
+            "predicted_jp_comment": {"type": "string"},
         },
-        "winner_strengths": {"type": "array", "items": {"type": "string"}},
-        "winner_mandatory_fixes": {"type": "array", "items": {"type": "string"}, "minItems": 2},
-        "ai_smell_warnings": {"type": "array", "items": {"type": "string"}},
-        "tts_homophone_warnings": {"type": "array", "items": {"type": "string"}},
-        "predicted_jp_comment": {"type": "string"},
-    },
-}
+    }
+
+
+RANK_SCHEMA = _make_rank_schema(["OPT_1", "OPT_2", "OPT_3"])
 
 HOOK_LAB_SCHEMA = {
     "type": "object",
@@ -84,8 +90,8 @@ HOOK_LAB_SCHEMA = {
     "properties": {
         "channel_id": {"type": "string"},
         "hook_candidates": {"type": "array", "items": {"type": "string"}, "minItems": 6},
-        "winning_hook_0s": {"type": "string"},
-        "winning_cover_headline": {"type": "string"},
+        "winning_hook_0s": {"type": "string", "minLength": 1},
+        "winning_cover_headline": {"type": "string", "minLength": 1},
         "why_winner_stops_scroll": {"type": "string"},
     },
 }
@@ -108,16 +114,29 @@ DEBATE_KANA_SCHEMA = {
     },
 }
 
-state = {"drafts": {}, "rankings": {}, "champions": {}, "polish": {}, "errors": []}
+state = {"drafts": {}, "opt_maps": {}, "rankings": {}, "champions": {}, "polish": {}, "errors": []}
 if resume and out_path.is_file():
     try:
         prev = json.loads(out_path.read_text(encoding="utf-8"))
-        for k in ("drafts", "rankings", "champions", "polish", "errors"):
+        for k in ("drafts", "opt_maps", "rankings", "champions", "polish", "errors"):
             if k in prev:
                 state[k] = prev[k]
         log(f"Resumed tournament checkpoint from {out_path}.")
     except Exception as exc:
-        log(f"WARN could not resume {out_path}: {exc}")
+        backup = out_path.with_name(f"{out_path.name}.corrupt.{int(time.time())}")
+        try:
+            backup.write_bytes(out_path.read_bytes())
+        except Exception:
+            pass
+        raise RuntimeError(f"Tournament checkpoint {out_path} is corrupt (backed up to {backup}): {exc}") from exc
+
+
+def _draft_valid(dr):
+    return (
+        isinstance(dr, dict)
+        and len((dr.get("script_ja") or "").strip()) >= 50
+        and bool((dr.get("title_ja") or "").strip())
+    )
 
 
 def _chunks(items, width):
@@ -126,7 +145,9 @@ def _chunks(items, width):
 
 def flush():
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_path = out_path.with_name(f"{out_path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    tmp_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, out_path)
 
 
 async def run_writer(wjob):
@@ -142,17 +163,33 @@ async def run_writer(wjob):
                 lambda: agent(prompt=prompt, schema=WRITER_SCHEMA, role=f"{ch} | {wid}", model=writer_model),
                 max_seconds=420,
             )
+            if not _draft_valid(res):
+                raise ValueError(f"Writer {ch}/{wid} returned empty or truncated script_ja/title_ja")
+            res["channel_id"] = ch
+            res["writer_id"] = wid
             state["drafts"].setdefault(ch, {})[wid] = res
+            state["errors"] = [
+                e for e in state["errors"]
+                if not (e.get("phase") == "writer" and e.get("channel_id") == ch and e.get("writer_id") == wid)
+            ]
             flush()
             return {"ok": True, "channel_id": ch, "writer_id": wid, "result": res}
         except BudgetExceeded:
             if attempt == 0:
                 continue
+            state["errors"] = [
+                e for e in state["errors"]
+                if not (e.get("phase") == "writer" and e.get("channel_id") == ch and e.get("writer_id") == wid)
+            ]
             state["errors"].append({"phase": "writer", "channel_id": ch, "writer_id": wid, "error": "timeout"})
             flush()
             return {"ok": False, "channel_id": ch, "writer_id": wid}
         except Exception as exc:
             if attempt == 1:
+                state["errors"] = [
+                    e for e in state["errors"]
+                    if not (e.get("phase") == "writer" and e.get("channel_id") == ch and e.get("writer_id") == wid)
+                ]
                 state["errors"].append({"phase": "writer", "channel_id": ch, "writer_id": wid, "error": str(exc)})
                 flush()
                 return {"ok": False, "channel_id": ch, "writer_id": wid}
@@ -161,28 +198,45 @@ async def run_writer(wjob):
 async def run_judge(jjob):
     ch = jjob["channel_id"]
     jid = jjob["judge_id"]
+    j_schema = jjob.get("schema") or RANK_SCHEMA
     for attempt in range(2):
         try:
             res = await with_budget(
-                lambda: agent(prompt=jjob["prompt"], schema=RANK_SCHEMA, role=jjob["role"], model=judge_model),
+                lambda: agent(prompt=jjob["prompt"], schema=j_schema, role=jjob["role"], model=judge_model),
                 max_seconds=360,
             )
+            if not isinstance(res, dict) or not isinstance(res.get("option_scores"), dict):
+                raise ValueError(f"Judge {ch}/{jid} returned non-dict or missing option_scores")
+            res["channel_id"] = ch
+            res["judge_id"] = jid
             ranks_list = [
                 r for r in state["rankings"].get(ch, [])
                 if not (isinstance(r, dict) and r.get("judge_id") == jid)
             ]
             ranks_list.append(res)
             state["rankings"][ch] = ranks_list
+            state["errors"] = [
+                e for e in state["errors"]
+                if not (e.get("phase") == "judge" and e.get("channel_id") == ch and e.get("judge_id") == jid)
+            ]
             flush()
             return {"ok": True, "channel_id": ch, "judge_id": jid, "result": res}
         except BudgetExceeded:
             if attempt == 0:
                 continue
+            state["errors"] = [
+                e for e in state["errors"]
+                if not (e.get("phase") == "judge" and e.get("channel_id") == ch and e.get("judge_id") == jid)
+            ]
             state["errors"].append({"phase": "judge", "channel_id": ch, "judge_id": jid, "error": "timeout"})
             flush()
             return {"ok": False, "channel_id": ch, "judge_id": jid}
         except Exception as exc:
             if attempt == 1:
+                state["errors"] = [
+                    e for e in state["errors"]
+                    if not (e.get("phase") == "judge" and e.get("channel_id") == ch and e.get("judge_id") == jid)
+                ]
                 state["errors"].append({"phase": "judge", "channel_id": ch, "judge_id": jid, "error": str(exc)})
                 flush()
                 return {"ok": False, "channel_id": ch, "judge_id": jid}
@@ -192,7 +246,7 @@ async def execute_tournament(scope):
     phase(f"Phase 1: Divergent Japanese Scriptwriters (gentle max_concurrent={max_concurrent})")
     all_wjobs = [
         w for ch_cfg in channels for w in ch_cfg["writers"]
-        if w["writer_id"] not in (state["drafts"].get(w["channel_id"]) or {})
+        if not _draft_valid((state["drafts"].get(w["channel_id"]) or {}).get(w["writer_id"]))
     ]
     log(f"Launching {len(all_wjobs)} pending divergent writers across {len(channels)} channels (max_concurrent={max_concurrent})...")
     if all_wjobs:
@@ -207,16 +261,30 @@ async def execute_tournament(scope):
     for ch_cfg in channels:
         ch = ch_cfg["channel_id"]
         drafts_by_w = state["drafts"].get(ch, {})
-        ordered_w = [w["writer_id"] for w in ch_cfg["writers"] if w["writer_id"] in drafts_by_w]
+        ordered_w = [w["writer_id"] for w in ch_cfg["writers"] if _draft_valid(drafts_by_w.get(w["writer_id"]))]
         if len(ordered_w) < 2:
-            log(f"WARN {ch}: only {len(ordered_w)} draft(s) available, skipping blind tournament")
+            log(f"WARN {ch}: only {len(ordered_w)} valid draft(s) available, skipping blind tournament")
             continue
         # Deterministic rotation per channel so OPT_1 is not always Writer A
         rot = sum(ord(c) for c in ch) % len(ordered_w)
         rotated = ordered_w[rot:] + ordered_w[:rot]
-        opt_labels = ["OPT_1", "OPT_2", "OPT_3"][: len(rotated)]
+        opt_labels = [f"OPT_{i + 1}" for i in range(len(rotated))]
         opt_map = dict(zip(opt_labels, rotated))
         opt_maps[ch] = opt_map
+
+        # If the draft set changed across resumes (e.g. 2->3 drafts), invalidate prior OPT_* rankings so scores
+        # are NEVER misattributed to rotated writer slots.
+        prev_opt_map = state.setdefault("opt_maps", {}).get(ch)
+        if prev_opt_map != opt_map:
+            if state["rankings"].get(ch):
+                log(f"INFO {ch}: opt_map changed ({prev_opt_map} -> {opt_map}); resetting stale Phase 2 rankings.")
+            state["rankings"][ch] = []
+            state["opt_maps"][ch] = opt_map
+            flush()
+
+        j_schema = _make_rank_schema(opt_labels)
+        opt_list_str = " / ".join(opt_labels)
+        n_opts = len(opt_labels)
 
         done_jids = {r.get("judge_id") for r in state["rankings"].get(ch, []) if isinstance(r, dict)}
         bundle_parts = []
@@ -236,15 +304,16 @@ async def execute_tournament(scope):
                 continue
             full_prompt = (
                 jbase["prompt_prefix"]
-                + "\n【完全ブラインド比較対象（3案の執筆者・順序はシャッフル済み）】\n"
+                + f"\n【完全ブラインド比較対象（{n_opts}案の執筆者・順序はシャッフル済み）】\n"
                 + bundle_text
-                + f"\n上記3案（OPT_1 / OPT_2 / OPT_3）を厳格比較し、`channel_id`=\"{ch}\"、`judge_id`=\"{jbase['judge_id']}\" を入れて指定JSONスキーマで `finish` を呼べ（外部コマンド不要）。"
+                + f"\n上記{n_opts}案（{opt_list_str}）を厳格比較し、`channel_id`=\"{ch}\"、`judge_id`=\"{jbase['judge_id']}\" を入れて指定JSONスキーマで `finish` を呼べ（外部コマンド不要）。"
             )
             all_jjobs.append({
                 "channel_id": ch,
                 "judge_id": jbase["judge_id"],
                 "role": jbase["role"],
                 "prompt": full_prompt,
+                "schema": j_schema,
             })
 
     log(f"Launching {len(all_jjobs)} pending specialist Japanese judges across {len(opt_maps)} channels (max_concurrent={max_concurrent})...")
@@ -296,18 +365,28 @@ async def execute_tournament(scope):
             "tts_homophone_warnings": tts_warns[:8],
             "predicted_jp_comments": comments,
         }
+    # Persist Phase 2 champions immediately so an outer timeout in Phase 3 never loses Phase 2 winners
+    flush()
 
     phase(f"Phase 3 (v7.0): Hook Lab + Debate Comment Simulator & Kana/Fact Audit (max_concurrent={max_concurrent})")
     ch_meta = {c["channel_id"]: c for c in channels}
+    active_chs = [c["channel_id"] for c in channels if c["channel_id"] in state["champions"]]
     polish_jobs = []
-    for ch, champ in state["champions"].items():
+    for ch in active_chs:
+        champ = state["champions"][ch]
+        champ_wid = champ["champion_writer"]
         done_p = state["polish"].get(ch) or {}
+        if done_p.get("champion_writer") != champ_wid:
+            # Invalidate stale polish from a prior champion when resume crowns a different winner
+            done_p = {"champion_writer": champ_wid}
+            state["polish"][ch] = done_p
         dr = champ["champion_draft"]
-        cm = ch_meta.get(ch, {})
+        cm = ch_meta[ch]
         if "hook_lab" not in done_p:
             polish_jobs.append({
                 "kind": "hook_lab",
                 "channel_id": ch,
+                "champion_writer": champ_wid,
                 "role": f"{ch} | Hook Lab (6 Hooks + Cover 35%)",
                 "schema": HOOK_LAB_SCHEMA,
                 "prompt": (
@@ -326,6 +405,7 @@ async def execute_tournament(scope):
             polish_jobs.append({
                 "kind": "debate_kana",
                 "channel_id": ch,
+                "champion_writer": champ_wid,
                 "role": f"{ch} | Debate Room (6 JP) + Kana/Fact Audit",
                 "schema": DEBATE_KANA_SCHEMA,
                 "prompt": (
@@ -344,26 +424,44 @@ async def execute_tournament(scope):
     async def run_polish(pjob):
         ch = pjob["channel_id"]
         kind = pjob["kind"]
+        champ_wid = pjob["champion_writer"]
         for attempt in range(2):
             try:
                 res = await with_budget(
                     lambda: agent(prompt=pjob["prompt"], schema=pjob["schema"], role=pjob["role"], model=judge_model),
                     max_seconds=300,
                 )
-                state["polish"].setdefault(ch, {})[kind] = res
+                if not isinstance(res, dict):
+                    raise ValueError(f"Polish {ch}/{kind} returned non-dict result")
+                res["channel_id"] = ch
+                bucket = state["polish"].setdefault(ch, {"champion_writer": champ_wid})
+                bucket["champion_writer"] = champ_wid
+                bucket[kind] = res
                 if ch in state["champions"]:
                     state["champions"][ch][kind] = res
+                state["errors"] = [
+                    e for e in state["errors"]
+                    if not (e.get("phase") == kind and e.get("channel_id") == ch)
+                ]
                 flush()
                 return {"ok": True, "channel_id": ch, "kind": kind}
             except BudgetExceeded:
                 if attempt == 0:
                     log(f"WARN {pjob['role']} timed out, retrying once...")
                     continue
+                state["errors"] = [
+                    e for e in state["errors"]
+                    if not (e.get("phase") == kind and e.get("channel_id") == ch)
+                ]
                 state["errors"].append({"phase": kind, "channel_id": ch, "error": "timeout"})
                 flush()
                 return {"ok": False, "channel_id": ch, "kind": kind}
             except Exception as exc:
                 if attempt == 1:
+                    state["errors"] = [
+                        e for e in state["errors"]
+                        if not (e.get("phase") == kind and e.get("channel_id") == ch)
+                    ]
                     state["errors"].append({"phase": kind, "channel_id": ch, "error": str(exc)})
                     flush()
                     return {"ok": False, "channel_id": ch, "kind": kind}
@@ -374,20 +472,27 @@ async def execute_tournament(scope):
             _chunks(polish_jobs, max_concurrent),
             lambda batch: parallel(batch, run_polish) if len(batch) > 1 else run_polish(batch[0]),
         )
-    for ch, pdata in state["polish"].items():
-        if ch in state["champions"]:
-            state["champions"][ch].update(pdata)
+    for ch in active_chs:
+        pdata = state["polish"].get(ch) or {}
+        if pdata.get("champion_writer") == state["champions"][ch]["champion_writer"]:
+            for pkey in ("hook_lab", "debate_kana"):
+                if pkey in pdata:
+                    state["champions"][ch][pkey] = pdata[pkey]
 
     log("Total tournament tokens:", tokens_used(scope))
 
 
-await with_budget(
-    execute_tournament,
-    max_agents=len(channels) * 24 + 8,
-    max_seconds=max_seconds,
-)
+try:
+    await with_budget(
+        execute_tournament,
+        max_agents=len(channels) * 24 + 8,
+        max_seconds=max_seconds,
+    )
+except BudgetExceeded:
+    log("WARN outer tournament budget reached — partial checkpoint saved cleanly.")
+finally:
+    flush()
 
-flush()
 summary = {
     ch: {
         "winner": info["champion_writer"],

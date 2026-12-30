@@ -35,8 +35,9 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
     candidates = [
         r"C:\Windows\Fonts\meiryob.ttc" if bold else r"C:\Windows\Fonts\meiryo.ttc",
         r"C:\Windows\Fonts\YuGothB.ttc" if bold else r"C:\Windows\Fonts\YuGothM.ttc",
-        r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf",
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        r"C:\Windows\Fonts\segoeuib.ttf" if bold else r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     ]
     for path in candidates:
@@ -45,7 +46,81 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
                 return ImageFont.truetype(path, size=size)
             except Exception:
                 continue
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def _load_latin_vn_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
+    """Load a font with complete Latin + Vietnamese diacritic coverage (zero tofu on Windows/Linux)."""
+    candidates = [
+        r"C:\Windows\Fonts\segoeuib.ttf" if bold else r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    ]
+    for path in candidates:
+        if Path(path).is_file():
+            try:
+                return ImageFont.truetype(path, size=size)
+            except Exception:
+                continue
+    return _load_font(size, bold=bold)
+
+
+def _is_cjk_char(ch: str) -> bool:
+    o = ord(ch)
+    return (0x2E80 <= o <= 0x9FFF) or (0xF900 <= o <= 0xFAFF) or (0xFF00 <= o <= 0xFFEF) or (0x3000 <= o <= 0x30FF)
+
+
+def _segment_runs(text: str) -> list[tuple[bool, str]]:
+    if not text:
+        return []
+    runs: list[tuple[bool, str]] = []
+    cur_cjk = _is_cjk_char(text[0])
+    buf = [text[0]]
+    for ch in text[1:]:
+        is_c = _is_cjk_char(ch)
+        if is_c == cur_cjk:
+            buf.append(ch)
+        else:
+            runs.append((cur_cjk, "".join(buf)))
+            cur_cjk = is_c
+            buf = [ch]
+    runs.append((cur_cjk, "".join(buf)))
+    return runs
+
+
+def _mixed_textlength(draw: ImageDraw.ImageDraw, text: str, cjk_font: ImageFont.ImageFont, vn_font: ImageFont.ImageFont) -> float:
+    return sum(draw.textlength(seg, font=cjk_font if is_cjk else vn_font) for is_cjk, seg in _segment_runs(text))
+
+
+def _draw_mixed_text(
+    draw: ImageDraw.ImageDraw,
+    xy: tuple[float, float],
+    text: str,
+    cjk_font: ImageFont.ImageFont,
+    vn_font: ImageFont.ImageFont,
+    fill: tuple[int, int, int],
+) -> None:
+    x, y = xy
+    for is_cjk, seg in _segment_runs(text):
+        fnt = cjk_font if is_cjk else vn_font
+        draw.text((x, y), seg, fill=fill, font=fnt)
+        x += draw.textlength(seg, font=fnt)
+
+
+def _fit_letterbox(img: Image.Image, tw: int, th: int, bg: tuple[int, int, int] = (18, 22, 32)) -> Image.Image:
+    """Fit a landscape 16:9 image cleanly inside a portrait slot without losing 68% of its width."""
+    canvas = Image.new("RGB", (tw, th), bg)
+    scale = min(tw / max(img.width, 1), th / max(img.height, 1))
+    nw = max(1, int(round(img.width * scale)))
+    nh = max(1, int(round(img.height * scale)))
+    resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
+    canvas.paste(resized, ((tw - nw) // 2, (th - nh) // 2))
+    return canvas
 
 
 def _extract_mid_still(video_path: Path, ts: float = 12.0) -> Image.Image | None:
@@ -107,14 +182,21 @@ def _fit_cover(img: Image.Image, tw: int, th: int) -> Image.Image:
     return resized.crop((x0, y0, x0 + tw, y0 + th))
 
 
-def _trim_to_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont, max_w: int) -> str:
+def _trim_to_width(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.ImageFont,
+    max_w: int,
+    vn_font: ImageFont.ImageFont | None = None,
+) -> str:
     """Trim Latin/CJK/Vietnamese strings cleanly by true rendered pixel width (zero card overflow)."""
-    if draw.textlength(text, font=font) <= max_w:
+    measure = (lambda s: _mixed_textlength(draw, s, font, vn_font)) if vn_font is not None else (lambda s: draw.textlength(s, font=font))
+    if measure(text) <= max_w:
         return text
     lo, hi = 0, len(text)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        if draw.textlength(text[:mid] + "…", font=font) <= max_w:
+        if measure(text[:mid] + "…") <= max_w:
             lo = mid
         else:
             hi = mid - 1
@@ -124,7 +206,7 @@ def _trim_to_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFo
 def render_qc_board(
     items: list[dict[str, Any]],
     out_path: Path,
-    title: str = "TOKYO STUDIO v6.0 — 60-SECOND VISUAL & MULTIMODAL QC BOARD",
+    title: str = "TOKYO STUDIO v7.0 — 60-SECOND VISUAL & MULTIMODAL QC BOARD",
     cols: int = 4,
 ) -> Path:
     """Render a clean multi-card PNG board comparing all channels at 35% mobile scale."""
@@ -140,16 +222,18 @@ def render_qc_board(
     canvas = Image.new("RGB", (canvas_w, canvas_h), (14, 16, 22))
     draw = ImageDraw.Draw(canvas)
 
-    f_title = _load_font(28, bold=True)
-    f_h2 = _load_font(20, bold=True)
-    f_body = _load_font(15, bold=False)
-    f_small = _load_font(13, bold=False)
-    f_badge = _load_font(15, bold=True)
+    title_sz = 20 if cols < 2 else 28
+    f_title, f_title_vn = _load_font(title_sz, bold=True), _load_latin_vn_font(title_sz, bold=True)
+    f_h2, f_h2_vn = _load_font(20, bold=True), _load_latin_vn_font(20, bold=True)
+    f_body, f_body_vn = _load_font(15, bold=False), _load_latin_vn_font(15, bold=False)
+    f_small, f_small_vn = _load_font(13, bold=False), _load_latin_vn_font(13, bold=False)
+    f_badge = _load_latin_vn_font(15, bold=True)
 
-    # Header banner
+    # Header banner (strict width clip so 1-column boards never overflow right edge)
     draw.rectangle([0, 0, canvas_w, header_h], fill=(22, 26, 36))
     draw.rectangle([0, header_h - 3, canvas_w, header_h], fill=(220, 48, 60))
-    draw.text((pad, 24), title, fill=(246, 248, 252), font=f_title)
+    header_clipped = _trim_to_width(draw, str(title), f_title, canvas_w - 2 * pad, vn_font=f_title_vn)
+    _draw_mixed_text(draw, (pad, 26 if cols < 2 else 24), header_clipped, f_title, f_title_vn, fill=(246, 248, 252))
 
     verdict_colors = {
         "PASS": (22, 163, 74),
@@ -166,12 +250,13 @@ def render_qc_board(
         # Card surface
         draw.rounded_rectangle([x0, y0, x0 + card_w, y0 + card_h], radius=14, fill=(25, 29, 40), outline=(58, 66, 86), width=2)
 
-        # Card title & verdict pill
+        # Card title & verdict pill (width-clipped before pill at x0 + card_w - 116)
         label = str(item.get("label") or item.get("candidate_id") or f"Item {idx + 1}")
         verdict = str(item.get("verdict") or "REVISE").upper()
         v_col = verdict_colors.get(verdict, (100, 116, 139))
 
-        draw.text((x0 + 16, y0 + 14), label[:34], fill=(244, 247, 252), font=f_h2)
+        clipped_label = _trim_to_width(draw, label, f_h2, card_w - 144, vn_font=f_h2_vn)
+        _draw_mixed_text(draw, (x0 + 16, y0 + 14), clipped_label, f_h2, f_h2_vn, fill=(244, 247, 252))
         draw.rounded_rectangle([x0 + card_w - 116, y0 + 12, x0 + card_w - 14, y0 + 42], radius=8, fill=v_col)
         draw.text((x0 + card_w - 98, y0 + 17), verdict, fill=(255, 255, 255), font=f_badge)
 
@@ -180,51 +265,68 @@ def render_qc_board(
         py0 = y0 + 54
         cover_path = Path(item["cover_path"]) if item.get("cover_path") else None
         video_path = Path(item["video_path"]) if item.get("video_path") else None
+        dur_s = float(item.get("duration_s") or 0.0)
 
+        cover_ok = False
+        cover_landscape = False
         if cover_path and cover_path.is_file():
-            cov = _fit_cover(Image.open(cover_path).convert("RGB"), pw, ph)
-            cov = _draw_tiktok_mobile_overlay(cov)
-            canvas.paste(cov, (x0 + 16, py0))
-        else:
+            try:
+                with Image.open(cover_path) as raw_cov:
+                    cov_rgb = raw_cov.convert("RGB")
+                if cov_rgb.width > cov_rgb.height:
+                    cover_landscape = True
+                    cov = _fit_letterbox(cov_rgb, pw, ph)
+                else:
+                    cov = _fit_cover(cov_rgb, pw, ph)
+                    cov = _draw_tiktok_mobile_overlay(cov)
+                canvas.paste(cov, (x0 + 16, py0))
+                cover_ok = True
+            except Exception:
+                cover_ok = False
+        if not cover_ok:
             draw.rectangle([x0 + 16, py0, x0 + 16 + pw, py0 + ph], fill=(40, 44, 56))
+            draw.text((x0 + 56, py0 + ph // 2), "Cover unavailable", fill=(160, 170, 190), font=f_small_vn)
 
-        mid_im = _extract_mid_still(video_path, ts=12.0) if video_path else None
+        early_ts = min(12.0, max(1.0, dur_s * 0.25)) if dur_s > 0 else 12.0
+        late_ts = min(180.0, max(early_ts + 2.0, dur_s * 0.65)) if dur_s > 0 else 180.0
+        mid_im = _extract_mid_still(video_path, ts=early_ts) if video_path else None
         if mid_im is not None:
             if mid_im.width > mid_im.height:
-                # Long 16:9 video: stack TWO full-width uncropped 16:9 frames (t=12s + t=180s) cleanly!
+                # Long 16:9 video: stack TWO full-width uncropped 16:9 frames cleanly!
                 draw.rectangle([x0 + 16 + pw + 24, py0, x0 + 16 + 2 * pw + 24, py0 + ph], fill=(18, 22, 32))
                 sh_16x9 = int(round(pw * 9 / 16))
                 top_f = mid_im.resize((pw, sh_16x9), Image.Resampling.LANCZOS)
                 canvas.paste(top_f, (x0 + 16 + pw + 24, py0 + 44))
-                draw.text((x0 + 16 + pw + 30, py0 + 22), "16:9 Early Frame (t=12s)", fill=(180, 195, 220), font=f_small)
-                late_im = _extract_mid_still(video_path, ts=180.0) if video_path else None
+                draw.text((x0 + 16 + pw + 30, py0 + 22), f"16:9 Early Frame (t={early_ts:.0f}s)", fill=(180, 195, 220), font=f_small_vn)
+                late_im = _extract_mid_still(video_path, ts=late_ts) if video_path else None
                 if late_im is not None:
                     bot_f = late_im.resize((pw, sh_16x9), Image.Resampling.LANCZOS)
                     canvas.paste(bot_f, (x0 + 16 + pw + 24, py0 + 44 + sh_16x9 + 46))
-                    draw.text((x0 + 16 + pw + 30, py0 + 44 + sh_16x9 + 24), "16:9 Late Frame (t=180s)", fill=(180, 195, 220), font=f_small)
+                    draw.text((x0 + 16 + pw + 30, py0 + 44 + sh_16x9 + 24), f"16:9 Late Frame (t={late_ts:.0f}s)", fill=(180, 195, 220), font=f_small_vn)
             else:
                 mid_fit = _fit_cover(mid_im, pw, ph)
                 canvas.paste(mid_fit, (x0 + 16 + pw + 24, py0))
         else:
             draw.rectangle([x0 + 16 + pw + 24, py0, x0 + 16 + 2 * pw + 24, py0 + ph], fill=(35, 39, 52))
-            draw.text((x0 + 16 + pw + 74, py0 + ph // 2), "No mid frame", fill=(160, 170, 190), font=f_small)
+            draw.text((x0 + 16 + pw + 74, py0 + ph // 2), "No mid frame", fill=(160, 170, 190), font=f_small_vn)
 
         # Mini caption labels under previews
-        draw.text((x0 + 16, py0 + ph + 4), "Cover @ 35% Mobile + Safe-Zone", fill=(156, 168, 192), font=f_small)
-        right_lbl = "16:9 Uncropped Early + Late" if (mid_im is not None and mid_im.width > mid_im.height) else "Body Frame (t=12s)"
-        draw.text((x0 + 16 + pw + 24, py0 + ph + 4), right_lbl, fill=(156, 168, 192), font=f_small)
+        left_lbl = "16:9 Cover (no 9:16)" if cover_landscape else "Cover @ 35% Mobile + Safe-Zone"
+        draw.text((x0 + 16, py0 + ph + 4), left_lbl, fill=(156, 168, 192), font=f_small_vn)
+        right_lbl = "16:9 Uncropped Early + Late" if (mid_im is not None and mid_im.width > mid_im.height) else f"Body Frame (t={early_ts:.0f}s)"
+        draw.text((x0 + 16 + pw + 24, py0 + ph + 4), right_lbl, fill=(156, 168, 192), font=f_small_vn)
 
-        # Metrics block (strict pixel-width clipping so CJK & Vietnamese never overflow card edge)
+        # Metrics block (strict pixel-width clipping + mixed CJK/Vietnamese glyphs with zero tofu)
         my = py0 + ph + 28
         max_text_w = card_w - 32
         metrics_lines = item.get("lines") or []
         for li, line in enumerate(metrics_lines[:7]):
-            col = (252, 165, 165) if ("FLAG" in line or "HIGH" in line or "KILL" in line) else (224, 232, 245)
+            col = (252, 165, 165) if ("FLAG" in line or "HIGH" in line or "KILL" in line or "GATES:" in line) else (224, 232, 245)
             if li == 0:
                 col = (147, 197, 253)
-            use_font = f_body if li < 2 else f_small
-            clipped = _trim_to_width(draw, str(line), use_font, max_text_w)
-            draw.text((x0 + 16, my + li * 23), clipped, fill=col, font=use_font)
+            use_cjk, use_vn = (f_body, f_body_vn) if li < 2 else (f_small, f_small_vn)
+            clipped = _trim_to_width(draw, str(line), use_cjk, max_text_w, vn_font=use_vn)
+            _draw_mixed_text(draw, (x0 + 16, my + li * 23), clipped, use_cjk, use_vn, fill=col)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, format="PNG")
@@ -232,46 +334,62 @@ def render_qc_board(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render Tokyo Studio v6.0 60-Second Visual QC Board")
+    parser = argparse.ArgumentParser(description="Render Tokyo Studio v7.0 60-Second Visual QC Board")
     parser.add_argument("--packets-dir", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--report", default="")
-    parser.add_argument("--title", default="TOKYO STUDIO v6.0 — 60-SECOND VISUAL & MULTIMODAL QC BOARD")
+    parser.add_argument("--title", default="TOKYO STUDIO v7.0 — 60-SECOND VISUAL & MULTIMODAL QC BOARD")
     parser.add_argument("--cols", type=int, default=4)
     args = parser.parse_args(argv)
 
     pdir = Path(args.packets_dir)
-    rep = json.loads(Path(args.report).read_text(encoding="utf-8")) if args.report and Path(args.report).is_file() else {}
-    agg_map = rep.get("aggregated", {})
-    obj_map = rep.get("objective", {})
-    rows_by_cid = {r["candidate_id"]: r for r in rep.get("summary", {}).get("rows", [])}
+    if args.report:
+        rep_p = Path(args.report)
+        if not rep_p.is_file():
+            raise FileNotFoundError(f"--report file not found: {rep_p}")
+        rep = json.loads(rep_p.read_text(encoding="utf-8")) or {}
+    else:
+        rep = {}
+    agg_map = rep.get("aggregated") or {}
+    obj_map = rep.get("objective") or {}
+    rows_by_cid = {
+        r["candidate_id"]: r
+        for r in ((rep.get("summary") or {}).get("rows") or [])
+        if isinstance(r, dict) and r.get("candidate_id")
+    }
 
     items: list[dict[str, Any]] = []
     for sub in sorted(pdir.iterdir()):
         if not sub.is_dir():
             continue
+        if not any((sub / fn).is_file() for fn in ("video.mp4", "cover.jpg", "cover_9x16.png", "meta.json", "script.txt")):
+            continue
         cid = sub.name
-        agg = agg_map.get(cid, {})
-        obj = obj_map.get(cid, {})
-        row = rows_by_cid.get(cid, {})
-        ebur = obj.get("ebur128", {})
-        pcm = obj.get("pcm_audio", {})
-        mot = obj.get("motion", {})
+        agg = agg_map.get(cid) or {}
+        obj = obj_map.get(cid) or {}
+        row = rows_by_cid.get(cid) or {}
+        ebur = obj.get("ebur128") or {}
+        pcm = obj.get("pcm_audio") or {}
+        mot = obj.get("motion") or {}
 
         meta = json.loads((sub / "meta.json").read_text(encoding="utf-8")) if (sub / "meta.json").is_file() else {}
         if row:
-            ch_tag = f"{row['channel']} (#{row['issue']}) — {cid}"
+            ch_lbl = row.get("channel") or meta.get("channel") or cid
+            iss_lbl = f" (#{row['issue']})" if row.get("issue") not in (None, "") else ""
+            ch_tag = f"{ch_lbl}{iss_lbl} — {cid}"
         elif meta.get("channel") and meta.get("issue"):
             ch_tag = f"{meta['channel']} (#{meta['issue']}) — {meta.get('style', '')}"
         else:
             ch_tag = cid
-        hold_lbl = "15s" if agg.get("format_kind") == "long_16x9" else "3s"
+        is_long = agg.get("format_kind") == "long_16x9"
+        hold_lbl = "15s" if is_long else "3s"
+        hold_val = agg.get("predicted_15s_hold_pct", agg.get("predicted_3s_hold_pct", "?")) if is_long else agg.get("predicted_3s_hold_pct", "?")
         lines = [
-            f"Blind Panel: {agg.get('composite_score', '?')}/10 | Dir: {agg.get('director_score', '?')} | {hold_lbl}: {agg.get('predicted_3s_hold_pct', '?')}% | Watch: {agg.get('predicted_avg_watch_s', '?')}s",
+            f"Blind Panel: {agg.get('composite_score', '?')}/10 | Dir: {agg.get('director_score', '?')} | {hold_lbl}: {hold_val}% | Watch: {agg.get('predicted_avg_watch_s', '?')}s",
         ]
         if row:
             lines.append(
-                f"REAL TikTok: {row['actual_views']} views | Avg {row['actual_avg_watch_s']}s | Full {row['actual_full_watch_pct']}% | 3s {row['actual_hold_3s_pct']}%"
+                f"REAL TikTok: {row.get('actual_views', '?')} views | Avg {row.get('actual_avg_watch_s', '?')}s | Full {row.get('actual_full_watch_pct', '?')}% | 3s {row.get('actual_hold_3s_pct', '?')}%"
             )
         lines.append(
             f"Audio: {ebur.get('integrated_lufs', '?')} LUFS | SNR {pcm.get('speech_to_bed_snr_db', '?')} dB | NoiseRisk: {agg.get('audio_noise_flag_risk', '?')}"
@@ -281,13 +399,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         flags = agg.get("critical_flags") or []
         if flags:
-            lines.append(f"FLAGS: {', '.join(flags)[:62]}")
+            lines.append(f"FLAGS: {', '.join(str(x) for x in flags)}")
         failed_th = agg.get("failed_thresholds") or []
-        if failed_th and not flags:
-            lines.append(f"GATES: {', '.join(failed_th)[:62]}")
+        if failed_th:
+            lines.append(f"GATES: {', '.join(str(x) for x in failed_th)}")
         fixes = agg.get("top_3_fixes") or []
         if fixes:
-            lines.append(f"Fix1: {str(fixes[0])[:62]}")
+            lines.append(f"Fix1: {str(fixes[0])}")
 
         cov_9x16 = sub / "cover_9x16.png"
         chosen_cover = cov_9x16 if cov_9x16.is_file() else (sub / "cover.jpg")
@@ -297,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
             "verdict": agg.get("gate_verdict", "REVISE"),
             "cover_path": str(chosen_cover),
             "video_path": str(sub / "video.mp4"),
+            "duration_s": float(obj.get("duration_s") or 0.0),
             "lines": lines,
         })
 

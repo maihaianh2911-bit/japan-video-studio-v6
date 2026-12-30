@@ -376,6 +376,136 @@ def main() -> int:
             "v7.0 Lock: Gate 5 resolves lightweight qc_video.mp4 proxy when present to avoid >45MB read_file unavailable",
         ))
 
+    # 26. v7.0 Lock: Aggregator never false-PASSes missing Director, Director KILL, <4 persona quorum, or Long 15s/3s mix
+    agg_nodir = kit.aggregate_candidate_verdicts("K01", good_personas, None)
+    agg_dirkill = kit.aggregate_candidate_verdicts("K01", good_personas, dict(good_dir, verdict="KILL"))
+    agg_quorum = kit.aggregate_candidate_verdicts("K01", good_personas[:1], good_dir)
+    half15_p = [dict(p, overall_score=8.5, swipe_second=10.0 if i < 2 else 180.0) for i, p in enumerate(good_personas)]
+    dir_3s_only = dict(good_dir, overall_score=8.5, predicted_3s_hold_pct=100.0, predicted_avg_watch_s=200.0, persona_id="director_k08_nishimura")
+    agg_mix15 = kit.aggregate_candidate_verdicts("K08", half15_p, dir_3s_only, format_kind="long_16x9")
+    checks.append((
+        agg_nodir["gate_verdict"] != "PASS" and "DIRECTOR_AUDIT_MISSING" in agg_nodir["critical_flags"]
+        and agg_dirkill["gate_verdict"] == "KILL"
+        and agg_quorum["gate_verdict"] != "PASS" and any("INCOMPLETE_PERSONA_PANEL" in x for x in agg_quorum["failed_thresholds"])
+        and agg_mix15["predicted_15s_hold_pct"] == 50.0 and agg_mix15["gate_verdict"] == "REVISE",
+        "v7.0 Lock: Aggregator blocks missing Director, Director KILL, incomplete quorum, and Long 15s/3s blending",
+    ))
+
+    # 27. v7.0 Lock: Stale qc_video.mp4 (mtime < video.mp4) is never audited and unlinked when video.mp4 <= max_mb
+    import os
+    with tempfile.TemporaryDirectory() as td:
+        pdir_st = Path(td) / "K10"
+        pdir_st.mkdir()
+        vp = pdir_st / "video.mp4"
+        qp = pdir_st / "qc_video.mp4"
+        qp.write_bytes(b"1" * 180_000)
+        vp.write_bytes(b"0" * 50_000)
+        os.utime(qp, (1_700_000_000, 1_700_000_000))
+        os.utime(vp, (1_700_000_100, 1_700_000_100))
+        res_stale = kit._resolve_audit_video_path(pdir_st)
+        res_ens = kit._ensure_qc_proxy(vp)
+        checks.append((
+            res_stale.name == "video.mp4" and res_ens.name == "video.mp4" and not qp.exists(),
+            "v7.0 Lock: Gate 5 invalidates and cleans up stale qc_video.mp4 after re-render",
+        ))
+
+    # 28. v7.0 Lock: Channel resolution handles K06 folder without meta.json & script-only Director omits video read_file
+    with tempfile.TemporaryDirectory() as td:
+        pk_root = Path(td) / "packets"
+        k06_d = pk_root / "K06"
+        k06_d.mkdir(parents=True)
+        (k06_d / "script.txt").write_text("ナポレオンの遠征", encoding="utf-8")
+        (pk_root / "stray_notes").mkdir()  # empty non-packet dir must be skipped
+        bj = kit.prepare_blind_jobs(pk_root, multimodal=False, use_calibration_notes=True)
+        dir_job = [j for j in bj["jobs"] if j["kind"] == "director"][0]
+        checks.append((
+            bj["channel_map"] == {"K06": "K06"}
+            and bj["format_map"] == {"K06": "long_16x9"}
+            and bj["calibration_notes_applied"] is True
+            and "read_file" not in dir_job["prompt"],
+            "v7.0 Lock: prepare_blind_jobs routes K06 without meta.json, skips stray dirs, and honors --script-only for Directors",
+        ))
+
+    # 29. v7.0 Lock: Objective analyzer promotes credits.txt leak to auto_flags even without video.mp4 & flags Long missing 9:16 cover
+    with tempfile.TemporaryDirectory() as td:
+        obj_bad = kit.analyze_video_objective(
+            Path(td) / "missing.mp4", None, caption_text="解説！詳しくは credits.txt #歴史 #日本史 #雑学 #学び",
+            genre_jp="世界史", format_kind="long_16x9",
+        )
+        checks.append((
+            any("credits" in f.lower() for f in obj_bad["auto_flags"])
+            and "VIDEO_MISSING" in obj_bad["auto_flags"]
+            and "LONG_MISSING_COVER_9X16" in obj_bad["auto_flags"],
+            "v7.0 Lock: analyze_video_objective flags credits.txt leaks, missing video, and missing Long cover_9x16.png",
+        ))
+
+    # 30. v7.0 Lock: Gate 6 backtest handles mixed Short+Long rankings, missing rank_retention, Director cal & batch fields
+    with tempfile.TemporaryDirectory() as td:
+        bt_mix = {
+            "batch_id": "batch_2_2027_01_10",
+            "date": "2027-01-10",
+            "items": [
+                {"cid": "K01", "channel": "K01", "issue": 10, "slug": "k01-slug", "actual": {"views": 50000, "avg_watch_s": 35.0, "full_watch_pct": 40.0, "hold_3s_pct": 70.0, "likes": 1200, "comments": 45, "shares": 80, "saves": 300, "follows": 60}},
+                {"cid": "K08", "channel": "K08", "issue": 11, "slug": "k08-slug", "actual": {"views": 150, "avg_watch_s": 50.0, "full_watch_pct": 4.0, "hold_3s_pct": 25.0, "likes": 1, "comments": 0, "shares": 0, "saves": 0, "follows": 0}},
+            ],
+        }
+        bt_mix_agg = {
+            "K01": {"format_kind": "short_9x16", "composite_score": 9.0, "director_score": 9.0, "predicted_3s_hold_pct": 85.0, "predicted_avg_watch_s": 34.0, "gate_verdict": "PASS"},
+            "K08": {"format_kind": "long_16x9", "composite_score": 4.5, "director_score": 4.5, "predicted_3s_hold_pct": 30.0, "predicted_avg_watch_s": 45.0, "gate_verdict": "KILL"},
+        }
+        bt_mix_raw = {
+            "K01": {"personas": [{"persona_id": "k01_sato_kenichi", "overall_score": 9.0}], "director": {"persona_id": "director_k01_kuroda", "overall_score": 9.0}},
+            "K08": {"personas": [{"persona_id": "k08_takeda_hiroshi", "overall_score": 6.5}], "director": {"persona_id": "director_k08_nishimura", "overall_score": 6.5}},
+        }
+        bm_res = kit.evaluate_backtest(bt_mix_agg, bt_mix_raw, bt_mix)
+        mem_m = Path(td) / "CAL_M.json"
+        mem_m.write_text(kit.CALIBRATION_MEMORY_PATH.read_text(encoding="utf-8"), encoding="utf-8")
+        m_out = kit.apply_calibration_to_memory(bm_res, memory_path=mem_m)
+        rec0 = m_out["batches"][-1]["records"][0]
+        checks.append((
+            bm_res["top1_actual"] == "K01" and bm_res["top1_hit"] is True
+            and bm_res["spearman_rho_score_vs_retention"] == 1.0
+            and "director_k08_nishimura" in bm_res["persona_adjustments"]
+            and rec0["slug"] == "k01-slug" and rec0["saves"] == 300 and rec0["comments"] == 45,
+            "v7.0 Lock: Gate 6 backtest normalizes mixed Short+Long rankings, calibrates Directors, and preserves all record fields",
+        ))
+
+    # 31. v7.0 Lock: No double-penalty calibration when calibration_notes_applied=True
+    cal_mem = {
+        "persona_calibration": {pid: {"weight": 1.0, "score_bias_offset": -0.8} for pid in kit.CHANNEL_ROUTING["K01"]["personas"]},
+        "pass_thresholds": mem["pass_thresholds"],
+    }
+    agg_once = kit.aggregate_candidate_verdicts("K01", good_personas, good_dir, memory=cal_mem, calibration_notes_applied=False)
+    agg_no_dbl = kit.aggregate_candidate_verdicts("K01", good_personas, good_dir, memory=cal_mem, calibration_notes_applied=True)
+    checks.append((
+        abs(agg_once["median_persona_score"] - 7.6) < 0.05 and abs(agg_no_dbl["median_persona_score"] - 8.4) < 0.05,
+        "v7.0 Lock: calibration_notes_applied=True prevents double-penalizing persona score_bias_offset",
+    ))
+
+    # 32. v7.0 Lock: side_by_side_qc survives 0-byte corrupt cover, Vietnamese/CJK mixed labels, and 1-col header clipping
+    with tempfile.TemporaryDirectory() as td:
+        bad_cov = Path(td) / "corrupt.jpg"
+        bad_cov.write_bytes(b"")
+        out_p = Path(td) / "qc1.png"
+        qc.render_qc_board(
+            [{
+                "candidate_id": "K01",
+                "label": "K01 (#434) — 1972年沖縄返還・佐藤栄作の核密約とベトナム語 Đợt 1",
+                "verdict": "REVISE",
+                "cover_path": str(bad_cov),
+                "lines": ["FLAGS: LỖI NGHIÊM TRỌNG — テスト警告", "GATES: median_score 7.2 < 7.8"],
+            }],
+            out_p,
+            title="TOKYO STUDIO v7.0 — Đợt 1 Bảng Duyệt Rất Dài Không Được Tràn Khung",
+            cols=1,
+        )
+        with Image.open(out_p) as im_b:
+            ok_qc2 = out_p.is_file() and im_b.width == 608
+        checks.append((
+            ok_qc2,
+            "v7.0 Lock: side_by_side_qc handles corrupt covers, mixed Vietnamese+CJK fonts, and 1-column header clipping",
+        ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

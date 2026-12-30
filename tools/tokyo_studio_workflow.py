@@ -18,7 +18,10 @@ Args:
   max_seconds (int, optional): Wall-clock safety cap in seconds (default: 3600).
   per_agent_seconds (int, optional): Per-agent wall-clock cap in seconds (default: 600).
 """
+import asyncio
 import json
+import os
+import time
 from pathlib import Path
 
 jobs_path = Path(args["jobs_path"])
@@ -27,21 +30,49 @@ persona_model = args.get("persona_model", "inherit")
 director_model = args.get("director_model", "inherit")
 max_concurrent = max(1, int(args.get("max_concurrent", 2)))
 long_max_concurrent = max(1, int(args.get("long_max_concurrent", 1)))
-candidate_filter = set(args.get("candidate_ids") or [])
+candidate_filter = {str(x).strip().upper() for x in (args.get("candidate_ids") or []) if str(x).strip()}
+rerun_filter = {str(x).strip().upper() for x in (args.get("rerun_candidates") or args.get("force_candidates") or []) if str(x).strip()}
 resume = bool(args.get("resume", True))
 max_seconds = int(args.get("max_seconds", 3600))
 per_agent_seconds = int(args.get("per_agent_seconds", 600))
+
+WORKFLOW_START = time.monotonic()
+FLUSH_LOCK = asyncio.Lock()
 
 doc = json.loads(jobs_path.read_text(encoding="utf-8"))
 all_jobs = doc["jobs"]
 objective = dict(doc.get("objective", {}))
 format_map = dict(doc.get("format_map", {}))
 channel_map = dict(doc.get("channel_map", {}))
+calibration_notes_applied = bool(doc.get("calibration_notes_applied", False))
 
 raw = {}
 errors = []
 
-if resume and out_path.is_file():
+
+def _matches_filter(cid, ch, filt):
+    if not filt:
+        return True
+    return str(cid).strip().upper() in filt or str(ch or "").strip().upper() in filt
+
+
+def _obj_sig(obj):
+    if not isinstance(obj, dict):
+        return None
+    eb = obj.get("ebur128") or {}
+    pcm = obj.get("pcm_audio") or {}
+    return (
+        obj.get("duration_s"),
+        eb.get("integrated_lufs"),
+        eb.get("true_peak_dbtp"),
+        pcm.get("speech_to_bed_snr_db"),
+        obj.get("auto_flags"),
+    )
+
+
+# Always preserve non-selected candidates when re-auditing a subset (even if resume=False)
+should_load_prev = out_path.is_file() and (resume or bool(candidate_filter))
+if should_load_prev:
     try:
         prev = json.loads(out_path.read_text(encoding="utf-8"))
         raw = prev.get("raw") or {}
@@ -53,9 +84,36 @@ if resume and out_path.is_file():
             format_map.setdefault(k, v)
         for k, v in (prev.get("channel_map") or {}).items():
             channel_map.setdefault(k, v)
-        log(f"Resumed checkpoint from {out_path} ({len(raw)} candidate(s) with prior data).")
+        if not calibration_notes_applied and prev.get("calibration_notes_applied"):
+            calibration_notes_applied = True
+
+        # Invalidate selected candidates if explicitly forced (rerun_candidates or subset resume=False)
+        # OR if the candidate's rendered video objective telemetry changed since the checkpoint.
+        invalidated = []
+        for cid in list(raw.keys()):
+            ch = channel_map.get(cid, "")
+            explicit_clear = (not resume and bool(candidate_filter) and _matches_filter(cid, ch, candidate_filter)) or (
+                bool(rerun_filter) and _matches_filter(cid, ch, rerun_filter)
+            )
+            obj_changed = (
+                cid in doc.get("objective", {})
+                and cid in prev_obj
+                and _obj_sig(doc["objective"][cid]) != _obj_sig(prev_obj[cid])
+            )
+            if explicit_clear or obj_changed:
+                raw.pop(cid, None)
+                errors = [e for e in errors if e.get("candidate_id") != cid]
+                invalidated.append(cid)
+        if invalidated:
+            log(f"Invalidated prior verdicts for re-audit: {sorted(invalidated)} (preserved {len(raw)} other candidate(s)).")
+        log(f"Loaded checkpoint from {out_path} ({len(raw)} candidate(s) retained).")
     except Exception as exc:
-        log(f"WARN could not resume {out_path}: {exc}")
+        backup = out_path.with_name(f"{out_path.name}.corrupt.{int(time.time())}")
+        try:
+            backup.write_bytes(out_path.read_bytes())
+        except Exception:
+            pass
+        raise RuntimeError(f"Gate 5 checkpoint {out_path} is corrupt (backed up to {backup}): {exc}") from exc
 
 
 def _is_done(job):
@@ -63,15 +121,21 @@ def _is_done(job):
     if not bucket:
         return False
     if job["kind"] == "director":
-        return bool(bucket.get("director"))
+        return isinstance(bucket.get("director"), dict)
     done_pids = {p.get("persona_id") for p in bucket.get("personas", []) if isinstance(p, dict)}
     return job["persona_id"] in done_pids
 
 
 selected_jobs = [
     j for j in all_jobs
-    if (not candidate_filter or j["candidate_id"] in candidate_filter)
+    if _matches_filter(j["candidate_id"], j.get("channel_id") or channel_map.get(j["candidate_id"], ""), candidate_filter)
 ]
+selection_warning = ""
+if candidate_filter and not selected_jobs:
+    avail = sorted({f"{j['candidate_id']}({j.get('channel_id', '?')})" for j in all_jobs})
+    selection_warning = f"candidate_ids filter {sorted(candidate_filter)} matched 0 jobs! Available: {avail}"
+    log(f"WARN {selection_warning}")
+
 pending_jobs = [j for j in selected_jobs if not _is_done(j)]
 skipped_count = len(selected_jobs) - len(pending_jobs)
 
@@ -81,9 +145,10 @@ log(
 )
 
 
-def flush_checkpoint():
+def flush_checkpoint_sync():
     payload = {
         "jobs_path": str(jobs_path),
+        "calibration_notes_applied": calibration_notes_applied,
         "objective": objective,
         "format_map": format_map,
         "channel_map": channel_map,
@@ -91,12 +156,21 @@ def flush_checkpoint():
         "errors": errors,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp_path = out_path.with_name(f"{out_path.name}.{os.getpid()}.{time.time_ns()}.tmp")
+    tmp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, out_path)
+
+
+async def flush_checkpoint():
+    async with FLUSH_LOCK:
+        flush_checkpoint_sync()
 
 
 def _is_long_candidate(cid, job_list):
     dur = float((objective.get(cid) or {}).get("duration_s") or 0.0)
     if dur >= 120.0:
+        return True
+    if format_map.get(cid) == "long_16x9":
         return True
     return any(j.get("channel_id") in ("K06", "K08") for j in job_list)
 
@@ -138,29 +212,50 @@ async def run_single_judge(job):
                 ),
                 max_seconds=per_agent_seconds,
             )
-            bucket = raw.setdefault(cid, {"personas": [], "director": None})
-            if job["kind"] == "director":
-                bucket["director"] = res
-            else:
-                bucket["personas"] = [
-                    p for p in bucket.get("personas", [])
-                    if not (isinstance(p, dict) and p.get("persona_id") == pid)
+            if not isinstance(res, dict):
+                raise ValueError(f"Agent {cid}/{pid} returned non-dict verdict")
+            res["candidate_id"] = cid
+            res["persona_id"] = pid
+            async with FLUSH_LOCK:
+                bucket = raw.setdefault(cid, {"personas": [], "director": None})
+                if job["kind"] == "director":
+                    bucket["director"] = res
+                else:
+                    bucket["personas"] = [
+                        p for p in bucket.get("personas", [])
+                        if not (isinstance(p, dict) and p.get("persona_id") == pid)
+                    ]
+                    bucket["personas"].append(res)
+                errors[:] = [
+                    e for e in errors
+                    if not (e.get("candidate_id") == cid and e.get("persona_id") == pid)
                 ]
-                bucket["personas"].append(res)
-            flush_checkpoint()
+                flush_checkpoint_sync()
             return {"ok": True, "candidate_id": cid, "persona_id": pid}
         except BudgetExceeded:
+            if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15:
+                raise
             if attempt == 0:
                 log(f"WARN {job['role']} timed out at {per_agent_seconds}s, retrying once...")
                 continue
-            errors.append({"candidate_id": cid, "persona_id": pid, "error": f"timeout>{per_agent_seconds}s"})
-            flush_checkpoint()
+            async with FLUSH_LOCK:
+                errors[:] = [
+                    e for e in errors
+                    if not (e.get("candidate_id") == cid and e.get("persona_id") == pid)
+                ]
+                errors.append({"candidate_id": cid, "persona_id": pid, "error": f"timeout>{per_agent_seconds}s"})
+                flush_checkpoint_sync()
             return {"ok": False, "candidate_id": cid, "persona_id": pid, "error": "timeout"}
         except Exception as exc:
             log(f"WARN {job['role']} attempt {attempt + 1} failed: {exc}")
             if attempt == 1:
-                errors.append({"candidate_id": cid, "persona_id": pid, "error": str(exc)})
-                flush_checkpoint()
+                async with FLUSH_LOCK:
+                    errors[:] = [
+                        e for e in errors
+                        if not (e.get("candidate_id") == cid and e.get("persona_id") == pid)
+                    ]
+                    errors.append({"candidate_id": cid, "persona_id": pid, "error": str(exc)})
+                    flush_checkpoint_sync()
                 return {"ok": False, "candidate_id": cid, "persona_id": pid, "error": str(exc)}
 
 
@@ -184,24 +279,28 @@ async def execute_all(scope):
     return outcomes
 
 
-all_outcomes = await with_budget(
-    execute_all,
-    max_agents=max(4, len(pending_jobs) * 2 + 4),
-    max_seconds=max_seconds,
-)
+all_outcomes = []
+try:
+    all_outcomes = await with_budget(
+        execute_all,
+        max_agents=max(4, len(pending_jobs) * 2 + 4),
+        max_seconds=max_seconds,
+    )
+except BudgetExceeded:
+    log("WARN outer Gate 5 workflow budget reached — partial checkpoint preserved cleanly.")
+finally:
+    flush_checkpoint_sync()
 
-flush_checkpoint()
-ok_now = sum(1 for o in all_outcomes if o["ok"])
+ok_now = sum(1 for o in all_outcomes if o.get("ok"))
 total_done = sum(1 for j in selected_jobs if _is_done(j))
 log(f"Completed {ok_now}/{len(pending_jobs)} new audits ({total_done}/{len(selected_jobs)} selected total) -> {out_path}")
-print(
-    json.dumps(
-        {
-            "completed_now": ok_now,
-            "completed_total": total_done,
-            "selected_total": len(selected_jobs),
-            "errors": len(errors),
-            "out_path": str(out_path),
-        }
-    )
-)
+out_summary = {
+    "completed_now": ok_now,
+    "completed_total": total_done,
+    "selected_total": len(selected_jobs),
+    "errors": len(errors),
+    "out_path": str(out_path),
+}
+if selection_warning:
+    out_summary["warning"] = selection_warning
+print(json.dumps(out_summary, ensure_ascii=False))

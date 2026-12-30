@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 import io
 import json
 import math
+import os
 from pathlib import Path
 import re
 import statistics
@@ -656,6 +657,7 @@ DIRECTOR_VERDICT_SCHEMA: dict[str, Any] = {
         "persona_id": {"type": "string"},
         "overall_score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
         "predicted_3s_hold_pct": {"type": "number", "minimum": 0.0, "maximum": 100.0},
+        "predicted_15s_hold_pct": {"type": "number", "minimum": 0.0, "maximum": 100.0},
         "predicted_avg_watch_s": {"type": "number", "minimum": 0.0, "maximum": 600.0},
         "predicted_full_watch_pct": {"type": "number", "minimum": 0.0, "maximum": 100.0},
         "audio_score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
@@ -672,6 +674,12 @@ DIRECTOR_VERDICT_SCHEMA: dict[str, Any] = {
         "top_3_fixes": {"type": "array", "items": {"type": "string"}, "minItems": 3},
         "verdict": {"type": "string", "enum": ["PASS", "REVISE", "KILL"]},
     },
+}
+
+LONG_DIRECTOR_VERDICT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": list(DIRECTOR_VERDICT_SCHEMA["required"]) + ["predicted_15s_hold_pct"],
+    "properties": dict(DIRECTOR_VERDICT_SCHEMA["properties"]),
 }
 
 
@@ -775,12 +783,12 @@ def _lint_caption(caption_text: str, genre_jp: str = "") -> list[str]:
     issues: list[str] = []
     txt = caption_text or ""
     tags = re.findall(r"#[^\s#]+", txt)
-    if len(tags) > 7:
-        issues.append(f"Hashtag quá nhiều ({len(tags)} tags; khuyến nghị 4-6)")
+    if len(tags) > 6:
+        issues.append(f"Hashtag quá nhiều ({len(tags)} tags; tối đa 6)")
     if len(tags) < 3:
         issues.append(f"Thiếu hashtag bản xứ ({len(tags)} tags)")
     if any(tok in txt.lower() for tok in ("credits.txt", "wikimedia", "public domain", "voicevox:")):
-        issues.append("Lộ chuỗi kỹ thuật/credits trong caption")
+        issues.append("LỖI NGHIÊM TRỌNG: Lộ chuỗi kỹ thuật/credits trong caption")
     if "世界地理" in genre_jp and ("あなたの県" in txt or "都道府県" in txt):
         issues.append("LỖI NGHIÊM TRỌNG: Copy-paste 'あなたの県では/都道府県' sang kênh Địa lý Thế giới")
     if "？" not in txt and "?" not in txt:
@@ -794,6 +802,7 @@ def analyze_video_objective(
     caption_text: str = "",
     script_text: str = "",
     genre_jp: str = "",
+    format_kind: str = "",
 ) -> dict[str, Any]:
     ff = preflight._find_ffmpeg()
     result: dict[str, Any] = {
@@ -807,11 +816,37 @@ def analyze_video_objective(
         "caption_issues": [],
         "auto_flags": [],
     }
-    if not ff or not video_path.is_file():
+    flags: list[str] = []
+
+    if cover_path and cover_path.is_file():
+        result["cover_mobile35"] = _measure_cover_mobile35(cover_path)
+        if result["cover_mobile35"].get("white_void_ratio", 0.0) > 0.62:
+            flags.append(f"COVER_WHITE_VOID ({result['cover_mobile35']['white_void_ratio']*100:.0f}% white)")
+
+    clean_chars = len(re.sub(r"\s+", "", script_text or ""))
+    result["pacing"] = {"script_chars": clean_chars, "chars_per_sec": 0.0}
+    cap_issues = _lint_caption(caption_text, genre_jp)
+    result["caption_issues"] = cap_issues
+    for ci in cap_issues:
+        if "LỖI NGHIÊM TRỌNG" in ci:
+            flags.append(ci)
+
+    if not video_path.is_file():
+        flags.append("VIDEO_MISSING")
+        if format_kind == "long_16x9" and (cover_path is None or cover_path.name != "cover_9x16.png" or not cover_path.is_file()):
+            flags.append("LONG_MISSING_COVER_9X16")
+        result["auto_flags"] = flags
+        return result
+    if not ff:
+        flags.append("FFMPEG_MISSING")
+        if format_kind == "long_16x9" and (cover_path is None or cover_path.name != "cover_9x16.png" or not cover_path.is_file()):
+            flags.append("LONG_MISSING_COVER_9X16")
+        result["auto_flags"] = flags
         return result
 
     dur = _probe_duration(video_path, ff)
     result["duration_s"] = round(dur, 2)
+    result["pacing"]["chars_per_sec"] = round(clean_chars / dur, 2) if dur > 1.0 and clean_chars > 0 else 0.0
     ebur = preflight.measure_audio_ebur128(video_path, ffmpeg_bin=ff) or {}
     result["ebur128"] = ebur
     pcm = _measure_pcm_snr_and_hiss(video_path, ff)
@@ -834,24 +869,13 @@ def analyze_video_objective(
         motion["mid_mean_luma"] = round(float(lm.mean()), 1)
     result["motion"] = motion
 
-    if cover_path and cover_path.is_file():
-        result["cover_mobile35"] = _measure_cover_mobile35(cover_path)
-
-    clean_chars = len(re.sub(r"\s+", "", script_text or ""))
-    result["pacing"] = {
-        "script_chars": clean_chars,
-        "chars_per_sec": round(clean_chars / dur, 2) if dur > 1.0 and clean_chars > 0 else 0.0,
-    }
-    cap_issues = _lint_caption(caption_text, genre_jp)
-    result["caption_issues"] = cap_issues
-
-    flags: list[str] = []
+    eff_fmt = format_kind or ("long_16x9" if dur >= 180.0 else "short_9x16")
     if ebur:
         lufs = ebur.get("integrated_lufs", -14.5)
         tp = ebur.get("true_peak_dbtp", -1.5)
-        if lufs < -18.5 or lufs > -11.5:
+        if lufs < -17.5 or lufs > -12.0:
             flags.append(f"AUDIO_LUFS_OUT_OF_RANGE ({lufs:.1f} LUFS)")
-        if tp > -0.3:
+        if tp > -0.5:
             flags.append(f"AUDIO_TRUE_PEAK_CLIP ({tp:.1f} dBTP)")
     if pcm and pcm.get("speech_to_bed_snr_db", 99.0) < 13.0:
         flags.append(
@@ -859,13 +883,10 @@ def analyze_video_objective(
         )
     if motion.get("delta_0_06s", 99.0) < 0.85:
         flags.append(f"FRAME0_STATIC_FREEZE (delta_0_06s={motion['delta_0_06s']})")
-    if 20.0 < dur and dur > 74.5 and dur < 180.0:
+    if eff_fmt == "short_9x16" and dur > 74.5:
         flags.append(f"SHORT_BLOATED_DURATION ({dur:.1f}s > 74.5s)")
-    if result["cover_mobile35"].get("white_void_ratio", 0.0) > 0.62:
-        flags.append(f"COVER_WHITE_VOID ({result['cover_mobile35']['white_void_ratio']*100:.0f}% white)")
-    for ci in cap_issues:
-        if "LỖI NGHIÊM TRỌNG" in ci:
-            flags.append(ci)
+    if eff_fmt == "long_16x9" and (cover_path is None or cover_path.name != "cover_9x16.png" or not cover_path.is_file()):
+        flags.append("LONG_MISSING_COVER_9X16")
     result["auto_flags"] = flags
     return result
 
@@ -881,44 +902,62 @@ def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: fl
     (>45 MB returning `omitted: unavailable`) and slashing local RAM/CPU decoding load by ~6-10x.
     Objective telemetry (LUFS, True Peak, SNR05, Frame-0 motion) always measures the untouched master `video.mp4`.
     """
+    proxy = video_path.with_name("qc_video.mp4")
     if not video_path.is_file():
         return video_path
     size_mb = video_path.stat().st_size / (1024.0 * 1024.0)
     if size_mb <= max_mb:
+        # Remove any stale proxy left over from a larger earlier render round
+        proxy.unlink(missing_ok=True)
         return video_path
-    proxy = video_path.with_name("qc_video.mp4")
     if proxy.is_file() and proxy.stat().st_size > 100_000 and proxy.stat().st_mtime >= video_path.stat().st_mtime:
-        if proxy.stat().st_size / (1024.0 * 1024.0) <= max_mb:
+        if proxy.stat().st_size / (1024.0 * 1024.0) <= 40.0:
             return proxy
     ff = ffmpeg_bin or preflight._find_ffmpeg()
     if not ff:
+        if proxy.is_file() and proxy.stat().st_mtime < video_path.stat().st_mtime:
+            proxy.unlink(missing_ok=True)
         return video_path
     # 540px wide for portrait/short (or 720px wide for 16:9 long), AAC 96k mono -> ~4-18 MB even for 8-min docs
     scale_expr = "scale='if(gt(iw,ih),720,540)':-2"
+    tmp_proxy = video_path.with_name(f".qc_video.{os.getpid()}.tmp.mp4")
     for crf in (28, 32):
-        proc = subprocess.run(
-            [
-                ff, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
-                "-i", str(video_path),
-                "-vf", scale_expr,
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
-                "-c:a", "aac", "-b:a", "96k", "-ac", "1",
-                "-movflags", "+faststart", str(proxy),
-            ],
-            capture_output=True,
-            timeout=120,
-        )
-        if proc.returncode == 0 and proxy.is_file():
-            if proxy.stat().st_size / (1024.0 * 1024.0) <= max_mb or crf == 32:
+        tmp_proxy.unlink(missing_ok=True)
+        try:
+            proc = subprocess.run(
+                [
+                    ff, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
+                    "-i", str(video_path),
+                    "-vf", scale_expr,
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
+                    "-c:a", "aac", "-b:a", "96k", "-ac", "1",
+                    "-movflags", "+faststart", str(tmp_proxy),
+                ],
+                capture_output=True,
+                timeout=180,
+            )
+        except (subprocess.TimeoutExpired, OSError):
+            tmp_proxy.unlink(missing_ok=True)
+            continue
+        if proc.returncode == 0 and tmp_proxy.is_file() and tmp_proxy.stat().st_size > 100_000:
+            tmp_mb = tmp_proxy.stat().st_size / (1024.0 * 1024.0)
+            if tmp_mb <= max_mb or (crf == 32 and tmp_mb <= 44.0):
+                os.replace(tmp_proxy, proxy)
                 return proxy
+        tmp_proxy.unlink(missing_ok=True)
+    # Never leave a stale proxy behind when fresh transcode failed/timed out
+    if proxy.is_file() and proxy.stat().st_mtime < video_path.stat().st_mtime:
+        proxy.unlink(missing_ok=True)
     return video_path
 
 
 def _resolve_audit_video_path(packet_dir: Path) -> Path:
+    video_p = (packet_dir / "video.mp4").resolve()
     qc_p = (packet_dir / "qc_video.mp4").resolve()
-    if qc_p.is_file() and qc_p.stat().st_size > 100_000:
-        return qc_p
-    return (packet_dir / "video.mp4").resolve()
+    if qc_p.is_file() and 100_000 < qc_p.stat().st_size <= 44 * 1024 * 1024:
+        if (not video_p.is_file()) or qc_p.stat().st_mtime >= video_p.stat().st_mtime:
+            return qc_p
+    return video_p
 
 
 def load_calibration_memory(path: Path = CALIBRATION_MEMORY_PATH) -> dict[str, Any]:
@@ -984,31 +1023,45 @@ def build_blind_persona_prompt(
 
     media_steps = ""
     if multimodal and video_path.is_file():
+        cov_step = f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n" if cover_path.is_file() else ""
         if format_kind == "long_16x9":
-            end_ms = max(220000, int(round(duration_s * 1000))) if duration_s > 0 else 450000
-            late_fps = min(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3))
-            media_steps = (
-                "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
-                f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n"
-                f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
-                "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
-                f"4. `read_file` で後半〜結末 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
-                "※ 重要: 上記4つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
-            )
+            if duration_s > 0 and duration_s <= 210.0:
+                mid_end_ms = max(30000, int(round(duration_s * 1000)))
+                mid_fps = min(0.15, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                media_steps = (
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
+                    + cov_step
+                    + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
+                    "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
+                    + f"3. `read_file` で本編後半 `{video_path}`（25000〜{mid_end_ms}ms, FPS={mid_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を最後まで隙間なく確認せよ。\n"
+                    + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                )
+            else:
+                end_ms = max(220000, int(round(duration_s * 1000))) if duration_s > 0 else 540000
+                late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                media_steps = (
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
+                    + cov_step
+                    + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
+                    "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
+                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
+                    + f"4. `read_file` で後半〜結末 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
+                    + "※ 重要: 上記4つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                )
         else:
-            short_end_ms = min(85000, max(15000, int(round(duration_s * 1000)))) if duration_s > 0 else 78000
+            short_end_ms = max(15000, int(round(duration_s * 1000))) if duration_s > 0 else 78000
             is_critical = p.get("archetype") == "critical_factchecker"
-            body_fps = 0.5 if is_critical else 0.33
+            base_fps = 0.5 if is_critical else 0.33
+            body_fps = min(base_fps, max(0.1, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
             body_res = "medium" if is_critical else "low"
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
-                f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）をスマホ一覧画面の感覚で1秒確認せよ。\n"
-                f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
+                + cov_step
+                + f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}`\n"
-                f"3. 続いて `{video_path}` の**本編（10000ms〜{short_end_ms}ms）**も映像＋音声つきで確認せよ：\n"
-                f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
-                "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                + f"3. 続いて `{video_path}` の**本編（10000ms〜{short_end_ms}ms）**も映像＋音声つきで確認せよ：\n"
+                + f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
+                + "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
 
     cal_block = f"\n【過去の校正メモ】\n{calibration_notes}\n" if calibration_notes else ""
@@ -1068,6 +1121,7 @@ def build_blind_director_prompt(
     format_kind: str = "short_9x16",
     channel_id: str = "K01",
     objective: dict[str, Any] | None = None,
+    multimodal: bool = True,
 ) -> str:
     """Build a 100% blind multimodal technical+editorial audit prompt for the channel's DEDICATED specialist Director."""
     d = CHANNEL_DIRECTORS.get(channel_id, DIRECTOR_KURODA)
@@ -1077,24 +1131,47 @@ def build_blind_director_prompt(
     checks = "\n".join(f"- {c}" for c in d["audit_checklist"])
 
     dur_s = float((objective or {}).get("duration_s") or 0.0)
-    if format_kind == "long_16x9":
-        end_ms = max(220000, int(round(dur_s * 1000))) if dur_s > 0 else 450000
-        late_fps = min(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3))
-        watch_spec = (
-            f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認。\n"
-            f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-            f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
-            f"4. `read_file` で `{video_path}` の後半〜結末210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
-            "※ 重要: 上記4回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
-        )
+    watch_section = ""
+    if multimodal and video_path.is_file():
+        cov_step = f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n" if cover_path.is_file() else ""
+        if format_kind == "long_16x9":
+            if dur_s > 0 and dur_s <= 210.0:
+                mid_end_ms = max(30000, int(round(dur_s * 1000)))
+                mid_fps = min(0.15, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                watch_spec = (
+                    cov_step
+                    + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
+                    + f"3. `read_file` で `{video_path}` の本編25000〜{mid_end_ms}ms（FPS={mid_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を最後まで検品せよ。\n"
+                    + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+                )
+            else:
+                end_ms = max(220000, int(round(dur_s * 1000))) if dur_s > 0 else 540000
+                late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                watch_spec = (
+                    cov_step
+                    + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
+                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
+                    + f"4. `read_file` で `{video_path}` の後半〜結末210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
+                    + "※ 重要: 上記4回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+                )
+        else:
+            short_end_ms = max(15000, int(round(dur_s * 1000))) if dur_s > 0 else 80000
+            body_fps = min(0.5, max(0.1, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
+            watch_spec = (
+                cov_step
+                + f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+                + f"3. `read_file` で `{video_path}` の**10000〜{short_end_ms}ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
+                + "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+            )
+        watch_section = f"\n【必須のマルチモーダル実視聴手順】\n{watch_spec}\n"
     else:
-        short_end_ms = min(85000, max(15000, int(round(dur_s * 1000)))) if dur_s > 0 else 80000
-        watch_spec = (
-            f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n"
-            f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
-            f"3. `read_file` で `{video_path}` の**10000〜{short_end_ms}ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': 0.5, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
-            "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
-        )
+        watch_section = "\n【審査モード】スクリプト・キャプション事前審査（動画ファイル未指定のため外部ファイル読込不要、テキストのみで直ちに査定し `finish` を呼べ）。\n"
+
+    long_hold_rule = (
+        "\n- 長尺16:9（Long）評価では、`predicted_3s_hold_pct`（0〜3秒維持率%）と **`predicted_15s_hold_pct`（0〜15秒維持率%）** の両方を厳密に区別して出力せよ。"
+        if format_kind == "long_16x9"
+        else ""
+    )
 
     # Pass pre-computed objective FFmpeg/PCM telemetry directly so Director NEVER wastes turns running shell scripts!
     obj_block = ""
@@ -1120,12 +1197,9 @@ def build_blind_director_prompt(
 
 【ジャンル別9.0点アンカー】
 {viral_anchor_jp}
-{obj_block}
-【必須のマルチモーダル実視聴手順】
-{watch_spec}
-
+{obj_block}{watch_section}
 【採点と数値予測の厳格ルール】
-- 少しでも致命的欠陥（TikTokノイズ警告リスクHIGH、TTS誤読、漢字誤植、冒頭文字三重衝突、字幕欠落、1秒以上の静止フリーズ、無関係な地図ハイライト、キャプションコピペ/credits.txt漏れ）があれば `verdict` は必ず `"KILL"` または `"REVISE"` とせよ。
+- 少しでも致命的欠陥（TikTokノイズ警告リスクHIGH、TTS誤読、漢字誤植、冒頭文字三重衝突、字幕欠落、1秒以上の静止フリーズ、無関係な地図ハイライト、キャプションコピペ/credits.txt漏れ）があれば `verdict` は必ず `"KILL"` または `"REVISE"` とせよ。{long_hold_rule}
 
 【審査対象データ（完全ブラインド）】
 - 候補ID: `{candidate_id}`
@@ -1139,7 +1213,7 @@ def build_blind_director_prompt(
 {script_text.strip()}
 ```
 
-実視聴を終えたら、指定JSONスキーマで `finish` ツールを呼び出してください。
+査定を終えたら、指定JSONスキーマで `finish` ツールを呼び出してください。
 `candidate_id` は `"{candidate_id}"`、`persona_id` は `"{d['id']}"` としてください。
 """
 
@@ -1188,11 +1262,14 @@ def aggregate_candidate_verdicts(
     objective: dict[str, Any] | None = None,
     format_kind: str = "short_9x16",
     memory: dict[str, Any] | None = None,
+    expected_personas: int = 4,
+    calibration_notes_applied: bool = False,
 ) -> dict[str, Any]:
     mem = memory or load_calibration_memory()
     cal = mem.get("persona_calibration", {})
     thresh = mem.get("pass_thresholds", {}).get(format_kind, {})
 
+    valid_personas = [v for v in (persona_verdicts or []) if isinstance(v, dict)]
     p_scores: list[float] = []
     weighted_sum = 0.0
     weight_total = 0.0
@@ -1206,12 +1283,14 @@ def aggregate_candidate_verdicts(
     jp_comments: list[str] = []
     all_flaws: list[str] = []
 
-    for v in persona_verdicts:
+    for v in valid_personas:
         pid = v.get("persona_id", "")
         p_cal_entry = _lookup_persona_cal(cal, pid)
         w = float(p_cal_entry.get("weight", 1.0))
         bias = float(p_cal_entry.get("score_bias_offset", 0.0))
-        adj_score = max(1.0, min(10.0, float(v.get("overall_score", 5.0)) + bias))
+        # Avoid double-penalizing personas that already received the calibration prompt note (offset <= -0.4)
+        eff_bias = 0.0 if (calibration_notes_applied and bias <= -0.4) else bias
+        adj_score = max(1.0, min(10.0, float(v.get("overall_score", 5.0)) + eff_bias))
         p_scores.append(adj_score)
         weighted_sum += adj_score * w
         weight_total += w
@@ -1236,30 +1315,43 @@ def aggregate_candidate_verdicts(
                 if s:
                     all_flaws.append(s)
 
-    n_p = max(len(persona_verdicts), 1)
+    n_p = max(len(valid_personas), 1)
     median_p_score = round(statistics.median(p_scores), 2) if p_scores else 0.0
-    director_score = float(director_verdict.get("overall_score", median_p_score)) if director_verdict else median_p_score
-    d_pid = (director_verdict or {}).get("persona_id", "director_k01_kuroda")
-    d_w = float(_lookup_persona_cal(cal, d_pid).get("weight", 1.35))
-    if director_verdict:
+    has_director = isinstance(director_verdict, dict)
+    d_pid = (director_verdict or {}).get("persona_id", "director_k01_kuroda") if has_director else ""
+    d_cal = _lookup_persona_cal(cal, d_pid) if has_director else {}
+    d_w = float(d_cal.get("weight", 1.35))
+    d_bias = float(d_cal.get("score_bias_offset", 0.0))
+    if has_director:
+        raw_d_score = float(director_verdict.get("overall_score", 0.0))
+        director_score = round(max(1.0, min(10.0, raw_d_score + d_bias)), 2) if raw_d_score > 0 else 0.0
         weighted_sum += director_score * d_w
         weight_total += d_w
-    composite_score = round(weighted_sum / max(weight_total, 1e-6), 2)
+    else:
+        director_score = 0.0
+    composite_score = round(weighted_sum / max(weight_total, 1e-6), 2) if weight_total > 0 else 0.0
 
     p_3s_rate = past_3s / n_p
     p_15s_rate = sum(1 for s in swipe_secs if s >= 15.0) / n_p
-    p_hold_rate = p_15s_rate if format_kind == "long_16x9" else p_3s_rate
+    p_3s_pct = p_3s_rate * 100.0
+    p_15s_pct = p_15s_rate * 100.0
     p_avg_watch = statistics.mean(swipe_secs) if swipe_secs else 0.0
-    if director_verdict:
-        pred_3s_pct = round(0.50 * (p_hold_rate * 100.0) + 0.50 * float(director_verdict.get("predicted_3s_hold_pct", p_hold_rate * 100.0)), 1)
+    if has_director:
+        pred_3s_pct = round(0.50 * p_3s_pct + 0.50 * float(director_verdict.get("predicted_3s_hold_pct", p_3s_pct)), 1)
+        if director_verdict.get("predicted_15s_hold_pct") is not None:
+            pred_15s_pct = round(0.50 * p_15s_pct + 0.50 * float(director_verdict["predicted_15s_hold_pct"]), 1)
+        else:
+            # Never mix Director's 3s hold estimate into Long 16:9 15s hold gate
+            pred_15s_pct = round(p_15s_pct, 1)
         pred_avg_watch = round(0.45 * p_avg_watch + 0.55 * float(director_verdict.get("predicted_avg_watch_s", p_avg_watch)), 2)
         pred_full_pct = round(float(director_verdict.get("predicted_full_watch_pct", 0.0)), 1)
     else:
-        pred_3s_pct = round(p_hold_rate * 100.0, 1)
+        pred_3s_pct = round(p_3s_pct, 1)
+        pred_15s_pct = round(p_15s_pct, 1)
         pred_avg_watch = round(p_avg_watch, 2)
         pred_full_pct = (
-            round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in persona_verdicts]), 1)
-            if persona_verdicts
+            round(100.0 * statistics.mean([float(v.get("predicted_finish_prob", 0.0)) for v in valid_personas]), 1)
+            if valid_personas
             else 0.0
         )
 
@@ -1276,34 +1368,40 @@ def aggregate_candidate_verdicts(
         survival_curve["180s"] = round(100.0 * sum(1 for s in swipe_secs if s >= 180.0) / n_p, 1)
 
     critical_flags: list[str] = []
-    if director_verdict:
+    if has_director:
         critical_flags.extend([str(x) for x in (director_verdict.get("critical_flags") or []) if str(x).strip()])
         if director_verdict.get("audio_noise_flag_risk") == "HIGH":
             critical_flags.append("DIRECTOR_HIGH_AUDIO_NOISE_RISK")
+    else:
+        critical_flags.append("DIRECTOR_AUDIT_MISSING")
     if objective:
         critical_flags.extend([f"OBJ:{x}" for x in (objective.get("auto_flags") or [])])
 
     rank_score = composite_score
-    if director_verdict and director_verdict.get("audio_noise_flag_risk") == "HIGH":
+    if has_director and director_verdict.get("audio_noise_flag_risk") == "HIGH":
         rank_score = round(rank_score - 0.8, 2)
 
-    engage_rate = round(sum(1 for v in persona_verdicts if v.get("would_save") or v.get("would_comment")) / n_p, 2)
+    engage_rate = round(sum(1 for v in valid_personas if v.get("would_save") or v.get("would_comment")) / n_p, 2)
     avg_ai_smell = round(statistics.mean(ai_smells), 2) if ai_smells else 0.0
 
-    min_med = float(thresh.get("median_overall_score_min", 7.8))
-    min_dir = float(thresh.get("director_score_min", 7.5))
-    min_hold_key = "watch_past_15s_rate_min" if format_kind == "long_16x9" else "watch_past_3s_rate_min"
-    min_3s = float(thresh.get(min_hold_key, 0.75)) * 100.0
-    min_watch = float(thresh.get("predicted_avg_watch_s_min", 120.0 if format_kind == "long_16x9" else 18.0))
-    min_engage = float(thresh.get("organic_comment_or_save_rate_min", 0.45 if format_kind == "long_16x9" else 0.40))
-    max_ai = float(thresh.get("max_ai_smell_score", 3.5))
+    is_long = format_kind == "long_16x9"
+    min_med = float(thresh.get("median_overall_score_min", 8.0 if is_long else 7.8))
+    min_dir = float(thresh.get("director_score_min", 7.8 if is_long else 7.5))
+    min_hold_key = "watch_past_15s_rate_min" if is_long else "watch_past_3s_rate_min"
+    min_hold = float(thresh.get(min_hold_key, 0.75)) * 100.0
+    eff_hold_pct = pred_15s_pct if is_long else pred_3s_pct
+    min_watch = float(thresh.get("predicted_avg_watch_s_min", 120.0 if is_long else 18.0))
+    min_engage = float(thresh.get("organic_comment_or_save_rate_min", 0.45 if is_long else 0.40))
+    max_ai = float(thresh.get("max_ai_smell_score", 3.0 if is_long else 3.5))
     failed_thresholds: list[str] = []
+    if len(valid_personas) < expected_personas:
+        failed_thresholds.append(f"INCOMPLETE_PERSONA_PANEL ({len(valid_personas)}/{expected_personas})")
     if median_p_score < min_med:
         failed_thresholds.append(f"median_score {median_p_score} < {min_med}")
     if director_score < min_dir:
         failed_thresholds.append(f"director_score {director_score:.2f} < {min_dir}")
-    if pred_3s_pct < min_3s:
-        failed_thresholds.append(f"hold_rate {pred_3s_pct}% < {min_3s:.0f}%")
+    if eff_hold_pct < min_hold:
+        failed_thresholds.append(f"hold_{'15s' if is_long else '3s'}_rate {eff_hold_pct}% < {min_hold:.0f}%")
     if pred_avg_watch < min_watch:
         failed_thresholds.append(f"avg_watch {pred_avg_watch}s < {min_watch:.0f}s")
     if engage_rate < min_engage:
@@ -1313,12 +1411,13 @@ def aggregate_candidate_verdicts(
     if critical_flags:
         failed_thresholds.append(f"critical_flags={len(critical_flags)}")
 
-    if not failed_thresholds:
-        gate_verdict = "PASS"
-    elif composite_score < 5.5 or (director_verdict and director_verdict.get("verdict") == "KILL"):
+    dir_verdict_raw = str((director_verdict or {}).get("verdict") or "").upper() if has_director else ""
+    if dir_verdict_raw == "KILL" or composite_score < 5.5 or not valid_personas:
         gate_verdict = "KILL"
-    else:
+    elif dir_verdict_raw == "REVISE" or failed_thresholds:
         gate_verdict = "REVISE"
+    else:
+        gate_verdict = "PASS"
 
     return {
         "candidate_id": candidate_id,
@@ -1328,6 +1427,7 @@ def aggregate_candidate_verdicts(
         "median_persona_score": median_p_score,
         "director_score": round(director_score, 2),
         "predicted_3s_hold_pct": pred_3s_pct,
+        "predicted_15s_hold_pct": pred_15s_pct,
         "predicted_avg_watch_s": pred_avg_watch,
         "predicted_full_watch_pct": pred_full_pct,
         "simulated_survival_curve": survival_curve,
@@ -1337,14 +1437,14 @@ def aggregate_candidate_verdicts(
         "comment_rate": round(cmt_cnt / n_p, 2),
         "save_or_comment_rate": engage_rate,
         "avg_ai_smell": avg_ai_smell,
-        "audio_noise_flag_risk": (director_verdict or {}).get("audio_noise_flag_risk", "UNKNOWN"),
+        "audio_noise_flag_risk": (director_verdict or {}).get("audio_noise_flag_risk", "UNKNOWN") if has_director else "UNKNOWN",
         "critical_flags": critical_flags,
         "failed_thresholds": failed_thresholds,
         "predicted_jp_comments": jp_comments,
-        "top_3_fixes": (director_verdict or {}).get("top_3_fixes", []),
+        "top_3_fixes": (director_verdict or {}).get("top_3_fixes", []) if has_director else [],
         "sample_flaws": all_flaws[:8],
         "gate_verdict": gate_verdict,
-        "n_personas": len(persona_verdicts),
+        "n_personas": len(valid_personas),
     }
 
 
@@ -1374,7 +1474,9 @@ def evaluate_backtest(
     pred_score_map: dict[str, float] = {}
     pred_watch_map: dict[str, float] = {}
     true_watch_map: dict[str, float] = {}
+    true_norm_ret_map: dict[str, float] = {}
     true_views_map: dict[str, float] = {}
+    fmt_by_cid: dict[str, str] = {}
 
     flaw_hits = 0
     flaw_total = 0
@@ -1384,16 +1486,26 @@ def evaluate_backtest(
     use_batch0_flaws = (not batch_id_in) or batch_id_in.startswith("batch_0")
 
     for it in items:
-        cid = it["cid"]
-        ch = it["channel"]
-        actual = it["actual"]
-        agg = aggregated.get(cid, {})
-        raw = raw_verdicts.get(cid, {})
+        cid = str(it["cid"])
+        ch = str(it.get("channel") or cid).upper()
+        actual = it.get("actual") or {}
+        agg = aggregated.get(cid) or {}
+        raw = raw_verdicts.get(cid) or {}
+        fmt = str(agg.get("format_kind") or CHANNEL_ROUTING.get(ch, {}).get("format") or "short_9x16")
+        fmt_by_cid[cid] = fmt
 
-        pred_score_map[ch] = float(agg.get("composite_score", 0.0))
-        pred_watch_map[ch] = float(agg.get("predicted_avg_watch_s", 0.0))
-        true_watch_map[ch] = float(actual["avg_watch_s"])
-        true_views_map[ch] = float(actual["views"])
+        aw = float(actual.get("avg_watch_s") or 0.0)
+        fw = float(actual.get("full_watch_pct") or 0.0)
+        h3 = float(actual.get("hold_3s_pct") or 0.0)
+        views = float(actual.get("views") or 0.0)
+        q_flags = list(actual.get("quality_flags") or [])
+
+        pred_score_map[cid] = float(agg.get("composite_score", 0.0))
+        pred_watch_map[cid] = float(agg.get("predicted_avg_watch_s", 0.0))
+        true_watch_map[cid] = aw
+        # Format-normalized retention prevents raw 480s Long avg_watch_s from falsely outranking 60s viral Shorts
+        true_norm_ret_map[cid] = (aw / 180.0) if fmt == "long_16x9" else (aw / 30.0)
+        true_views_map[cid] = views
 
         blob = (json.dumps(raw, ensure_ascii=False) + " " + json.dumps(agg, ensure_ascii=False)).lower()
         ch_checks = it.get("known_flaws") or (KNOWN_BACKTEST_FLAW_CHECKS.get(ch, []) if use_batch0_flaws else [])
@@ -1409,51 +1521,85 @@ def evaluate_backtest(
             flaw_details.append({"channel": ch, "hits": ch_hit_names, "misses": ch_miss_names})
 
         rows.append({
-            "candidate_id": cid, "channel": ch, "issue": it["issue"], "slug": it["slug"],
+            "candidate_id": cid, "channel": ch, "format_kind": fmt,
+            "issue": it.get("issue"), "slug": it.get("slug", ""),
             "blind_composite_score": agg.get("composite_score", 0.0),
             "blind_director_score": agg.get("director_score", 0.0),
             "blind_pred_3s_pct": agg.get("predicted_3s_hold_pct", 0.0),
+            "blind_pred_15s_pct": agg.get("predicted_15s_hold_pct", 0.0),
             "blind_pred_watch_s": agg.get("predicted_avg_watch_s", 0.0),
             "blind_noise_risk": agg.get("audio_noise_flag_risk", "UNKNOWN"),
             "blind_like_rate": agg.get("like_rate", 0.0),
             "blind_verdict": agg.get("gate_verdict", "REVISE"),
-            "actual_views": actual["views"],
-            "actual_avg_watch_s": actual["avg_watch_s"],
-            "actual_full_watch_pct": actual["full_watch_pct"],
-            "actual_hold_3s_pct": actual["hold_3s_pct"],
-            "actual_likes": actual["likes"],
-            "actual_quality_flags": actual["quality_flags"],
-            "actual_rank_retention": actual["rank_retention"],
+            "actual_views": int(views) if views == int(views) else views,
+            "actual_avg_watch_s": aw,
+            "actual_full_watch_pct": fw,
+            "actual_hold_3s_pct": h3,
+            "actual_likes": int(actual.get("likes") or 0),
+            "actual_comments": int(actual.get("comments") or 0),
+            "actual_shares": int(actual.get("shares") or 0),
+            "actual_saves": int(actual.get("saves") or 0),
+            "actual_follows": int(actual.get("follows") or 0),
+            "actual_quality_flags": q_flags,
+            "actual_rank_retention": actual.get("rank_retention"),
         })
 
+    has_mixed_formats = len(set(fmt_by_cid.values())) > 1
+    ret_target_map = true_norm_ret_map if has_mixed_formats else true_watch_map
+    auto_ret_ranks = _rank_desc(ret_target_map)
     score_ranks = _rank_desc(pred_score_map)
     watch_ranks = _rank_desc(pred_watch_map)
     for r in rows:
-        r["blind_rank_score"] = score_ranks.get(r["channel"], 0.0)
-        r["blind_rank_watch"] = watch_ranks.get(r["channel"], 0.0)
+        cid = r["candidate_id"]
+        if r["actual_rank_retention"] is None:
+            r["actual_rank_retention"] = auto_ret_ranks.get(cid, 0.0)
+        r["blind_rank_score"] = score_ranks.get(cid, 0.0)
+        r["blind_rank_watch"] = watch_ranks.get(cid, 0.0)
 
     watch_mae = round(statistics.mean([abs(r["blind_pred_watch_s"] - r["actual_avg_watch_s"]) for r in rows]), 2) if rows else 0.0
     hold3s_mae = round(statistics.mean([abs(r["blind_pred_3s_pct"] - r["actual_hold_3s_pct"]) for r in rows]), 1) if rows else 0.0
-    best_pred_ch = max(pred_score_map.items(), key=lambda kv: kv[1])[0] if pred_score_map else ""
-    best_true_ch = max(true_watch_map.items(), key=lambda kv: kv[1])[0] if true_watch_map else ""
+    best_pred_cid = max(pred_score_map.items(), key=lambda kv: kv[1])[0] if pred_score_map else ""
+    best_true_cid = max(ret_target_map.items(), key=lambda kv: kv[1])[0] if ret_target_map else ""
     bottom2_pred = {k for k, _ in sorted(pred_score_map.items(), key=lambda kv: kv[1])[:2]}
-    bottom3_true = {k for k, _ in sorted(true_watch_map.items(), key=lambda kv: kv[1])[:3]}
+    bottom3_true = {k for k, _ in sorted(ret_target_map.items(), key=lambda kv: kv[1])[:3]}
+
+    by_format: dict[str, dict[str, Any]] = {}
+    for fk in sorted(set(fmt_by_cid.values())):
+        cids_f = [c for c, f in fmt_by_cid.items() if f == fk]
+        ps_f = {c: pred_score_map[c] for c in cids_f}
+        pw_f = {c: pred_watch_map[c] for c in cids_f}
+        tw_f = {c: true_watch_map[c] for c in cids_f}
+        tv_f = {c: true_views_map[c] for c in cids_f}
+        by_format[fk] = {
+            "count": len(cids_f),
+            "spearman_rho_score_vs_retention": compute_spearman_rho(ps_f, tw_f),
+            "spearman_rho_watch_vs_retention": compute_spearman_rho(pw_f, tw_f),
+            "spearman_rho_score_vs_views": compute_spearman_rho(ps_f, tv_f),
+            "top1_predicted": max(ps_f.items(), key=lambda kv: kv[1])[0] if ps_f else "",
+            "top1_actual": max(tw_f.items(), key=lambda kv: kv[1])[0] if tw_f else "",
+        }
 
     persona_errors: dict[str, list[float]] = {}
     for it in items:
-        cid = it["cid"]
+        cid = str(it["cid"])
         ch = str(it.get("channel") or cid).upper()
-        aw = float(it["actual"]["avg_watch_s"])
-        has_flag = bool(it["actual"]["quality_flags"])
-        is_long = CHANNEL_ROUTING.get(ch, {}).get("format") == "long_16x9"
+        actual = it.get("actual") or {}
+        aw = float(actual.get("avg_watch_s") or 0.0)
+        has_flag = bool(actual.get("quality_flags"))
+        is_long = fmt_by_cid.get(cid) == "long_16x9" or CHANNEL_ROUTING.get(ch, {}).get("format") == "long_16x9"
         if is_long:
             target_score = min(9.2, max(2.8, 2.3 + 0.032 * aw - (1.2 if has_flag else 0.0)))
         else:
             target_score = min(9.2, max(2.8, 2.3 + 0.27 * aw - (1.2 if has_flag else 0.0)))
-        for pv in raw_verdicts.get(cid, {}).get("personas", []):
-            pid = pv.get("persona_id", "")
-            if pid:
-                persona_errors.setdefault(pid, []).append(float(pv.get("overall_score", 5.0)) - target_score)
+        rv = raw_verdicts.get(cid) or {}
+        for pv in rv.get("personas") or []:
+            if isinstance(pv, dict):
+                pid = pv.get("persona_id", "")
+                if pid:
+                    persona_errors.setdefault(pid, []).append(float(pv.get("overall_score", 5.0)) - target_score)
+        dv = rv.get("director")
+        if isinstance(dv, dict) and dv.get("persona_id"):
+            persona_errors.setdefault(str(dv["persona_id"]), []).append(float(dv.get("overall_score", 5.0)) - target_score)
 
     persona_adjustments: dict[str, dict[str, Any]] = {}
     for pid, errs in persona_errors.items():
@@ -1466,18 +1612,19 @@ def evaluate_backtest(
             "n_samples": len(errs),
         }
 
-    rows.sort(key=lambda r: r["actual_rank_retention"])
+    rows.sort(key=lambda r: float(r.get("actual_rank_retention") or 999))
     today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     return {
         "batch_id": str(ground_truth.get("batch_id") or f"batch_{today_iso}"),
         "date": str(ground_truth.get("date") or today_iso),
         "label": str(ground_truth.get("label") or ""),
-        "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, true_watch_map),
-        "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_map, true_watch_map),
+        "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, ret_target_map),
+        "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_map, ret_target_map),
         "spearman_rho_score_vs_views": compute_spearman_rho(pred_score_map, true_views_map),
-        "top1_hit": best_pred_ch == best_true_ch,
-        "top1_predicted": best_pred_ch,
-        "top1_actual": best_true_ch,
+        "by_format": by_format,
+        "top1_hit": best_pred_cid == best_true_cid,
+        "top1_predicted": best_pred_cid,
+        "top1_actual": best_true_cid,
         "bottom2_in_actual_bottom3": len(bottom2_pred & bottom3_true),
         "bottom2_predicted": sorted(bottom2_pred),
         "avg_watch_mae_s": watch_mae,
@@ -1505,9 +1652,18 @@ def apply_calibration_to_memory(
 
     pcal = mem.setdefault("persona_calibration", {})
     for pid, adj in backtest_summary.get("persona_adjustments", {}).items():
-        entry = pcal.setdefault(pid, {"weight": 1.0, "score_bias_offset": 0.0, "notes": ""})
-        entry["score_bias_offset"] = adj["recommended_bias_offset"]
-        entry["notes"] = f"Calibrated via {eff_batch} (mean_err={adj['mean_error_vs_truth']:+.2f}, n={adj['n_samples']})"
+        default_w = 1.35 if str(pid).startswith("director_") else 1.0
+        entry = pcal.setdefault(pid, {"weight": default_w, "score_bias_offset": 0.0, "notes": ""})
+        old_offset = float(entry.get("score_bias_offset", 0.0))
+        new_offset = float(adj["recommended_bias_offset"])
+        n_samp = int(adj.get("n_samples", 1))
+        # Blend via conservative EMA when updating prior calibration from n=1 so single-video noise never whipsaws bias
+        if abs(old_offset) > 1e-6 and n_samp < 2:
+            eff_offset = round(0.6 * old_offset + 0.4 * new_offset, 2)
+        else:
+            eff_offset = round(new_offset, 2)
+        entry["score_bias_offset"] = max(-1.5, min(0.0, eff_offset))
+        entry["notes"] = f"Calibrated via {eff_batch} (mean_err={adj['mean_error_vs_truth']:+.2f}, n={n_samp})"
 
     history = mem.setdefault("backtest_history", [])
     entry_hist = {
@@ -1535,16 +1691,21 @@ def apply_calibration_to_memory(
         b_rec = {
             "batch_id": eff_batch,
             "label": backtest_summary.get("label") or f"{eff_batch} ({eff_date})",
-            "engine_version": "Cinema v6.0 + Tokyo Studio v7.0",
+            "engine_version": "Cinema v6.1 + Tokyo Studio v7.0",
             "records": [
                 {
                     "issue": r.get("issue"),
                     "channel": r.get("channel"),
+                    "slug": r.get("slug", ""),
                     "views": r.get("actual_views"),
                     "avg_watch_s": r.get("actual_avg_watch_s"),
                     "full_watch_pct": r.get("actual_full_watch_pct"),
                     "hold_3s_pct": r.get("actual_hold_3s_pct"),
                     "likes": r.get("actual_likes"),
+                    "comments": r.get("actual_comments", 0),
+                    "shares": r.get("actual_shares", 0),
+                    "saves": r.get("actual_saves", 0),
+                    "follows": r.get("actual_follows", 0),
                     "quality_flags": r.get("actual_quality_flags") or [],
                 }
                 for r in backtest_summary["rows"]
@@ -1559,14 +1720,49 @@ def apply_calibration_to_memory(
         if not b_replaced:
             batches.append(b_rec)
 
+    memory_path.parent.mkdir(parents=True, exist_ok=True)
     memory_path.write_text(json.dumps(mem, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return mem
 
 
-def _resolve_channel_from_meta(meta: dict[str, Any]) -> str:
-    ch = str(meta.get("channel") or "").upper()
-    if ch in CHANNEL_ROUTING:
-        return ch
+def _normalize_channel_code(raw: Any) -> str:
+    s = str(raw or "").strip().upper()
+    if s in CHANNEL_ROUTING:
+        return s
+    if s.isdigit():
+        cand = f"K{int(s):02d}"
+        if cand in CHANNEL_ROUTING:
+            return cand
+    m = re.search(r"(?:^|[^A-Z0-9])(?:K|KENH)0?(\d{1,2})(?:$|[^A-Z0-9])", s)
+    if m:
+        cand = f"K{int(m.group(1)):02d}"
+        if cand in CHANNEL_ROUTING:
+            return cand
+    return ""
+
+
+def _resolve_channel_from_meta(meta: dict[str, Any], cid: str = "", duration_s: float = 0.0) -> str:
+    for probe in (meta.get("channel"), cid, meta.get("slug")):
+        norm = _normalize_channel_code(probe)
+        if norm:
+            return norm
+    style = str(meta.get("style") or "").strip().lower()
+    if style == "magazine":
+        return "K01"
+    if style == "fushi":
+        return "K05"
+    if style == "misuteri":
+        return "K10"
+    if style == "kotoba":
+        return "K12"
+    if style == "otona":
+        return "K13"
+    if style == "chiri":
+        scope = str((meta.get("chiri") or {}).get("scope") or meta.get("scope") or "").strip().lower()
+        return "K11" if scope == "world" else "K14"
+    if style == "rekishi":
+        theme = str((meta.get("rekishi") or {}).get("theme") or meta.get("theme") or "").strip().lower()
+        return "K06" if theme == "sekaishi" else "K08"
     genre_jp = str(meta.get("genre_jp") or "")
     if genre_jp in GENRE_TO_CHANNEL_HINT:
         return GENRE_TO_CHANNEL_HINT[genre_jp]
@@ -1586,6 +1782,11 @@ def _resolve_channel_from_meta(meta: dict[str, Any]) -> str:
         return "K06"
     if "日本史" in genre_jp:
         return "K08"
+    if duration_s >= 180.0:
+        print(f"WARN _resolve_channel_from_meta: unknown long packet {cid!r} ({duration_s:.1f}s); defaulting to K08 (long_16x9)", file=sys.stderr)
+        return "K08"
+    if cid:
+        print(f"WARN _resolve_channel_from_meta: could not infer channel for {cid!r}; defaulting to K01", file=sys.stderr)
     return "K01"
 
 
@@ -1641,11 +1842,15 @@ def prepare_blind_jobs(
     for sub in sorted(packets_dir.iterdir()):
         if not sub.is_dir():
             continue
+        if not any((sub / fn).is_file() for fn in ("video.mp4", "script.txt", "meta.json")):
+            continue
         cid = sub.name
         meta = json.loads((sub / "meta.json").read_text(encoding="utf-8")) if (sub / "meta.json").is_file() else {}
         cap = (sub / "caption.txt").read_text(encoding="utf-8") if (sub / "caption.txt").is_file() else ""
         scr = (sub / "script.txt").read_text(encoding="utf-8") if (sub / "script.txt").is_file() else ""
-        ch = _resolve_channel_from_meta(meta)
+        ff_probe = preflight._find_ffmpeg()
+        probe_dur = _probe_duration(sub / "video.mp4", ff_probe) if (ff_probe and (sub / "video.mp4").is_file()) else 0.0
+        ch = _resolve_channel_from_meta(meta, cid=cid, duration_s=probe_dur)
         cfg = CHANNEL_ROUTING[ch]
         director = CHANNEL_DIRECTORS[ch]
         genre_jp = meta.get("genre_jp") or cfg["genre_jp"]
@@ -1655,7 +1860,7 @@ def prepare_blind_jobs(
 
         cov_for_measure = (sub / "cover_9x16.png") if (fmt == "long_16x9" and (sub / "cover_9x16.png").is_file()) else (sub / "cover.jpg")
         obj = analyze_video_objective(
-            sub / "video.mp4", cov_for_measure, caption_text=cap, script_text=scr, genre_jp=genre_jp,
+            sub / "video.mp4", cov_for_measure, caption_text=cap, script_text=scr, genre_jp=genre_jp, format_kind=fmt,
         )
         objective_map[cid] = obj
         if multimodal and (sub / "video.mp4").is_file():
@@ -1682,17 +1887,19 @@ def prepare_blind_jobs(
         dir_prompt = build_blind_director_prompt(
             candidate_id=cid, packet_dir=sub, genre_jp=genre_jp,
             viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
-            format_kind=fmt, channel_id=ch, objective=obj,
+            format_kind=fmt, channel_id=ch, objective=obj, multimodal=multimodal,
         )
         jobs.append({
             "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": director["id"], "kind": "director",
             "role": f"{cid} | Director {director['name_ja']} ({ch} Specialist)",
-            "prompt": dir_prompt, "schema": DIRECTOR_VERDICT_SCHEMA,
+            "prompt": dir_prompt,
+            "schema": LONG_DIRECTOR_VERDICT_SCHEMA if fmt == "long_16x9" else DIRECTOR_VERDICT_SCHEMA,
         })
 
     return {
         "packets_dir": str(packets_dir.resolve()),
         "multimodal": multimodal,
+        "calibration_notes_applied": bool(use_calibration_notes),
         "format_map": format_map,
         "channel_map": channel_map,
         "objective": objective_map,
@@ -1886,8 +2093,14 @@ def _cmd_measure(args: argparse.Namespace) -> int:
     meta = json.loads((pdir / "meta.json").read_text(encoding="utf-8")) if (pdir / "meta.json").is_file() else {}
     cap = (pdir / "caption.txt").read_text(encoding="utf-8") if (pdir / "caption.txt").is_file() else ""
     scr = (pdir / "script.txt").read_text(encoding="utf-8") if (pdir / "script.txt").is_file() else ""
+    ff_probe = preflight._find_ffmpeg()
+    probe_dur = _probe_duration(pdir / "video.mp4", ff_probe) if (ff_probe and (pdir / "video.mp4").is_file()) else 0.0
+    ch = _resolve_channel_from_meta(meta, cid=pdir.name, duration_s=probe_dur)
+    fmt = CHANNEL_ROUTING[ch]["format"]
+    cov = (pdir / "cover_9x16.png") if (fmt == "long_16x9" and (pdir / "cover_9x16.png").is_file()) else (pdir / "cover.jpg")
     res = analyze_video_objective(
-        pdir / "video.mp4", pdir / "cover.jpg", caption_text=cap, script_text=scr, genre_jp=meta.get("genre_jp", ""),
+        pdir / "video.mp4", cov, caption_text=cap, script_text=scr,
+        genre_jp=meta.get("genre_jp") or CHANNEL_ROUTING[ch]["genre_jp"], format_kind=fmt,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
@@ -1908,6 +2121,7 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
     obj_map = verdicts_doc.get("objective", {})
     fmt_map = verdicts_doc.get("format_map", {})
     ch_map = verdicts_doc.get("channel_map", {})
+    cal_applied = bool(verdicts_doc.get("calibration_notes_applied", False))
     aggregated = {
         cid: aggregate_candidate_verdicts(
             cid,
@@ -1915,11 +2129,14 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
             payload.get("director"),
             obj_map.get(cid),
             format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+            calibration_notes_applied=cal_applied,
         )
         for cid, payload in sorted(raw_map.items())
     }
     if args.out:
-        Path(args.out).write_text(
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(
             json.dumps({"format_map": fmt_map, "objective": obj_map, "aggregated": aggregated}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
@@ -1934,6 +2151,7 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
     obj_map = verdicts_doc.get("objective", {})
     fmt_map = verdicts_doc.get("format_map", {})
     ch_map = verdicts_doc.get("channel_map", {})
+    cal_applied = bool(verdicts_doc.get("calibration_notes_applied", False))
     aggregated = {
         cid: aggregate_candidate_verdicts(
             cid,
@@ -1941,12 +2159,21 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
             payload.get("director"),
             obj_map.get(cid),
             format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+            calibration_notes_applied=cal_applied,
         )
         for cid, payload in raw_map.items()
     }
     summary = evaluate_backtest(aggregated, raw_map, truth_doc)
     if args.out:
-        Path(args.out).write_text(json.dumps({"aggregated": aggregated, "summary": summary}, ensure_ascii=False, indent=2), encoding="utf-8")
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(
+            json.dumps(
+                {"format_map": fmt_map, "objective": obj_map, "aggregated": aggregated, "summary": summary},
+                ensure_ascii=False, indent=2,
+            ),
+            encoding="utf-8",
+        )
     if args.update_memory:
         apply_calibration_to_memory(summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2))

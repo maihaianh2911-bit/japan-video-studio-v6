@@ -129,17 +129,17 @@ def check_audio_broadcast(video_path: Path, duration: float = 0.0) -> list[str]:
     i_lufs = stats["integrated_lufs"]
     tp = stats["true_peak_dbtp"]
     lra = stats["lra_lu"]
-    if i_lufs < -18.5:
+    if i_lufs < -17.5:
         problems.append(
-            f"preflight audio: video.mp4 integrated loudness is too quiet ({i_lufs:.1f} LUFS < -18.5 LUFS; target -14.5 LUFS)"
+            f"preflight audio: video.mp4 integrated loudness is too quiet ({i_lufs:.1f} LUFS < -17.5 LUFS; target -14.5 LUFS)"
         )
-    elif i_lufs > -11.5:
+    elif i_lufs > -12.0:
         problems.append(
-            f"preflight audio: video.mp4 integrated loudness is over-compressed ({i_lufs:.1f} LUFS > -11.5 LUFS; triggers TikTok noise flag)"
+            f"preflight audio: video.mp4 integrated loudness is over-compressed ({i_lufs:.1f} LUFS > -12.0 LUFS; triggers TikTok noise flag)"
         )
-    if tp > -0.3:
+    if tp > -0.5:
         problems.append(
-            f"preflight audio: video.mp4 True Peak clips ({tp:.1f} dBTP > -0.3 dBTP; target <= -1.0 dBTP)"
+            f"preflight audio: video.mp4 True Peak clips ({tp:.1f} dBTP > -0.5 dBTP; target <= -1.0 dBTP)"
         )
     if duration >= 20.0 and lra < 0.3:
         problems.append(

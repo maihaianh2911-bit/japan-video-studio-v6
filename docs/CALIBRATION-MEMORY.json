@@ -35,7 +35,7 @@
       "source_batch": "batch_0_2026_12_30",
       "channel": "K10",
       "observation": "#436 Nintoku achieved #2 retention (14.67s avg, 11.5% full watch) yet stalled at 165 views with 0 likes because TikTok Quality Advisor flagged '背景のノイズを減らす' due to noisy dark drone BGM bed.",
-      "rule": "Any audible hiss/hum/drone competing with voice or Speech-to-Bed SNR < 14 dB or integrated loudness outside [-17.5, -12.0] LUFS is an automatic CRITICAL REJECT."
+      "rule": "Any audible hiss/hum/drone competing with voice or calibrated PCM Speech-to-Bed SNR05 < 13.0 dB or integrated loudness outside [-17.5, -12.0] LUFS or True Peak > -0.5 dBTP is an automatic CRITICAL REJECT."
     },
     {
       "id": "LAW-02-FRAME0-MOTION",
