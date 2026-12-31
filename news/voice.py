@@ -238,6 +238,30 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "大坂": "おおさか",
             "岩倉具視": "いわくらともみ",
             "草履": "ぞうり",
+            # Cinema v6.2 (Short-channel AivisSpeech rare proper-noun/archaeological readings):
+            "生石神社": "おうしこじんじゃ",
+            "石の宝殿": "いしのほうでん",
+            "播磨国風土記": "はりまのくにふどき",
+            "石舞台古墳": "いしぶたいこふん",
+            "天井石": "てんじょうせき",
+            "物部守屋": "もののべのもりや",
+            "弓削大連": "ゆげのおおむらじ",
+            "高砂市": "たかさごし",
+            "浮石": "うきいし",
+            "若泉敬": "わかいずみけい",
+            "糸魚川": "いといがわ",
+            "苗場山": "なえばさん",
+            "佐渡島": "さどがしま",
+            "下越": "かえつ",
+            "上越": "じょうえつ",
+            "中越": "ちゅうえつ",
+            "標準報酬月額": "ひょうじゅんほうしゅうげつがく",
+            "定時決定": "ていじけってい",
+            "阪神淡路大震災": "はんしんあわじだいしんさい",
+            "平方キロ": "へいほうきろ",
+            "核抜き": "かくぬき",
+            "本土並み": "ほんどなみ",
+            "非核三原則": "ひかくさんげんそく",
             "近衛兵": "このえへい",
             "手記": "しゅき",
             "退位": "たいい",
@@ -768,7 +792,9 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                 else:
                     b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
                     ruby_mk = b_rubies[index] if index < len(b_rubies) else ""
-                    if line_is_aivis and (is_rekishi_doc or bool(ruby_mk)):
+                    if line_is_aivis:
+                        # Cinema v6.2: ALWAYS feed natural Kanji+Kana (with rare proper-noun/ruby overrides) to
+                        # AivisSpeech Style-Bert-VITS2 so DeBERTa generates authentic human Japanese prosody & breathing!
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
                         spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
                     else:
@@ -784,17 +810,18 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                                      prePhonemeLength=0.08, postPhonemeLength=0.14,
                                      pauseLengthScale=0.96, outputSamplingRate=rate, outputStereo=False)
                     elif line_is_aivis:
-                        # Cinema v6.1: calm mature adult tone for `まお` across BOTH K12 (`kotoba`) and K13 (`otona` voice_role):
-                        # deeper -0.08 pitch & unhurried late-night pace (fixes 10/10 blind panel anime-girl flags!).
+                        # Cinema v6.1/v6.2: natural Style-Bert-VITS2 neural prosody across all Aivis voices:
+                        # keep -0.08 pitch for まお; pure 0.0 pitch + warm human comma breathing for morioki/fumifumi/阿井田茂/Shinjou!
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index] if index < len(v_roles_ln) else ""
                         sp_aivis, _ = parse_aivis_voice(r_tok_ln if is_aivis_choice(r_tok_ln) else speaker_choice)
                         base_spd = min(1.12, speed) if sp_aivis == "まお" else speed
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
                         aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0
+                        aivis_pause = 0.86 if sp_aivis in ("morioki", "fumifumi") else (0.72 if sp_aivis == "まお" else 0.80)
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
-                                     prePhonemeLength=0.03, postPhonemeLength=0.06,
-                                     pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False)
+                                     prePhonemeLength=0.04, postPhonemeLength=0.08,
+                                     pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)
                     elif warm:
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index].strip() if index < len(v_roles_ln) and isinstance(v_roles_ln[index], str) else ""
@@ -855,8 +882,11 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     silence(max(0.22, eff_lp * 2.2))
                 elif not is_last:
                     silence(eff_lp * (1.35 if index in beat.quotes else 1.0))
-            if b_idx < len(beats) - 1 or not b_punch or not b_punch[-1]:
-                eff_sp = scene_pause if is_rekishi_doc else min(scene_pause, 0.18 if use_aivis else 0.24)
+            if b_idx == len(beats) - 1:
+                # Cinema v6.2: give every video a clean 0.45s natural outro breath so final words NEVER cut abruptly
+                silence(max(0.45, scene_pause if is_rekishi_doc else 0.45))
+            elif not b_punch or not b_punch[-1]:
+                eff_sp = scene_pause if is_rekishi_doc else min(scene_pause, 0.24 if use_aivis else 0.24)
                 silence(eff_sp)
             intervals.append((start, position))
     finally:

@@ -10,7 +10,7 @@
   "source_url": "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20121017.html",
   "voice": 2.4,
   "pace": {
-    "speed": 1.18,
+    "speed": 1.16,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },
@@ -225,5 +225,6 @@
       ]
     }
   ],
-  "review": "14/14"
+  "review": "14/14",
+  "speaker": "aivis:fumifumi/ノーマル"
 }

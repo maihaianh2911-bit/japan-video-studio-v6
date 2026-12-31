@@ -9,9 +9,9 @@
   "source_url": "https://www.mofa.go.jp/mofaj/gaiko/mitsuyaku/",
   "voice": 2.4,
   "pace": {
-    "speed": 1.16,
-    "line_pause": 0.2,
-    "scene_pause": 0.34
+    "speed": 1.18,
+    "line_pause": 0.16,
+    "scene_pause": 0.26
   },
   "fx": {
     "motion": true,
@@ -261,5 +261,6 @@
       ]
     }
   ],
-  "review": "16/16"
+  "review": "16/16",
+  "speaker": "aivis:阿井田 茂/Calm"
 }

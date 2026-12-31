@@ -10,7 +10,7 @@
   "source_url": "https://www.naturalearthdata.com/",
   "voice": 2.4,
   "pace": {
-    "speed": 1.19,
+    "speed": 1.18,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },
@@ -1202,5 +1202,6 @@
         ]
       }
     }
-  ]
+  ],
+  "speaker": "aivis:fumifumi/ノーマル"
 }

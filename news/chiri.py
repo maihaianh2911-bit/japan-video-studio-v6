@@ -2272,7 +2272,8 @@ class ChiriEngine:
         u = clamp(local_t / max(0.1, scene_dur))
         mspec = self.scene_maps[index] if index < len(self.scene_maps) else None
         sphotos = self.photos.get(index) or []
-        voice_cr = "VOICEVOX:青山龍星"
+        from . import render as R
+        voice_cr = R.VOICE_CREDIT or "VOICEVOX:青山龍星"
         map_credit = (
             f"地図データ：Natural Earth・Esri / {voice_cr}"
             if self.scope == "world"

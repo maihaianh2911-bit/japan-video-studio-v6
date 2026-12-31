@@ -528,10 +528,11 @@ jobs:
           path: |
             ~/.cache/aivisspeech-1.3.1
             ~/.local/share/AivisSpeech-Engine
-          key: aivisspeech-linux-x64-1.3.1-narrators-v2
+          key: aivisspeech-linux-x64-1.3.1-narrators-v3
           restore-keys: |
+            aivisspeech-linux-x64-1.3.1-narrators-v2
             aivisspeech-linux-x64-1.3.1-
-      - name: Start AivisSpeech voice engine (K12 まお + K08 阿井田 茂 + K06 Shinjou Tomoharu)
+      - name: Start AivisSpeech voice engine (まお + 阿井田 茂 + Shinjou Tomoharu + morioki + fumifumi)
         if: steps.plan.outputs.aivis == 'yes'
         run: |
           export XDG_DATA_HOME="$HOME/.local/share"
@@ -560,13 +561,13 @@ jobs:
           elif grep -q 'C:\\' "$AV_DATA/aivm_infos_cache.json" 2>/dev/null; then
             rm -f "$AV_DATA/aivm_infos_cache.json"
           fi
-          # Ensure mature documentary male narrators (Mẫu 1: 阿井田 茂 & Mẫu 2: Shinjou Tomoharu) sit beside まお
+          # Ensure mature neural narrators (阿井田 茂, Shinjou Tomoharu, morioki, fumifumi) sit beside まお
           EXISTING_AIVMX=$(find "$AV_DATA" -name "*.aivmx" 2>/dev/null | head -n1 || true)
           MODELS_DIR="${EXISTING_AIVMX:+$(dirname "$EXISTING_AIVMX")}"
           MODELS_DIR="${MODELS_DIR:-$AV_DATA/Models}"
           mkdir -p "$MODELS_DIR"
           ADDED_NARRATOR=""
-          for UUID in 47e53151-a378-46f3-abee-ce13aa07feb1 098d4e66-2faf-4a00-889c-a1d2f05bde78; do
+          for UUID in 47e53151-a378-46f3-abee-ce13aa07feb1 098d4e66-2faf-4a00-889c-a1d2f05bde78 baaae3c0-7b22-4605-8ba5-80c959b41a48 71e72188-2726-4739-9aa9-39567396fb2a; do
             if [[ ! -s "$MODELS_DIR/$UUID.aivmx" ]]; then
               curl -fsSL --retry 4 --retry-delay 5 --max-time 300 \
                 -o "$MODELS_DIR/$UUID.aivmx.part" \
@@ -581,8 +582,8 @@ jobs:
           RUNNER_TRACKING_ID="" XDG_DATA_HOME="$XDG_DATA_HOME" nohup "$AV_BIN" --host 127.0.0.1 --port 10101 \
             </dev/null >"${RUNNER_TEMP:-/tmp}/aivisspeech.log" 2>&1 &
           for attempt in $(seq 1 90); do
-            if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,sys; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if {'まお','阿井田 茂','Shinjou Tomoharu'}.issubset(names) else 1)" 2>/dev/null; then
-              echo "AivisSpeech 1.3.1 ready with まお, 阿井田 茂, Shinjou Tomoharu on 127.0.0.1:10101"
+            if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,sys; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if {'まお','阿井田 茂','Shinjou Tomoharu','morioki','fumifumi'}.issubset(names) else 1)" 2>/dev/null; then
+              echo "AivisSpeech 1.3.1 ready with まお, 阿井田 茂, Shinjou Tomoharu, morioki, fumifumi on 127.0.0.1:10101"
               exit 0
             fi
             sleep 2
