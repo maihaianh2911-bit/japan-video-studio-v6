@@ -301,9 +301,9 @@ def _render_body_shot_at(photo, u: float, fallback_idx: int) -> Image.Image:
 
 @lru_cache(maxsize=256)
 def _split_fushi_clauses(text: str) -> tuple[str, ...]:
-    """Slice long sentences into crisp 1–2 line `@makotosan1.3` storytelling beats while keeping TTS prosody seamless."""
-    s = " ".join((text or "").splitlines()).strip()
-    if not s or len(s) <= 18:
+    """Slice only genuinely long sentences (>24 chars) into 1–2 line beats; never inject spaces at line breaks."""
+    s = "".join(r.strip() for r in (text or "").splitlines()).strip()
+    if not s or len(s) <= 24:
         return (s,) if s else ()
     parts: list[str] = []
     buf: list[str] = []

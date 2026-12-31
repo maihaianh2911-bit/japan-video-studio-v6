@@ -155,11 +155,14 @@ def _snap_cuts_to_pcm_valleys(cuts, raw_pcm: bytes, rate: int, position: float, 
     if not valleys:
         return cuts
     snapped = list(cuts)
-    min_chunk = 0.45
     for k in range(1, len(snapped) - 1):
         t_est = snapped[k] - position
-        lo = max((snapped[k - 1] - position) + min_chunk, t_est - 0.85)
-        hi = min((snapped[k + 1] - position) - min_chunk, t_est + 0.85)
+        est_left = max(0.35, snapped[k] - snapped[k - 1])
+        est_right = max(0.35, snapped[k + 1] - snapped[k])
+        min_l = min(est_left * 0.60, max(0.55, est_left * 0.48))
+        min_r = min(est_right * 0.60, max(0.55, est_right * 0.48))
+        lo = max((snapped[k - 1] - position) + min_l, t_est - 0.85)
+        hi = min((snapped[k + 1] - position) - min_r, t_est + 0.85)
         if hi <= lo:
             continue
         # Prefer quiet valleys whose end (next clause onset) lies within [lo, hi]
@@ -199,12 +202,16 @@ def line_captions(chunks, position, duration, times, exact, pcm=None, rate=24000
     else:
         cuts = None
     if cuts is None:
-        weights = [sum(max(0.0, reading_weight(ch)) for ch in t) for t in texts]
-        w_tot = sum(weights)
         cuts = [position]
-        for text, wt in zip(texts, weights):
-            share = (wt / w_tot) if w_tot > 0 else (len(text) / max(1, length))
-            cuts.append(cuts[-1] + duration * share)
+        if exact:
+            weights = [sum(max(0.0, reading_weight(ch)) for ch in t) for t in texts]
+            w_tot = sum(weights)
+            for text, wt in zip(texts, weights):
+                share = (wt / w_tot) if w_tot > 0 else (len(text) / max(1, length))
+                cuts.append(cuts[-1] + duration * share)
+        else:
+            for text in texts:
+                cuts.append(cuts[-1] + duration * len(text) / max(1, length))
     if exact and pcm and len(chunks) >= 2:
         cuts = _snap_cuts_to_pcm_valleys(cuts, pcm, rate, position, duration, texts)
     captions = []
@@ -334,6 +341,14 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "中越": "ちゅうえつ",
             "標準報酬月額": "ひょうじゅんほうしゅうげつがく",
             "定時決定": "ていじけってい",
+            "年約": "ねん、やく",
+            "4〜6月": "しがつからろくがつ",
+            "年10万8千円": "ねん、じゅうまんはっせんえん",
+            "温かい": "あたたかい",
+            "冷えていた": "ひえていた",
+            "帰宅後": "きたくご",
+            "禁足巨石": "きんそく、きょせき",
+            "推定500トン": "すいてい、ごひゃくとん",
             "阪神淡路大震災": "はんしんあわじだいしんさい",
             "平方キロ": "へいほうきろ",
             "核抜き": "かくぬき",
@@ -1013,15 +1028,21 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     duration = (len(raw_pcm) // 2) / rate
                     output.writeframesraw(raw_pcm)
                     plain_text = "".join(chunk.replace("\n", "") for chunk in chunks)
-                    try:   # the real moment of every character; any surprise in the answer: the estimate, as before
-                        times = spoken_times(plain_text, query, duration)
-                    except (AttributeError, KeyError, TypeError, ValueError):
+                    if line_is_aivis:
+                        # AivisSpeech /audio_query returns synthetic placeholder mora lengths that can collapse
+                        # early chunks to 0.2s and cause 1-2s early subtitle drift; use reading-weight shares
+                        # snapped directly to genuine silence valleys in `raw_pcm` instead!
                         times = None
-                    if times is None and (warm or exact or is_rekishi_doc or line_is_aivis):
-                        try:
-                            times = fallback_spoken_times(plain_text, query, duration)
+                    else:
+                        try:   # the real moment of every character; any surprise in the answer: the estimate, as before
+                            times = spoken_times(plain_text, query, duration)
                         except (AttributeError, KeyError, TypeError, ValueError):
                             times = None
+                        if times is None and (warm or exact or is_rekishi_doc):
+                            try:
+                                times = fallback_spoken_times(plain_text, query, duration)
+                            except (AttributeError, KeyError, TypeError, ValueError):
+                                times = None
                 captions += line_captions(chunks, position, duration, times, exact, pcm=raw_pcm, rate=rate)
                 position += duration
                 is_last = (b_idx == len(beats) - 1 and index == len(beat.lines) - 1)

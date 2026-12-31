@@ -802,10 +802,10 @@ def _split_book_breath_clauses(text: str) -> tuple[str, ...]:
     """Split a full narrated sentence into `@shinrinomado`-style short single-line breath phrases (`6–15` chars),
     preserving natural Japanese `、`, `。`, and `「…」` punctuation without breaking AivisSpeech full-sentence prosody."""
     from .jp_wrap import split_balanced_rows
-    s = " ".join((text or "").splitlines()).strip()
+    s = "".join(r.strip() for r in (text or "").splitlines()).strip()
     if not s:
         return ()
-    if len(s) <= 14:
+    if len(s) <= 24:
         return (s,)
 
     # 1. Split along top-level commas, sentence-end punctuation, and closing quotes `」`/`』` when followed by a main clause.
@@ -904,7 +904,7 @@ def _cached_book_story_rows(clean: str):
                 if best_k is not None:
                     rows = (one[:best_k], one[best_k:])
     sz = 62
-    while sz > 34 and any(measure_text(r, font_path, sz) > 736 for r in rows):
+    while sz > 38 and any(measure_text(r, font_path, sz) > 756 for r in rows):
         sz -= 2
     while True:
         rendered = tuple(
@@ -915,7 +915,7 @@ def _cached_book_story_rows(clean: str):
             )
             for r in rows
         )
-        if sz <= 34 or max((im.width for im in rendered), default=0) <= 740:
+        if sz <= 38 or max((im.width for im in rendered), default=0) <= 764:
             break
         sz -= 2
     return rows, sz, rendered

@@ -10,7 +10,7 @@
   "source_url": "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20121017.html",
   "voice": 2.4,
   "pace": {
-    "speed": 1.17,
+    "speed": 1.13,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },
@@ -36,19 +36,19 @@
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_12.jpg",
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_13.jpg",
     "file:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_14.jpg",
-    "music:file:stories/media/music/bach-prelude-c-warm.mp3"
+    "music:file:stories/media/music/kotoba-modern-rhodes.mp3"
   ],
   "music": {
     "pick": "15-1",
-    "volume": 0.22
+    "volume": 0.24
   },
   "scenes": [
     {
       "label": "表紙フック",
       "lines": [
         {
-          "text": "4月から6月の残業だけで、社会保険料が跳ね上がる。",
-          "say": "しがつからろくがつのざんぎょうだけで、しゃかいほけんりょうがはねあがる。"
+          "text": "4〜6月の残業で、年10万8千円も損する罠。",
+          "say": "しがつからろくがつのざんぎょうで、ねんじゅうまんはっせんえんもそんするわな。"
         }
       ],
       "photo": [
@@ -100,8 +100,8 @@
           "yellow": true
         },
         {
-          "text": "税金軽減を引いても実質約9万円の手取り減で、40歳未満でも年約10万円増える。",
-          "say": "ぜいきんけいげんをひいてもじっしつやくきゅうまんえんのてどりげんで、よんじゅっさいみまんでもねんやくじゅうまんえんふえる。"
+          "text": "税金軽減を引いても実質約9万円の手取り減で、40歳未満でも年間およそ10万2千円増える。",
+          "say": "ぜいきんけいげんをひいてもじっしつやくきゅうまんえんのてどりげんで、よんじゅっさいみまんでもねんかんおよそじゅうまんにせんえんふえる。"
         }
       ],
       "photo": [
@@ -226,5 +226,5 @@
     }
   ],
   "review": "14/14",
-  "speaker": "aivis:fumifumi/ノーマル"
+  "speaker": "aivis:阿井田 茂/ノーマル"
 }

@@ -1133,8 +1133,8 @@ SQUARE_CAPTION_CENTRE, SQUARE_QUOTE_CENTRE, SQUARE_TITLE = 1548, 1566, (150, 445
 # "album": the picture is made full width (W x ALBUM_HEIGHT) and set into the print at ALBUM_W x ALBUM_SHOWN
 ALBUM_X, ALBUM_TOP, ALBUM_W, ALBUM_SHOWN = 80, 196, 920, 1000
 ALBUM_HEIGHT = round(ALBUM_SHOWN * W / ALBUM_W)
-MAG_HEIGHT = 1000                      # "magazine": 1080x1000 portrait stage across the top (keeps lower page inside TikTok Safe-Zone y<=1465)
-MAG_SAFE_CX, MAG_CAPTION_WIDTH, MAG_CAPTION_SIZE = 540, 708, 58   # "magazine" v4.0 centered Safe-Zone (cx = 540, x = 176..904 < 920)
+MAG_HEIGHT = 1120                      # "magazine": 1080x1120 archival photo stage (58% screen) + warm paper card (y=1129..1488) + dark UI footer
+MAG_SAFE_CX, MAG_CAPTION_WIDTH, MAG_CAPTION_SIZE = 540, 708, 52   # "magazine" v6.4 centered Safe-Zone (cx = 540, x = 176..904 < 920)
 MAG_INLINE_RED_RE = re.compile(
     r"(?:明治|大正|昭和|平成|令和)[0-9０-９一二三四五六七八九十元]+年"
     r"|[0-9０-９]+(?:[.,][0-9０-９]+)?(?:億|万|千|百)?(?:年間|年後|年前|年|週間|週|か月|ヶ月|カ月|月|日間|日後|日前|日|時間|分間|分|秒間|秒|歳|名|人|回|度|％|%|トン|円|ページ|通|機|隻|本|行|首|枚|倍|割|キロ|選|つ目|位)"
@@ -1328,7 +1328,7 @@ def caption_centre():
         return STAGE_CAPTION_Y
     if style.meiga:
         return MEIGA_CAPTION_Y
-    return {"story": 1590, "ink": 1614, "full": 1560, "band": 1590, "album": 1652, "magazine": 1356,
+    return {"story": 1590, "ink": 1614, "full": 1560, "band": 1590, "album": 1652, "magazine": 1404,
             "slide": 1392, "jidai": JIDAI_CAPTION_CENTRE, "goods": GOODS_CAPTION_Y, "kami": KAMI_CAPTION_Y,
             "nazo": NAZO_CAPTION_Y}.get(style.layout, 1598)
 TEXT_IN, CAPTION_IN, PHOTO_FADE, TRANSITION = 0.45, 0.2, 0.5, 0.5   # seconds
@@ -4435,7 +4435,9 @@ def magazine_layout(beat, release, has_photo, demo):
     image = Image.new("RGB", (W, H), style.background)
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, MAG_HEIGHT, W, MAG_HEIGHT + 9), fill=style.accent)
-    draw.line((172, 1464, 908, 1464), fill=style.rule, width=2)
+    # Cinema v6.4: deep archival charcoal bottom safe-footer (y=1492..1920) removes blinding 50% white void & orphan hairline!
+    draw.rectangle((0, 1488, W, 1492), fill=style.accent)
+    draw.rectangle((0, 1492, W, H), fill="#171411")
     kicker = release.kicker or "日本のニュース"
     parts.append(piece("fixed", lambda d: label(d, 48, 190, kicker, style.tag, style.tag_text)))
     if demo:
@@ -4454,15 +4456,15 @@ def magazine_layout(beat, release, has_photo, demo):
             text(draw, 172, y + 42, evidence, evidence_size, style.card_ink, bold=False)
         return image, layer, [part for part in parts if part]
 
-    def era(d):   # centered crimson identity/era tag (`■ 第87代首相・小泉純一郎`, y = 1026..1046, x = 172..908 < 920)
-        value, size = fit(beat.era, 696, 35, 1, smallest=25)
+    def era(d):   # centered crimson identity/era tag (`■ 1972年沖縄返還・佐藤栄作`, y = 1140..1168, x = 172..908 < 920)
+        value, size = fit(beat.era, 696, 33, 1, smallest=24)
         f_era = face_of("Sans", size, True)
         tw_e = f_era.getlength(value)
-        sq_sz = 18
+        sq_sz = 16
         tot_w = sq_sz + 12 + tw_e
         x_start = max(172.0, min(908.0 - tot_w, MAG_SAFE_CX - tot_w / 2.0))
-        d.rectangle((x_start, MAG_HEIGHT + 27, x_start + sq_sz, MAG_HEIGHT + 27 + sq_sz), fill=style.accent)
-        d.text((x_start + sq_sz + 12, MAG_HEIGHT + 36), value, font=f_era, fill=style.accent, anchor="lm")
+        d.rectangle((x_start, MAG_HEIGHT + 21, x_start + sq_sz, MAG_HEIGHT + 21 + sq_sz), fill=style.accent)
+        d.text((x_start + sq_sz + 12, MAG_HEIGHT + 29), value, font=f_era, fill=style.accent, anchor="lm")
 
     if beat.era:
         if animated:
@@ -4470,7 +4472,7 @@ def magazine_layout(beat, release, has_photo, demo):
         else:
             era(draw)
     blocks = []
-    head_largest = 50 if (HOST or beat.value) else 54
+    head_largest = 48 if (HOST or beat.value) else 52
     raw_hl = (beat.headline or "").strip()
     if raw_hl and not HOST:
         from .jp_wrap import split_balanced_rows
@@ -4483,18 +4485,68 @@ def magazine_layout(beat, release, has_photo, demo):
             size -= 2
     else:
         headline, size = fit(beat.headline, 728, head_largest, 1 if HOST else 2, smallest=36)
-    blocks.append((headline, size, style.text, True, 12))
+    blocks.append((headline, size, style.text, True, 10))
     if beat.value:
-        value, value_size = fit(beat.value, 728, 56, 1, smallest=40)
-        blocks.append((value, value_size, style.value, True, 10))
-    y = MAG_HEIGHT + 68
+        value, value_size = fit(beat.value, 728, 52, 1, smallest=38)
+        blocks.append((value, value_size, style.value, True, 8))
+    y = MAG_HEIGHT + 56
     for value, size, colour, bold, spacing in blocks:
         f_blk = font(size, bold)
         for row, line in enumerate(value.splitlines()):
             at = y + row * (size + spacing)
             _draw_magazine_row(draw, MAG_SAFE_CX, at, line, f_blk, colour, style.accent, stroke_w=0)
-        y += block_height(value, size, spacing) + 10
+        y += block_height(value, size, spacing) + 8
     return image, layer, [part for part in parts if part]
+
+
+def draw_magazine_v64_cover(cover_base: Image.Image, release, beats) -> Image.Image:
+    """Cinema v6.4 High-CTR 35%-Mobile Cover for `magazine` (K01):
+    Full-width dramatic B&W archival photo (0..MAG_HEIGHT) + bold crimson pill + oversized 76px headline
+    + subhead inside the warm newsprint band (y=1129..1488) over a deep charcoal footer (y=1492..1920)."""
+    im = cover_base.copy()
+    draw = ImageDraw.Draw(im)
+    # Paint clean editorial band + dark footer over the scene-0 body text so cover has dedicated jumbo typography
+    draw.rectangle((0, MAG_HEIGHT, W, MAG_HEIGHT + 9), fill=style.accent)
+    draw.rectangle((0, MAG_HEIGHT + 9, W, 1488), fill=style.background)
+    draw.rectangle((0, 1488, W, 1492), fill=style.accent)
+    draw.rectangle((0, 1492, W, H), fill="#171411")
+    beat0 = beats[0] if beats else None
+    era_txt = (beat0.era if beat0 else "") or release.kicker or "昭和の秘話"
+    # Crimson pill badge for era/year
+    e_txt, e_sz = fit(era_txt, 700, 34, 1, smallest=24)
+    f_era = face_of("Sans", e_sz, True)
+    ew = int(f_era.getlength(e_txt)) + 44
+    eh = e_sz + 18
+    ex0 = max(90, MAG_SAFE_CX - ew // 2)
+    ey0 = MAG_HEIGHT + 24
+    draw.rounded_rectangle((ex0, ey0, ex0 + ew, ey0 + eh), radius=8, fill=style.accent)
+    draw.text((MAG_SAFE_CX, ey0 + eh // 2), e_txt, font=f_era, fill="#ffffff", anchor="mm")
+    # Oversized 76px 2-line bold headline for instant 35% mobile thumbnail legibility
+    raw_hl = ((beat0.headline if beat0 else "") or release.title or "").strip()
+    if "\n" in raw_hl:
+        hl_rows = [r.strip() for r in raw_hl.splitlines() if r.strip()][:2]
+    else:
+        from .jp_wrap import split_balanced_rows
+        hl_rows = [r.strip() for r in split_balanced_rows(raw_hl, max_rows=2, max_chars_one=10, target_max_chars=10) if r.strip()][:2] or [raw_hl]
+    h_sz = 78
+    while h_sz > 48 and any(font(h_sz, True).getlength(r) > 748 for r in hl_rows):
+        h_sz -= 2
+    f_hl = font(h_sz, True)
+    hy = ey0 + eh + 24
+    for r_i, row_txt in enumerate(hl_rows):
+        _draw_magazine_row(draw, MAG_SAFE_CX, hy + r_i * (h_sz + 14), row_txt, f_hl, style.text, style.accent, stroke_w=1)
+    # Crisp subhead teaser line (second hook line if short, else clean kicker summary)
+    sub_txt = ""
+    if beat0 and len(beat0.lines) >= 2:
+        sub_txt = beat0.lines[1].rstrip("。")
+    elif beat0 and beat0.lines:
+        sub_txt = beat0.lines[0].rstrip("。")
+    if sub_txt:
+        s_txt, s_sz = fit(sub_txt, 740, 36, 1, smallest=26)
+        f_sub = face_of("Sans", s_sz, True)
+        sy = min(1456, hy + len(hl_rows) * (h_sz + 14) + 18)
+        draw.text((MAG_SAFE_CX, sy), s_txt, font=f_sub, fill="#3a332b", anchor="mt")
+    return im
 
 
 @lru_cache(maxsize=1)
@@ -7315,7 +7367,7 @@ def draw_band_quote(image, rows, size, block, age):
         image.paste(strip, (0, y - 24 + index * (size + 22) + round(30 * (1 - shown))), strip)
 
 
-PAGE_QUOTE_CENTRE = {"album": 1560, "magazine": 1264}
+PAGE_QUOTE_CENTRE = {"album": 1560, "magazine": 1320}
 
 
 def draw_page_quote(image, rows, size, block, age):
@@ -7559,11 +7611,11 @@ def hit_graph(hits):
 
 
 UI_POP = (
-    "aevalsrc=exprs='0.18*(0.72*sin(2*PI*(880+440*t/0.07)*t)+0.28*sin(2*PI*1760*t))*exp(-42*t)*min(1,t/0.004)'"
-    ":s=44100:d=0.11,highpass=f=500,aformat=sample_rates=44100:channel_layouts=mono"
+    "aevalsrc=exprs='0.34*(0.72*sin(2*PI*(880+440*t/0.07)*t)+0.28*sin(2*PI*1760*t))*exp(-36*t)*min(1,t/0.004)'"
+    ":s=44100:d=0.12,highpass=f=500,aformat=sample_rates=44100:channel_layouts=mono"
 )
 UI_WHOOSH = (
-    "aevalsrc=exprs='0.20*(2*random(0)-1)*sin(PI*t/0.16)*exp(-5*t)'"
+    "aevalsrc=exprs='0.32*(2*random(0)-1)*sin(PI*t/0.16)*exp(-4.5*t)'"
     ":s=44100:d=0.16,bandpass=f=1300:t=q:w=1.5,highpass=f=550,aformat=sample_rates=44100:channel_layouts=mono"
 )
 
@@ -7779,8 +7831,9 @@ def encode(beats, release, photos, demo, intervals, captions, wav, out):
         board.draw(cover, min(1.5, intervals[0][1] * 0.3), captions[0].text, 1.0, *board.BOARD.cues[0])
     elif quotes[0]:
         draw_quote(cover, quotes[0][0], 1.0, hook=True)
-    elif not style.fushi and not (style.layout == "magazine" and (beats[0].headline or "").strip()):
-        # Cinema v6.0: K01 magazine cover already displays bold red headline card — skip duplicate bottom caption!
+    elif style.layout == "magazine" and (beats[0].headline or "").strip():
+        cover = draw_magazine_v64_cover(cover, release, beats)
+    elif not style.fushi:
         draw_captions(cover, captions[0].text)
     if clock:
         draw_clock(cover, clock[2], clock[2])
