@@ -622,13 +622,13 @@ def _draw_glass_pill_caption(frame: Image.Image, text: str, variant: str, fill_h
     line_step = base_sz + 18
     pill_w = min(756, max(320, max_rw + 40))
     pill_h = len(rows) * line_step + 38
-    otona_yc = 1228 if has_bottom_pill else 1288
+    otona_yc = 1228 if has_bottom_pill else 1384
     y_center = otona_yc if variant == "otona" else 1366
 
     pop = 1.0 if variant == "otona" else ease(min(1.0, max(0.0, age / 0.14)))
     y_shift = 0 if variant == "otona" else int(round(8 * (1.0 - pop)))
     x0 = max(152, min(912 - pill_w, 540 - pill_w // 2))
-    max_y_bot = (1356 if has_bottom_pill else 1424) if variant == "otona" else 1456
+    max_y_bot = (1356 if has_bottom_pill else 1472) if variant == "otona" else 1456
     y0 = max(188, min(max_y_bot - pill_h, y_center - pill_h // 2 + y_shift))
 
     pill_box = Image.new("RGBA", (pill_w, pill_h), (0, 0, 0, 0))

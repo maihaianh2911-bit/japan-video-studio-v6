@@ -351,6 +351,14 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "推定500トン": "すいてい、ごひゃくとん",
             "北緯60度": "ほくい、ろくじゅうど",
             "北緯72度": "ほくい、ななじゅうにど",
+            "たった1県": "たった、いっけん",
+            "1県": "いっけん",
+            "太平洋側": "たいへいようがわ",
+            "末っ子": "すえっこ",
+            "越後山脈": "えちごさんみゃく",
+            "三国山脈": "みくにさんみゃく",
+            "信濃川": "しなのがわ",
+            "千曲川": "ちくまがわ",
             "石室": "せきしつ",
             "立ち入りが": "たちいりが",
             "1995年": "せんきゅうひゃくきゅうじゅうごねん",
@@ -571,6 +579,11 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
     text = (line or "").strip()
     if not text:
         return sanitize_spoken_ja(fallback_say)
+    # Strip outer Japanese quote brackets & leading ellipses (`「……ご飯、足りる？」` -> `ご飯、足りる？`)
+    # so Style-Bert-VITS2 never garbles leading ellipses into nasal groans (`んおえも` / `ごーはん`).
+    text = re.sub(r"^[「『（【\s]*[…‥・\.]+", "", text)
+    text = re.sub(r"[「『][…‥・\.]+", "", text)
+    text = text.strip("「」『』 ")
     # Single-pass rare-reading substitution with kanji boundary guards on short 2-char geographic/common terms
     text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     text = _RARE_BOUNDARY_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
@@ -983,6 +996,8 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                             base_spd = min(1.20, speed * 1.05)
                         elif sp_aivis == "morioki":
                             base_spd = min(1.20, speed * 1.06)
+                        elif sp_aivis == "凛音エル":
+                            base_spd = min(1.18, speed)
                         else:
                             base_spd = min(1.18, speed)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd

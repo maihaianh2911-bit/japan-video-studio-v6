@@ -669,7 +669,7 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
         sp = sp_raw.lower()
         if _voice_mod.is_aivis_choice(sp_raw):
             a_sp, _ = _voice_mod.parse_aivis_voice(sp_raw)
-            narrator_is_female = (a_sp in ("まお", "morioki"))
+            narrator_is_female = (a_sp in ("まお", "morioki", "凛音エル"))
         else:
             narrator_is_female = (
                 sp.startswith("voicevox:") and any(nm in sp for nm in ("no.7", "めたん", "ひまり", "九州そら", "もち子", "小夜", "whitecul"))
@@ -4489,7 +4489,7 @@ def ai_fleet_problems(data):
         sp_l = sp.lower()
         is_allowed_female_aivis = (
             _voice_mod.is_aivis_choice(sp)
-            and _voice_mod.parse_aivis_voice(sp)[0] in ("まお", "morioki")
+            and _voice_mod.parse_aivis_voice(sp)[0] in ("まお", "morioki", "凛音エル")
         )
         is_allowed_female_vv = sp_l.startswith("voicevox:") and any(
             nm in sp_l for nm in ("no.7", "四国めたん", "冥鳴ひまり", "九州そら", "もち子", "小夜", "whitecul")

@@ -2,13 +2,13 @@
   "stage": "render",
   "issue": 5,
   "style": "kotoba",
-  "speaker": "aivis:morioki/ノーマル",
+  "speaker": "aivis:凛音エル/ノーマル",
   "date": "2027-01-01",
   "title": "会議で黙って負けた私が、勝ちでした。本当に頭がいい人が論破しない理由",
   "source": "大人の人間関係・心理エッセイ",
   "voice": 2.4,
   "pace": {
-    "speed": 1.1,
+    "speed": 1.14,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },

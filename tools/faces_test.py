@@ -98,7 +98,7 @@ def main():
                 tiara_face, height=render.MAG_HEIGHT) == ""
     # secondary person standing beside main subject sliced vertically at left edge
     real = faces.find
-    faces.find = lambda image: [(0.42, 0.22, 0.66, 0.50), (0.11, 0.26, 0.20, 0.42)]
+    faces.find = lambda image: [(0.42, 0.22, 0.66, 0.50), (0.15, 0.26, 0.24, 0.42)]
     try:
         side_warn = " | ".join(render.face_warnings(photo((1600, 1200), move="push-in", focus=(0.70, 0.34)),
                                                     height=render.MAG_HEIGHT))

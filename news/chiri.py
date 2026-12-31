@@ -1906,8 +1906,8 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
     if credit:
         max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
         cr_txt = re.sub(r"[\r\n]+", " ", str(credit)).strip()
-        fcr = font_bold(20)
-        for cr_sz in range(20, 13, -1):
+        fcr = font_bold(17)
+        for cr_sz in range(17, 13, -1):
             fcr = font_bold(cr_sz)
             if d.textlength(cr_txt, font=fcr) <= max_credit_w:
                 break
@@ -1919,8 +1919,8 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
             cr_txt = head_cr + suffix
         cr_w = d.textlength(cr_txt, font=fcr)
         cr_x0 = max(float(CHIRI_SAFE_LEFT), CHIRI_SAFE_CX - cr_w / 2.0)
-        d.text((cr_x0, 1418), cr_txt, font=fcr, fill=(224, 232, 244, 175), anchor="ls",
-               stroke_width=3, stroke_fill=(0, 0, 0, 205))
+        d.text((cr_x0, 1418), cr_txt, font=fcr, fill=(214, 224, 238, 142), anchor="ls",
+               stroke_width=2, stroke_fill=(0, 0, 0, 175))
     return Image.alpha_composite(frame, layer)
 
 

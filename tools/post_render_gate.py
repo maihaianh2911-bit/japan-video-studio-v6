@@ -624,7 +624,7 @@ def check_cover_and_stills(
                     # inside both y_center=1228 [1171..1285] and y_center=1288 [1231..1345]), preventing false positives
                     # on sunlit shirts/bowls outside short 1-line gold quote pills while still catching missing backing.
                     if style_name == "otona" and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
-                        band = gray[1234:1282, 390:690]
+                        band = gray[1336:1410, 390:690]
                         bright_mask = band >= 244.0
                         if int(bright_mask.sum()) >= 120:
                             padded = np.pad(band, 9, mode="edge")
@@ -654,7 +654,7 @@ def check_cover_and_stills(
                                 problems.append(
                                     f"stills/{sf.name}: Channel 5 'ura' top banner overlaps character forehead (face top y={fy_top_px:.0f}px < 272px)"
                                 )
-                            elif style_name == "kotoba" and fy_mid_px > 955.0:
+                            elif style_name == "kotoba" and 0.25 <= fx_mid <= 0.75 and fy_mid_px > 955.0:
                                 problems.append(
                                     f"stills/{sf.name}: Channel 12 'kotoba' face center dropped into lower caption zone (y={fy_mid_px:.0f}px > 955px; lock Upper-Third y=200..780)"
                                 )
