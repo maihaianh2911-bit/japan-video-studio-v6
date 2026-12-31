@@ -11,7 +11,7 @@
   "source_url": "https://en.wikipedia.org/wiki/French_invasion_of_Russia",
   "voice": 2.4,
   "pace": {
-    "speed": 1.08,
+    "speed": 1.06,
     "line_pause": 0.26,
     "scene_pause": 0.42
   },
@@ -122,7 +122,7 @@
         "chapter": "第一章",
         "chapter_title": "大陸封鎖令のほころびと60万人の進撃",
         "chapter_sub": "20カ国の混成軍と真夏の崩壊",
-        "chapter_seconds": 1.7,
+        "chapter_seconds": 2.2,
         "stamp": "1812年6月24日 ネマン川渡河",
         "stamp_flag": [
           "FR",
@@ -185,7 +185,7 @@
         "chapter": "第二章",
         "chapter_title": "ロシアの焦土作戦と補給線の崩壊",
         "chapter_sub": "戦わずして60万を半減させた撤退戦術",
-        "chapter_seconds": 1.7,
+        "chapter_seconds": 2.2,
         "stamp": "1812年7月〜8月 進撃ルート 900km",
         "stamp_flag": [
           "FR",
@@ -309,7 +309,7 @@
         "chapter": "第三章",
         "chapter_title": "ボロジノの血戦と燃える無人都市モスクワ",
         "chapter_sub": "1日7万人の死傷と35日間の空白",
-        "chapter_seconds": 1.7,
+        "chapter_seconds": 2.2,
         "stamp": "1812年9月7日 ボロジノ",
         "stamp_flag": [
           "FR",
@@ -407,7 +407,7 @@
         "chapter": "第四章",
         "chapter_title": "零下30度の冬将軍とベレジナ川の地獄",
         "chapter_sub": "凍りつく街道と400人の工兵",
-        "chapter_seconds": 1.7,
+        "chapter_seconds": 2.2,
         "stamp": "1812年10月〜11月 零下30度の撤退路",
         "stamp_flag": [
           "FR",
@@ -570,7 +570,7 @@
         "chapter": "第五章",
         "chapter_title": "生還わずか数万人・帝国崩壊と歴史の反復",
         "chapter_sub": "最後尾を歩いたネイ元帥と129年後の悪夢",
-        "chapter_seconds": 1.7,
+        "chapter_seconds": 2.2,
         "stamp": "1812年12月〜1815年 帝国崩壊",
         "stamp_flag": [
           "FR",

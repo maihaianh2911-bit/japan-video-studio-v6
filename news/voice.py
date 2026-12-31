@@ -109,7 +109,79 @@ def spoken_times(text, query, duration):
     return times
 
 
-def line_captions(chunks, position, duration, times, exact):
+def _snap_cuts_to_pcm_valleys(cuts, raw_pcm: bytes, rate: int, position: float, duration: float, texts):
+    """Snap interior multi-chunk caption cut boundaries to genuine silence/breath valleys in `raw_pcm`.
+
+    Eliminates 1-2s early/late subtitle drift on neural Style-Bert-VITS2 (AivisSpeech) lines whose
+    actual pause rhythm differs from `/audio_query` stub durations.
+    """
+    if not raw_pcm or len(cuts) < 3 or rate <= 0 or duration <= 0.8:
+        return cuts
+    import array
+    import math
+
+    samples = array.array("h")
+    samples.frombytes(raw_pcm[: (len(raw_pcm) // 2) * 2])
+    win = max(1, int(rate * 0.020))  # 20ms analysis frames
+    n_frames = len(samples) // win
+    if n_frames < 20:
+        return cuts
+    rms = []
+    for i in range(n_frames):
+        seg = samples[i * win : (i + 1) * win]
+        s2 = sum(x * x for x in seg)
+        rms.append(math.sqrt(s2 / win))
+    peak = max(rms) if rms else 0.0
+    if peak <= 10.0:
+        return cuts
+    active = sorted(r for r in rms if r > peak * 0.04)
+    if not active:
+        return cuts
+    active_med = active[len(active) // 2]
+    quiet_thr = max(peak * 0.015, active_med * 0.16)
+    # Identify contiguous quiet runs >= 40ms (2 frames)
+    valleys = []
+    i = 0
+    while i < n_frames:
+        if rms[i] <= quiet_thr:
+            j = i
+            while j < n_frames and rms[j] <= quiet_thr:
+                j += 1
+            if j - i >= 2:
+                valleys.append((i * 0.020, j * 0.020, (j - i) * 0.020))
+            i = j
+        else:
+            i += 1
+    if not valleys:
+        return cuts
+    snapped = list(cuts)
+    min_chunk = 0.45
+    for k in range(1, len(snapped) - 1):
+        t_est = snapped[k] - position
+        lo = max((snapped[k - 1] - position) + min_chunk, t_est - 0.85)
+        hi = min((snapped[k + 1] - position) - min_chunk, t_est + 0.85)
+        if hi <= lo:
+            continue
+        # Prefer quiet valleys whose end (next clause onset) lies within [lo, hi]
+        best = None
+        best_cost = 1e9
+        for v0, v1, vlen in valleys:
+            # Cut slightly before next clause onset (60ms lead) while staying inside valley
+            t_cut = max(v0, v1 - 0.06)
+            if t_cut < lo or t_cut > hi:
+                continue
+            # Slight bonus for clearly pronounced breath/punctuation pauses (>= 100ms)
+            bonus = min(0.28, vlen * 0.55)
+            cost = abs(t_cut - t_est) - bonus
+            if cost < best_cost:
+                best_cost = cost
+                best = t_cut
+        if best is not None:
+            snapped[k] = position + best
+    return snapped
+
+
+def line_captions(chunks, position, duration, times, exact, pcm=None, rate=24000):
     """The captions of one spoken line. Without `times`, or when not `exact`, each caption gets its share of the
     line by its number of characters (as always); `exact`: it starts when the voice reaches it (a little before,
     when the voice pauses there). With `times` every caption also carries its marks."""
@@ -127,9 +199,14 @@ def line_captions(chunks, position, duration, times, exact):
     else:
         cuts = None
     if cuts is None:
+        weights = [sum(max(0.0, reading_weight(ch)) for ch in t) for t in texts]
+        w_tot = sum(weights)
         cuts = [position]
-        for text in texts:
-            cuts.append(cuts[-1] + duration * len(text) / max(1, length))
+        for text, wt in zip(texts, weights):
+            share = (wt / w_tot) if w_tot > 0 else (len(text) / max(1, length))
+            cuts.append(cuts[-1] + duration * share)
+    if exact and pcm and len(chunks) >= 2:
+        cuts = _snap_cuts_to_pcm_valleys(cuts, pcm, rate, position, duration, texts)
     captions = []
     for number, chunk in enumerate(chunks):
         start, end = cuts[number], cuts[number + 1]
@@ -248,7 +325,7 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "弓削大連": "ゆげのおおむらじ",
             "高砂市": "たかさごし",
             "浮石": "うきいし",
-            "若泉敬": "わかいずみけい",
+            "若泉敬": "わかいずみ、けい",
             "糸魚川": "いといがわ",
             "苗場山": "なえばさん",
             "佐渡島": "さどがしま",
@@ -263,11 +340,21 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "本土並み": "ほんどなみ",
             "非核三原則": "ひかくさんげんそく",
             "渡河": "とか",
+            "渡河直後": "とかちょくご",
+            "ネマン川": "ねまんがわ",
+            "穀物倉": "こくもつぐら",
+            "硝煙": "しょうえん",
+            "架橋部隊": "かきょうぶたい",
+            "離反": "りはん",
+            "独ソ戦": "どくそせん",
+            "ボロ布": "ぼろぬの",
+            "20日間": "はつかかん",
             "消防ポンプ": "しょうぼうぽんぷ",
             "ベレジナ川": "べれじながわ",
             "ネイ元帥": "ねいげんすい",
             "プロイセン": "ぷろいせん",
             "6分で": "ろっぷんで",
+            "7分で": "ななふんで",
             "8分で": "はっぷんで",
             "近衛兵": "このえへい",
             "手記": "しゅき",
@@ -275,6 +362,46 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "銃を杖に": "じゅうをつえに",
             "杖にした": "つえにした",
             "大和魂": "やまとだましい",
+            "相模の浦賀沖": "さがみの、うらがおき",
+            "中島三郎助": "なかじま、さぶろうすけ",
+            "堀達之助": "ほり、たつのすけ",
+            "与力": "よりき",
+            "通詞": "つうじ",
+            "上喜撰": "じょうきせん",
+            "たった四杯で": "たった、しはいで",
+            "阿部正弘": "あべまさひろ",
+            "老中首座": "ろうじゅうしゅざ",
+            "外様大名": "とざまだいみょう",
+            "急逝": "きゅうせい",
+            "井伊直弼": "いいなおすけ",
+            "彦根藩主": "ひこねはんしゅ",
+            "孝明天皇": "こうめいてんのう",
+            "勅許": "ちょっきょ",
+            "安政の大獄": "あんせいのたいごく",
+            "橋本左内": "はしもとさない",
+            "留魂録": "りゅうこんろく",
+            "身はたとひ": "みは、たとい",
+            "留め置かまし": "とどめおかまし",
+            "旧暦6月3日": "きゅうれき、ろくがつみっか",
+            "旧暦3月3日": "きゅうれき、さんがつみっか",
+            "旧暦1月3日": "きゅうれき、いちがつみっか",
+            "井伊の駕籠": "いいの、かご",
+            "駕籠": "かご",
+            "柄袋": "つかぶくろ",
+            "7300挺": "ななせんさんびゃくちょう",
+            "9万2400両": "きゅうまんにせんよんひゃくりょう",
+            "木戸孝允": "きどたかよし",
+            "巨椋池": "おぐらいけ",
+            "下賜": "かし",
+            "錦の御旗": "にしきのみはた",
+            "徳川慶喜": "とくがわよしのぶ",
+            "上表": "じょうひょう",
+            "諸侯会議": "しょこうかいぎ",
+            "恭順": "きょうじゅん",
+            "命を賭した": "いのちを、とした",
+            "合議に賭けた": "ごうぎにかけた",
+            "勝海舟": "かつかいしゅう",
+            "40藩": "よんじゅっぱん",
             "東郷平八郎": "とうごうへいはちろう",
             "秋山真之": "あきやまさねゆき",
             "信濃丸": "しなのまる",
@@ -324,7 +451,10 @@ _WA_YAKU_KANA_RE = re.compile(
     + r")"
 )
 from .jp_wrap import INLINE_RUBY_RE as _RUBY_INLINE_RE, reading_starts_with_number as _reading_starts_with_number
-_SHORT_GEO_BOUNDARY_KEYS = frozenset({"下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位"})
+_SHORT_GEO_BOUNDARY_KEYS = frozenset({
+    "下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位",
+    "与力", "通詞", "急逝", "勅許", "駕籠", "柄袋", "下賜", "上表", "恭順", "硝煙", "離反", "渡河",
+})
 _RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
 _RARE_LONG_PAT = re.compile(
     "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k not in _SHORT_GEO_BOUNDARY_KEYS)
@@ -411,11 +541,16 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
 
 
 def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "") -> str:
+    """Prepare natural Japanese Kanji+Kana text for AivisSpeech Style-Bert-VITS2 (DeBERTa).
+
+    NEVER expand visual furigana tags (`漢字[よみ]`) into all-hiragana: all-hiragana destroys DeBERTa's
+    Kanji word boundaries and causes particle confusion (`反対派` -> `はんたいわ`), consonant collapse,
+    and slurred compounds. Keep 95%+ natural Kanji+Kana and substitute ONLY verified rare/historical
+    readings via `REKISHI_AIVIS_RARE_READINGS`.
+    """
     text = (line or "").strip()
     if not text:
         return sanitize_spoken_ja(fallback_say)
-    if ruby_markup:
-        text = _apply_ruby_readings(text, ruby_markup, fallback_say=fallback_say)
     # Single-pass rare-reading substitution with kanji boundary guards on short 2-char geographic/common terms
     text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     text = _RARE_BOUNDARY_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
@@ -606,7 +741,7 @@ def fallback_spoken_times(text, query, duration):
         return None
     scale = duration / total
     mora_spans = [(a * scale, b * scale) for a, b in mora_spans]
-    weights = [max(0.0, reading_weight(ch)) for ch in text]
+    weights = [0.0 if ch in PAUSES else max(0.0, reading_weight(ch)) for ch in text]
     w_sum = sum(weights)
     if w_sum <= 0:
         return None
@@ -792,9 +927,9 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                 chunks = caption_chunks(line)
                 sound = beat.sounds[index] if index < len(beat.sounds) else ""
                 if sound:   # the ghost-story channel: the source's own sound (a line of its dialogue, the hook)
-                    frames = source_sound(sound, rate)
-                    duration = len(frames) / 2 / rate
-                    output.writeframesraw(frames)
+                    raw_pcm = source_sound(sound, rate)
+                    duration = len(raw_pcm) / 2 / rate
+                    output.writeframesraw(raw_pcm)
                     times = None
                 else:
                     b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
@@ -825,16 +960,16 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         if sp_aivis == "まお":
                             base_spd = min(1.12, speed)
                         elif sp_aivis == "fumifumi":
-                            base_spd = min(1.36, speed * 1.12)
+                            base_spd = min(1.20, speed * 1.05)
                         elif sp_aivis == "morioki":
-                            base_spd = min(1.34, speed * 1.10)
+                            base_spd = min(1.20, speed * 1.06)
                         else:
-                            base_spd = min(1.30, speed * 1.05)
+                            base_spd = min(1.18, speed)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
                         aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0
-                        aivis_pause = 0.72 if sp_aivis == "まお" else 0.76
+                        aivis_pause = 0.78 if sp_aivis == "まお" else 0.84
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
-                                     prePhonemeLength=0.025, postPhonemeLength=0.055,
+                                     prePhonemeLength=0.07, postPhonemeLength=0.11,
                                      pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)
                     elif warm:
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
@@ -882,12 +1017,12 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         times = spoken_times(plain_text, query, duration)
                     except (AttributeError, KeyError, TypeError, ValueError):
                         times = None
-                    if times is None and (warm or exact):
+                    if times is None and (warm or exact or is_rekishi_doc or line_is_aivis):
                         try:
                             times = fallback_spoken_times(plain_text, query, duration)
                         except (AttributeError, KeyError, TypeError, ValueError):
                             times = None
-                captions += line_captions(chunks, position, duration, times, exact)
+                captions += line_captions(chunks, position, duration, times, exact, pcm=raw_pcm, rate=rate)
                 position += duration
                 is_last = (b_idx == len(beats) - 1 and index == len(beat.lines) - 1)
                 is_punch = index < len(b_punch) and bool(b_punch[index])

@@ -188,19 +188,26 @@ def main() -> int:
             assert (out_d / "sheet.jpg").is_file(), f"missing sheet.jpg for {st}"
     checks.append((True, "All 5 Short image renderers (magazine, fushi, misuteri, kotoba, otona) generate stills & sheet.jpg cleanly"))
 
-    # 11. Cinema v6.1 Dot-1 Root Fixes: Aivis ruby-aware TTS, otona zero-clipping pill, kotoba complete cover, magazine Frame-0 & hard-cut text
+    # 11. Cinema v6.1/v6.4 Dot-1 Root Fixes: Kanji-preserving Aivis DeBERTa TTS + rare overrides, PCM silence-valley subtitle sync, otona zero-clipping pill, kotoba complete cover, magazine Frame-0 & hard-cut text
     sp_k08 = voice._rekishi_aivis_spoken(
-        "隣国の清国が敗れ、草履の裏に薩賊と書き、大坂で岩倉具視が動いた。",
-        ruby_markup="隣国[りんごく]の清国[しんこく]が敗[やぶ]れ、草履[ぞうり]の裏[うら]に薩賊[さつぞく]と書[か]き、大坂[おおさか]で岩倉具視[いわくらともみ]が動[うご]いた。",
+        "隣国の清国が敗れ、草履の裏に薩賊と書き、大坂で岩倉具視が反対派と動いた。",
+        ruby_markup="隣国[りんごく]の清国[しんこく]が敗[やぶ]れ、草履[ぞうり]の裏[うら]に薩賊[さつぞく]と書[か]き、大坂[おおさか]で岩倉具視[いわくらともみ]が反対派[はんたいは]と動[うご]いた。",
     )
     sp_k06 = voice._rekishi_aivis_spoken(
         "銃を杖にした近衛兵が手記を綴り、ナポレオンは退位した。",
         ruby_markup="銃[じゅう]を杖[つえ]にした近衛兵[このえへい]が手記[しゅき]を綴[つづ]り、ナポレオンは退位[たいい]した。",
     )
-    sp_overlap = voice._rekishi_aivis_spoken(
-        "清国は清の帝国で、大坂と大阪がある。",
-        ruby_markup="清国[しんこく]は清[しん]の帝国[ていこく]で、大坂[おおさか]と大阪[おおさか]がある。",
+    sp_k08_rare = voice._rekishi_aivis_spoken(
+        "相模の浦賀沖に現れ、命を賭した志士と井伊の駕籠。",
     )
+    # Synthetic PCM test: 4.0s clip with loud tone in [0.0..2.5s] and [2.8..4.0s], silence valley at [2.5..2.8s]
+    import array, math as _m
+    _sr = 24000
+    _pcm = array.array("h", [
+        0 if int(2.50 * _sr) <= i < int(2.80 * _sr) else int(12000 * _m.sin(2.0 * _m.pi * 440.0 * i / _sr))
+        for i in range(4 * _sr)
+    ]).tobytes()
+    _snapped = voice._snap_cuts_to_pcm_valleys([0.0, 2.15, 4.0], _pcm, _sr, 0.0, 4.0, ["前半。", "後半。"])
     _, _, ot_rows, _ = kotoba._cached_glass_pill_rows("「……俺も、さっきから同じこと考えてた」", "otona", "#ffffff", ())
     ot_max_w = max(im.width for im in ot_rows)
     kot_enc_src = inspect.getsource(kotoba.encode_cinema_v3)
@@ -211,15 +218,18 @@ def main() -> int:
         p for p in custom.ai_fleet_problems({"date": "2027-01-02", "style": "kotoba", "speaker": "voicevox:No.7/アナウンス", "stage": "script", "scenes": []})
     ] + custom.voice_warnings({"speaker": "voicevox:No.7/アナウンス", "scenes": []})
     checks.append((
-        sp_k08 == "りんごくのしんこくがやぶれ、ぞうりのうらにさつぞくとかき、おおさかでいわくらともみがうごいた。"
-        and sp_k06 == "じゅうをつえにしたこのえへいがしゅきをつづり、ナポレオンはたいいした。"
-        and sp_overlap == "しんこくはしんのていこくで、おおさかとおおさかがある。"
+        sp_k08 == "隣国のしんこくが敗れ、ぞうりの裏にさつぞくと書き、おおさかでいわくらともみが反対派と動いた。"
+        and sp_k06 == "じゅうをつえにしたこのえへいがしゅきを綴り、ナポレオンはたいいした。"
+        and "さがみの、うらがおき" in sp_k08_rare
+        and "いのちを、とした" in sp_k08_rare
+        and "いいの、かご" in sp_k08_rare
+        and 2.50 <= _snapped[1] <= 2.80
         and not k12_no7_probs
         and ot_max_w <= 708
         and "full_text=True" in kot_enc_src
         and 'if style.layout == "magazine":' in ren_dp_src
         and 'if style.layout == "magazine":' in ren_fa_src,
-        "Cinema v6.1 fixes Aivis ruby TTS (100% particle-safe), K12 voicevox:No.7 validation, K13 otona clip, K12 cover, K01 magazine cuts",
+        "Cinema v6.4 fixes Kanji-preserving Aivis DeBERTa TTS (prevents 反対派->はんたいわ), PCM silence-valley subtitle sync, K12/K13/K01 guards",
     ))
 
     # 12. Cinema v6.1 Automatic Pre-Render Self-Check Guards (`custom.cinema_v61_selfcheck_problems` for date >= 2027-01-02)
