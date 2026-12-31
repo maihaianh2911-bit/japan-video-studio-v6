@@ -339,6 +339,7 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "密使": "みっし",
             "肩代わり": "かたがわり",
             "署名入り": "しょめい入り",
+            "現職首相": "げんしょくしゅしょう",
             "糸魚川": "いといがわ",
             "苗場山": "なえばさん",
             "佐渡島": "さどがしま",
@@ -367,7 +368,6 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "1995年": "せんきゅうひゃくきゅうじゅうごねん",
             "阪神淡路大震災": "はんしんあわじだいしんさい",
             "核抜き": "かくぬき",
-            "本土並み": "ほんどなみ",
             "非核三原則": "ひかくさんげんそく",
             "渡河": "とか",
             "渡河直後": "とかちょくご",
@@ -1021,16 +1021,16 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         elif sp_aivis == "morioki":
                             base_spd = min(1.20, speed * 1.06)
                         elif sp_aivis == "凛音エル":
-                            base_spd = min(1.12, speed)
+                            base_spd = min(1.16, speed)
                         elif sp_aivis == "Shinjou Tomoharu":
-                            base_spd = min(1.32, speed * 1.09)
+                            base_spd = min(1.36, speed * 1.13)
                         elif sp_aivis == "阿井田 茂":
                             base_spd = min(1.26, speed * 1.05)
                         else:
                             base_spd = min(1.18, speed)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
                         aivis_pitch = -0.08 if sp_aivis == "まお" else (-0.04 if sp_aivis == "凛音エル" else 0.0)
-                        aivis_pause = 0.78 if sp_aivis == "まお" else (0.92 if sp_aivis == "凛音エル" else 0.84)
+                        aivis_pause = 0.78 if sp_aivis in ("まお", "Shinjou Tomoharu") else (0.85 if sp_aivis == "凛音エル" else 0.84)
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
                                      prePhonemeLength=0.07, postPhonemeLength=0.11,
                                      pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)
