@@ -106,11 +106,12 @@ def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict
         return None
     framed = samples[: n_frames * hop].reshape(n_frames, hop)
     rms_db = 20.0 * np.log10(np.sqrt(np.mean(framed * framed, axis=1) + 1e-12) + 1e-12)
-    non_silent = rms_db[rms_db > -75.0]
-    if len(non_silent) < 8:
+    nz = np.flatnonzero(rms_db > -75.0)
+    if len(nz) < 8:
         return None
-    speech_db = float(np.percentile(non_silent, 85))
-    bed_db = float(np.percentile(non_silent, 5))
+    interior = rms_db[nz[0] : nz[-1] + 1]
+    speech_db = float(np.percentile(rms_db[nz], 85))
+    bed_db = float(np.percentile(interior, 5))
     return {
         "speech_rms_db": round(speech_db, 2),
         "bed_floor_rms_db": round(bed_db, 2),

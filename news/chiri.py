@@ -147,8 +147,8 @@ _UNSUPPORTED_EMOJI_RE = re.compile(r"[\u2600-\u27bf\U0001f300-\U0001faff\ufe0f]+
 
 
 def _clean_cjk_label(text: str) -> str:
-    """Strip unsupported emoji codepoints (e.g. ⚡/⚠) that render as tofu boxes in NotoSansCJK."""
-    return _UNSUPPORTED_EMOJI_RE.sub("", str(text or "")).strip()
+    """Strip unsupported emoji codepoints and flatten linebreaks before single-line NotoSansCJK textlength calls."""
+    return re.sub(r"[\r\n]+", " ", _UNSUPPORTED_EMOJI_RE.sub("", str(text or ""))).strip()
 
 
 @lru_cache(maxsize=1)
@@ -1869,7 +1869,7 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
 
     if credit:
         max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
-        cr_txt = credit.strip()
+        cr_txt = re.sub(r"[\r\n]+", " ", str(credit)).strip()
         fcr = font_bold(20)
         for cr_sz in range(20, 13, -1):
             fcr = font_bold(cr_sz)
@@ -2403,8 +2403,9 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
                     eff_fade = 0.0 if engine.nekosuki else fade_sec
                     if s_idx > 0 and eff_fade > 0.0 and local_t < eff_fade:
                         prev_start, prev_end = intervals[s_idx - 1]
+                        prev_dur = max(0.1, prev_end - prev_start)
                         p_vis, _ = engine.render_scene_visual(
-                            s_idx - 1, moment - prev_start, max(0.1, prev_end - prev_start), moment,
+                            s_idx - 1, min(prev_dur, moment - prev_start), prev_dur, moment,
                             scene_line_starts[s_idx - 1]
                         )
                         vis = Image.blend(p_vis, vis, ease_in_out(local_t / eff_fade))

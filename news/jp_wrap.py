@@ -14,6 +14,155 @@ import re
 
 import budoux
 
+_DETACHED_ALWAYS_STARTERS = ("なかった", "ちみつ")
+_DETACHED_ENCLITIC_STARTERS = ("すら", "さえ", "しか", "ばかり", "なのに")
+_CLAUSE_END_PUNCT = ("、", "，", "。", "」", "』", "！", "？", "!", "?")
+_SHIKA_WORDS = ("しかし", "しかも", "しかた", "しかけ", "しかる", "しかく", "しかめ")
+_NAKU_WORDS = ("なくす", "なくし", "なくな", "なくせ", "なくそ", "なくっ")
+_SAE_WORDS = ("さえぎ",)
+
+
+def is_detached_row_starter(
+    prev: str,
+    row: str,
+    *,
+    include_nai: bool = False,
+    include_dake: bool = False,
+) -> bool:
+    """Return True if `row` starts with a detached Japanese enclitic/suffix (excluding standalone conjunctions/verbs)."""
+    if not row:
+        return False
+    prev_is_punct = bool(prev) and prev.endswith(_CLAUSE_END_PUNCT)
+    if row.startswith(_DETACHED_ALWAYS_STARTERS):
+        return True
+    if include_nai and row.startswith("ない") and not prev_is_punct:
+        return True
+    if row.startswith("なく") and not row.startswith(_NAKU_WORDS):
+        return True
+    if row.startswith(_DETACHED_ENCLITIC_STARTERS):
+        if prev_is_punct:
+            return False
+        if row.startswith("しか") and row.startswith(_SHIKA_WORDS):
+            return False
+        if row.startswith("さえ") and row.startswith(_SAE_WORDS):
+            return False
+        return True
+    if include_dake and row.startswith("だけ"):
+        if not prev_is_punct and not row.startswith(("ではなく", "ではない")):
+            return True
+    return False
+
+
+_RUBY_NUM_ATOM = r"[0-9０-９]+(?:,[0-9０-９]{3})*(?:[.．][0-9０-９]+)?"
+_RUBY_NUM_EXPR = _RUBY_NUM_ATOM + r"(?:(?:兆|億|万)" + _RUBY_NUM_ATOM + r")*"
+_RUBY_NUM_UNIT = (
+    r"(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|万石|万両|億円|万円|兆円"
+    r"|年|月|日|世紀|歳|才|代|倍|割|人|名|隻|本|門|度|藩|通|挺|両|石|回|里|万|億|兆|円|％|%)"
+)
+INLINE_RUBY_RE = re.compile(
+    r"\{([^{}|]+)\|([^{}|]+)\}"
+    r"|([0-9０-９一二三四五六七八九十百千数何幾]+(?:か月|ヶ月|ヵ月|箇月|か日|か国|ヶ国|ヵ国|箇国|か所|ヶ所|ヵ所|箇所))\[([^\]\s]+)\]"
+    r"|(" + _RUBY_NUM_EXPR + r")(" + _RUBY_NUM_UNIT + r"?)([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
+    r"|(" + _RUBY_NUM_EXPR + r")\[([^\]\s]+)\]"
+    r"|([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
+)
+_FW_DIGITS_TRANS = str.maketrans("０１２３４５６７８９，．", "0123456789,.")
+
+
+def _int_reading_prefixes(n: int) -> tuple[str, ...]:
+    if n < 0:
+        return ()
+    if n == 0:
+        return ("ぜろ", "れい")
+    if n == 1:
+        return ("いち", "いっ", "ひと", "つい")
+    if n == 2:
+        return ("に", "ふた", "ふつ")
+    if n == 3:
+        return ("さん", "みっ", "み")
+    if n == 4:
+        return ("よん", "よっ", "よ", "し")
+    if n == 5:
+        return ("ご", "いつ")
+    if n == 6:
+        return ("ろく", "ろっ", "むい", "むっ", "む")
+    if n == 7:
+        return ("なな", "しち", "なの")
+    if n == 8:
+        return ("はち", "はっ", "よう", "やっ", "や")
+    if n == 9:
+        return ("きゅう", "く", "ここの")
+    if n == 10:
+        return ("じゅう", "じゅっ", "じっ", "とお")
+    if n < 20:
+        return ("じゅう", "じゅっ")
+    if n == 20:
+        return ("にじゅう", "にじゅっ", "にじっ", "はつか", "はたち")
+    if n < 100:
+        tens = ("", "", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう")[n // 10]
+        if n % 10 == 0:
+            return (tens + "じゅう", tens + "じゅっ", tens + "じっ")
+        return (tens + "じゅう", tens + "じゅっ")
+    if n < 1000:
+        h_map = {
+            1: ("ひゃく", "ひゃっ", "いっぴゃく"),
+            2: ("にひゃく", "にひゃっ"),
+            3: ("さんびゃく", "さんびゃっ"),
+            4: ("よんひゃく", "よんひゃっ"),
+            5: ("ごひゃく", "ごひゃっ"),
+            6: ("ろっぴゃく", "ろっぴゃっ"),
+            7: ("ななひゃく", "ななひゃっ"),
+            8: ("はっぴゃく", "はっぴゃっ"),
+            9: ("きゅうひゃく", "きゅうひゃっ"),
+        }
+        return h_map[n // 100]
+    if n < 10000:
+        th_map = {
+            1: ("せん", "いっせん"),
+            2: ("にせん",),
+            3: ("さんぜん",),
+            4: ("よんせん",),
+            5: ("ごせん",),
+            6: ("ろくせん",),
+            7: ("ななせん",),
+            8: ("はっせん",),
+            9: ("きゅうせん",),
+        }
+        return th_map[n // 1000]
+    if n < 100_000_000:
+        q = n // 10000
+        return tuple(p + "まん" for p in _int_reading_prefixes(q)) + (("まん",) if q == 1 else ())
+    q = n // 100_000_000
+    return tuple(p + "おく" for p in _int_reading_prefixes(q))
+
+
+def reading_starts_with_number(num_str: str, reading: str, unit: str = "") -> bool:
+    """Return True if Japanese furigana `reading` begins with the spoken reading of leading Arabic numeral `num_str`."""
+    if not num_str or not reading:
+        return False
+    rd = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ン" else c for c in reading.strip())
+    norm = num_str.translate(_FW_DIGITS_TRANS).replace(",", "")
+    m_lead = re.match(r"^(\d+)(?:\.(\d+))?(兆|億|万)?", norm)
+    if not m_lead:
+        return False
+    int_val = int(m_lead.group(1))
+    has_dec = m_lead.group(2) is not None
+    mag = m_lead.group(3) or ""
+    base_prefs = _int_reading_prefixes(int_val)
+    if has_dec:
+        prefs = tuple(p + "てん" for p in base_prefs)
+    elif mag == "万":
+        prefs = tuple(p + "まん" for p in base_prefs) + (("まん",) if int_val == 1 else ())
+    elif mag == "億":
+        prefs = tuple(p + "おく" for p in base_prefs)
+    elif mag == "兆":
+        prefs = tuple(p + "ちょう" for p in base_prefs)
+    else:
+        prefs = base_prefs
+    min_extra = 2 if unit else 1
+    return any(rd.startswith(p) and len(rd) >= len(p) + min_extra for p in prefs)
+
+
 NO_END = "(（「『[〔【〈《"
 NO_START = ")）」』]〕】〉》、。，．,.！？!?：；:;・ー…‥々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ％%"
 
@@ -189,7 +338,10 @@ def atomic_phrases(value: str) -> list[str]:
                 and (
                     sub in enclitic_particles
                     or any(
-                        sub.startswith(ep) and (len(sub) == len(ep) or sub[len(ep)] in "はがもをにへと、，。！？・")
+                        sub.startswith(ep)
+                        and (len(sub) == len(ep) or sub[len(ep)] in "はがもをにへと、，。！？・")
+                        and not (ep == "しか" and sub.startswith(_SHIKA_WORDS))
+                        and not (ep == "さえ" and sub.startswith(_SAE_WORDS))
                         for ep in ("すら", "さえ", "だけ", "しか", "ばかり", "なのに", "より")
                     )
                 )
@@ -296,12 +448,12 @@ def split_balanced_rows(
                         c += 45.0
                     if r < k_rows and seg.endswith("の") and not seg.endswith(("もの", "ことなの", "なの")):
                         c += 36.0
-                    if r < k_rows and right_all.startswith(("なく", "ない", "なかった", "ちみつ", "すら", "さえ", "だけ", "しか", "ばかり", "なのに")):
+                    if r < k_rows and is_detached_row_starter(left_all, right_all, include_nai=True, include_dake=True):
                         c += 140.0
                     if r < k_rows and "".join(tokens[p:i]).endswith(("、", "，")):
                         c -= 26.0
-                    elif r < k_rows and "".join(tokens[p:i]).endswith(("」", "』", "！", "？")):
-                        c -= 10.0
+                    elif r < k_rows and "".join(tokens[p:i]).endswith(("。", "」", "』", "！", "？")):
+                        c -= 12.0
                     if r < k_rows and has_unclosed_quote(left_all, right_all):
                         c += 22.0
                     if c < best_c:

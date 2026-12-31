@@ -170,7 +170,10 @@ def picks_of(scene):
                                       for item in (photo if isinstance(photo, list) else [photo])]
     product = scene.get("product")   # "goods": the product's card at the top of the frame
     if product is not None:
-        picks.append({**({"pick": product} if isinstance(product, str) else product), "role": "product"})
+        if isinstance(product, str):
+            picks.append({"pick": product, "role": "product"})
+        elif isinstance(product, dict):
+            picks.append({**product, "role": "product"})
     return picks
 
 
@@ -288,11 +291,11 @@ def validate(data, name=None):
     if host is not None:
         from .render import HOST_POSES
         poses = host.get("poses") if isinstance(host, dict) else None
-        name = host.get("name") if isinstance(host, dict) else None
-        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]+", name or ""):
+        host_name = host.get("name") if isinstance(host, dict) else None
+        if not isinstance(host_name, str) or not re.fullmatch(r"[a-z0-9-]+", host_name or ""):
             problems.append(f'"host": {{"name": "<folder in stories/media/host>", "poses": [one per scene]}}, got {host!r}')
-        elif not (Path(__file__).resolve().parent.parent / "stories" / "media" / "host" / name / "neutral.png").exists():
-            problems.append(f'"host": no pictures in stories/media/host/{name}/ (tools/host_cut.py makes them)')
+        elif not (Path(__file__).resolve().parent.parent / "stories" / "media" / "host" / host_name / "neutral.png").exists():
+            problems.append(f'"host": no pictures in stories/media/host/{host_name}/ (tools/host_cut.py makes them)')
         if not isinstance(poses, list) or len(poses) != len(data.get("scenes") or []) or not all(
                 pose in HOST_POSES for pose in poses):
             problems.append(f'"host": "poses" is one pose per scene, each one of {", ".join(HOST_POSES)}, got {poses!r}')
@@ -575,15 +578,16 @@ _BAD_TYPO_TOKENS: tuple[tuple[str, str], ...] = (
 )
 _SAY_HAYAKU_DIGIT_RE = re.compile(r"[ぁ-んァ-ヴー]はやく[0-9０-９一二三四五六七八九十百千万億]")
 _SAY_HAYAKU_UNIT = (
-    r"(?:じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう"
+    r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
     r"|パーセント|メートル|キロ)"
 )
 _SAY_HAYAKU_NUM_RE = re.compile(
     r"[ぁ-んァ-ヴー](?<!いち)はやく(?:"
     r"[0-9０-９一二三四五六七八九十百千万億]"
-    r"|(?:ひゃく|びゃく|ぴゃく|まん|おく|ちょう)"
-    r"|(?:じゅう|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _SAY_HAYAKU_UNIT + r")"
+    r"|(?:ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|まん|おく|ちょう)"
+    r"|(?:ぜろ|れい)てん"
+    r"|(?:じゅう|じゅっ|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _SAY_HAYAKU_UNIT + r")"
     + r"|(?!にほん)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|せん|ぜん|すう)" + _SAY_HAYAKU_UNIT
     + r")"
 )
@@ -609,7 +613,8 @@ def tts_homophone_and_typo_problems(data: dict) -> list[str]:
                 if tok in txt:
                     found.append(f"scene {sc_i} line {ln_i} text: {msg}")
             if say:
-                has_unfixed_wayaku = "は約" in txt and say.count("は、やく") < txt.count("は約") and bool(re.search(r"[ぁ-んァ-ヴー]はやく", say))
+                txt_wayaku = txt.count("は約") + txt.count("は、約")
+                has_unfixed_wayaku = txt_wayaku > 0 and say.count("は、やく") < txt_wayaku and bool(re.search(r"[ぁ-んァ-ヴー]はやく", say))
                 has_digit_hayaku = bool(_SAY_HAYAKU_DIGIT_RE.search(say))
                 has_unit_hayaku = (not any(w in txt for w in ("早く", "速く", "早め"))) and bool(_SAY_HAYAKU_NUM_RE.search(say))
                 if has_digit_hayaku or has_unfixed_wayaku or has_unit_hayaku:
@@ -728,11 +733,12 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
 
     # 5. K12 (`kotoba`) cover headline completeness guard
     if style == "kotoba" and scenes:
+        sc0_lines = scenes[0].get("lines") if isinstance(scenes[0].get("lines"), list) else []
         cov_txt = (
             str(data.get("masthead") or "").strip()
             or str(scenes[0].get("headline") or "").strip()
-            or (str(scenes[0]["lines"][0].get("text") if isinstance(scenes[0]["lines"][0], dict) else scenes[0]["lines"][0]).strip()
-                if scenes[0].get("lines") else "")
+            or (str(sc0_lines[0].get("text") if isinstance(sc0_lines[0], dict) else sc0_lines[0]).strip()
+                if sc0_lines else "")
         )
         if cov_txt.endswith(("、", "，")):
             found.append(
@@ -768,10 +774,19 @@ def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
                             if ctok in ("RU", "RUS", "RUSSIA", "ロシア") or any(c in ("RU", "RUS", "RUSSIA", "ロシア") for c in clist):
                                 is_ru = True
                         dg = ly.get("drag")
+                        sp = dg.get("span") if isinstance(dg, dict) else None
+                        span_ok = not (
+                            isinstance(sp, (list, tuple)) and len(sp) >= 2
+                            and isinstance(sp[1], (int, float)) and not isinstance(sp[1], bool)
+                            and float(sp[1]) <= 0.005
+                        )
                         is_animated_drag = (
                             isinstance(dg, dict)
                             and not dg.get("locked")
-                            and (dg.get("from") is None or dg.get("to") is None or dg.get("from") != dg.get("to"))
+                            and span_ok
+                            and bool(dg.get("from"))
+                            and bool(dg.get("to"))
+                            and dg.get("from") != dg.get("to")
                         )
                         if is_ru and is_animated_drag:
                             has_ru_drag = True
@@ -4469,12 +4484,17 @@ def ai_fleet_problems(data):
     problems = []
 
     if locked and st == "kotoba":
+        from . import voice as _voice_mod
         sp = str(data.get("speaker") or "").strip()
         sp_l = sp.lower()
+        is_allowed_female_aivis = (
+            _voice_mod.is_aivis_choice(sp)
+            and _voice_mod.parse_aivis_voice(sp)[0] == "まお"
+        )
         is_allowed_female_vv = sp_l.startswith("voicevox:") and any(
             nm in sp_l for nm in ("no.7", "四国めたん", "冥鳴ひまり", "九州そら", "もち子", "小夜", "whitecul")
         )
-        if not (sp_l.startswith("aivis") or is_allowed_female_vv):
+        if not (is_allowed_female_aivis or is_allowed_female_vv):
             problems.append(
                 '"kotoba" (Channel 12 marital/family psychology) requires a female narrator '
                 '("aivis:まお/おちつき" or "voicevox:No.7/アナウンス"; silent fallback to male VOICEVOX is forbidden)'
@@ -4976,8 +4996,11 @@ def local_file_problems(data, path):
         return []
     if not in_repo_stories or not (repo_root / "stories" / "media" / "music").is_dir():
         return []
+    searches_list = data.get("searches")
+    if not isinstance(searches_list, list):
+        return []
     problems = []
-    for idx, raw in enumerate(data.get("searches") or [], 1):
+    for idx, raw in enumerate(searches_list, 1):
         if not isinstance(raw, str):
             continue
         kind, words, _ = search_parts(raw)
@@ -5307,7 +5330,7 @@ def found_pictures(data, pictures):
 def without_picture(data):
     is_chiri = data.get("style") == "chiri"
     is_rekishi = data.get("style") == "rekishi"
-    return [(number, scene.get("label", ""), "value" in scene)
+    return [(number, scene.get("label") or "", bool(scene.get("value")))
             for number, scene in enumerate(data["scenes"], 1)
             if "photo" not in scene
             and not (is_chiri and scene.get("map"))
@@ -5358,15 +5381,17 @@ def load_story(path, pictures=None):
                       entry.get("artist") or "Wikimedia Commons", entry.get("license", ""),
                       float(data["music"].get("volume", 1.0)), float(data["music"].get("start", 0.0)))
     pace = data.get("pace") or {}
-    eff_speaker = data.get("speaker", "")
+    eff_speaker = data.get("speaker") or ""
     if data.get("style") == "rekishi" and not eff_speaker:
         from .rekishi import get_theme as _rekishi_theme
         eff_speaker = _rekishi_theme(data).get("default_speaker", "")
-    release = Release(data.get("source_url", ""), data["title"], date.fromisoformat(data["date"]),
-                      data.get("source", ""), (), data.get("style", "news"), data.get("kicker", ""), music,
-                      float(pace.get("speed", 0.96)), float(pace.get("line_pause", 0.0)),
-                      float(pace.get("scene_pause", 0.0)), data.get("fx"), float(data.get("voice", 1.0)),
-                      data.get("masthead", ""), eff_speaker, data.get("host"),
+    release = Release(data.get("source_url") or "", data["title"], date.fromisoformat(data["date"]),
+                      data.get("source") or "", (), data.get("style") or "news", data.get("kicker") or "", music,
+                      float(pace.get("speed") if pace.get("speed") is not None else 0.96),
+                      float(pace.get("line_pause") if pace.get("line_pause") is not None else 0.0),
+                      float(pace.get("scene_pause") if pace.get("scene_pause") is not None else 0.0),
+                      data.get("fx"), float(data.get("voice") if data.get("voice") is not None else 1.0),
+                      data.get("masthead") or "", eff_speaker, data.get("host"),
                       tuple(data.get("keywords") or ()), is_trial(data, path),
                       {"cast": dict(data.get("cast") or {}), "clock": data.get("clock"),
                        "max_seconds": data.get("max_seconds"),
@@ -5394,22 +5419,22 @@ def load_story(path, pictures=None):
     beats, photos = [], {}
     for index, scene in enumerate(data["scenes"]):
         lines = [line if isinstance(line, str) else line["text"] for line in scene["lines"]]
-        say = [line if isinstance(line, str) else line.get("say", line["text"]) for line in scene["lines"]]
+        say = [line if isinstance(line, str) else (line.get("say") if line.get("say") is not None else line["text"]) for line in scene["lines"]]
         picks = picks_of(scene)
         visual = "photo" if picks else "data" if scene.get("value") else "document"
-        posts = tuple((line["who"].strip(), line.get("post"), line.get("reply"), line.get("tag", ""),
+        posts = tuple((line["who"].strip(), line.get("post"), line.get("reply"), line.get("tag") or "",
                        bool(line.get("strong"))) if isinstance(line, dict) and line.get("who") else None
                       for line in scene["lines"])
-        beats.append(Beat(scene.get("label", "ニュース"), scene.get("headline", ""), tuple(lines), visual,
-                          scene.get("value", ""), scene.get("evidence", ""), tuple(say) if say != lines else (),
-                          scene.get("cut", ""), scene.get("why", ""), scene.get("era", ""),
+        beats.append(Beat(scene.get("label") or "ニュース", scene.get("headline") or "", tuple(lines), visual,
+                          scene.get("value") or "", scene.get("evidence") or "", tuple(say) if say != lines else (),
+                          scene.get("cut") or "", scene.get("why") or "", scene.get("era") or "",
                           tuple(number for number, line in enumerate(scene["lines"])
-                                if isinstance(line, dict) and line.get("quote")), scene.get("speaker", ""),
+                                if isinstance(line, dict) and line.get("quote")), scene.get("speaker") or "",
                           tuple(scene.get("points") or ()),
-                          tuple(line.get("sound", "") if isinstance(line, dict) else "" for line in scene["lines"])
+                          tuple((line.get("sound") or "") if isinstance(line, dict) else "" for line in scene["lines"])
                           if any(isinstance(line, dict) and line.get("sound") for line in scene["lines"]) else (),
                           posts if any(posts) else (),
-                          tuple(line.get("voice_role", "") if isinstance(line, dict) else "" for line in scene["lines"])
+                          tuple((line.get("voice_role") or "") if isinstance(line, dict) else "" for line in scene["lines"])
                           if any(isinstance(line, dict) and line.get("voice_role") for line in scene["lines"]) else ()))
         if picks:
             if found is None:
@@ -5419,18 +5444,18 @@ def load_story(path, pictures=None):
             for order, pick in enumerate(picks):
                 entry = found[pick["pick"]]
                 # "xpost": the line it pops in with; "kiroku"/"chiri"/"fushi"/UNCOVERED_STYLES: only when the pick names one
-                line = pick.get("line", -1 if data.get("style") in ("kiroku", "chiri", "fushi", *UNCOVERED_STYLES) else order * len(lines) // len(picks))
-                tone = pick.get("tone", "color")
+                line = pick.get("line") if pick.get("line") is not None else (-1 if data.get("style") in ("kiroku", "chiri", "fushi", *UNCOVERED_STYLES) else order * len(lines) // len(picks))
+                tone = pick.get("tone") or "color"
                 if entry.get("clip"):   # a clip of the repository (file:…mp4, news/clips.py)
-                    clip = Clip(Path(pictures) / entry["clip"], pick.get("start", 0.0))
+                    clip = Clip(Path(pictures) / entry["clip"], float(pick.get("start") or 0.0))
                     image = toned(clip.at(0.0).copy(), tone)
-                    if "fit" in pick:
+                    if pick.get("fit"):
                         image.info["explicit_fit"] = pick["fit"]
                     photos[index].append(Photo(image, entry["page"], entry["title"].removeprefix("File:"),
                                                entry.get("artist") or "Wikimedia Commons", entry.get("license", ""),
-                                               entry.get("license_url", ""), tuple(pick.get("focus", (0.5, 0.5))),
-                                               pick.get("fit", "cover"), pick.get("move", ""), False,
-                                               clip=clip, tone=tone, role=pick.get("role", ""), line=line, note=pick.get("note", "")))
+                                               entry.get("license_url", ""), tuple(pick.get("focus") or (0.5, 0.5)),
+                                               pick.get("fit") or "cover", pick.get("move") or "", False,
+                                               clip=clip, tone=tone, role=pick.get("role") or "", line=line, note=pick.get("note") or ""))
                     continue
                 if entry["file"].endswith(".mp4"):   # a clip: cut to the picture box of the frame, around its focus
                     from .render import STAGE_4_3_H, W, box_height
@@ -5441,31 +5466,31 @@ def load_story(path, pictures=None):
                             and float(entry.get("width") or 1920) > float(entry.get("height") or 1080) * 0.88):
                         fh = STAGE_4_3_H
                     def_foc = (0.5, 0.34) if release.style == "yasei" else (0.5, 0.5)
-                    foc_t = tuple(pick.get("focus", def_foc))
+                    foc_t = tuple(pick.get("focus") or def_foc)
                     is_yasei_contain = (release.style == "yasei" and pick.get("fit") == "contain")
-                    footage = Footage(Path(pictures) / entry["file"], float(pick.get("start", 0.0)),
-                                      float(pick.get("seconds", 6.0)) + 0.6, fw, fh,
+                    footage = Footage(Path(pictures) / entry["file"], float(pick.get("start") or 0.0),
+                                      float(pick.get("seconds") if pick.get("seconds") is not None else 6.0) + 0.6, fw, fh,
                                       foc_t,
                                       None if tone == "color" else lambda picture, tone=tone: toned(picture, tone),
                                       contain=is_yasei_contain)
                     f_img = footage.frame(len(footage.files) // 2)
-                    if "fit" in pick:
+                    if pick.get("fit"):
                         f_img.info["explicit_fit"] = pick["fit"]
                     photos[index].append(Photo(f_img, entry["page"],
                                                entry["title"].removeprefix("File:"),
                                                entry.get("artist") or "Wikimedia Commons", entry.get("license", ""),
-                                               entry.get("license_url", ""), foc_t, pick.get("fit", "cover"),
-                                               pick.get("move", "") if release.style in ("yasei", "okane") else "hold", False,
-                                               footage, role=pick.get("role", ""), line=line, note=pick.get("note", "")))
+                                               entry.get("license_url", ""), foc_t, pick.get("fit") or "cover",
+                                               (pick.get("move") or "") if release.style in ("yasei", "okane") else "hold", False,
+                                               footage, role=pick.get("role") or "", line=line, note=pick.get("note") or ""))
                     continue
                 with Image.open(Path(pictures) / entry["file"]) as original:
                     image = ImageOps.exif_transpose(original).convert("RGB")
                 source = ()
-                if (data.get("fx") or {}).get("enhance") and pick.get("enhance", True):
+                if (data.get("fx") or {}).get("enhance") and (pick.get("enhance") if pick.get("enhance") is not None else True):
                     from .enhance import enhanced   # lit, and enlarged by the model when it is small
                     source, image = image.size, enhanced(image)
                 image = toned(image, tone)
-                if "fit" in pick:
+                if pick.get("fit"):
                     image.info["explicit_fit"] = pick["fit"]
                 is_local_png_card = (
                     release.style == "yasei"
@@ -5476,9 +5501,10 @@ def load_story(path, pictures=None):
                 def_depth = False if is_local_png_card else True
                 photos[index].append(Photo(image, entry["page"], entry["title"].removeprefix("File:"),
                                            entry.get("artist") or "Wikimedia Commons", entry.get("license", ""),
-                                           entry.get("license_url", ""), tuple(pick.get("focus", (0.5, 0.5))),
-                                           pick.get("fit", def_fit), pick.get("move", ""), pick.get("depth", def_depth),
-                                           source=source, role=pick.get("role", ""), note=pick.get("note", ""),
+                                           entry.get("license_url", ""), tuple(pick.get("focus") or (0.5, 0.5)),
+                                           pick.get("fit") or def_fit, pick.get("move") or "",
+                                           pick.get("depth") if pick.get("depth") is not None else def_depth,
+                                           source=source, role=pick.get("role") or "", note=pick.get("note") or "",
                                            line=line))
     return release, beats, photos
 
@@ -5521,8 +5547,9 @@ def review_warnings(data):
 
 
 def _extract_caption_hashtags(cap_text: str) -> list[str]:
-    """Extract all real hashtags across the entire caption (including multi-line blocks & inline tags) while ignoring numeric refs (#1, #434)."""
-    return re.findall(r"(?<!\S)#(?!\d+(?:\s|$))[^\s#]+", cap_text or "")
+    """Extract all real hashtags across the entire caption while ignoring URL fragments and numeric refs (#1, #1。, #434)."""
+    cleaned = re.sub(r"https?://\S+", "", cap_text or "")
+    return re.findall(r"(?<![A-Za-z0-9_])#(?!\d+(?:[\s、，。．！？!?,.）)\]]|$))[^\s#、，。．！？!?）)\]]+", cleaned)
 
 
 def caption_v51_problems(cap_text, data=None):

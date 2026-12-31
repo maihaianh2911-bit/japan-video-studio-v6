@@ -158,7 +158,7 @@ def main():
             duration = intervals[-1][1]
         if duration > 90 and not args.story:
             raise RuntimeError(f"Grounded narration exceeds the 90-second format: {duration:.1f}s")
-        least = UCHU_MINIMUM if release.style in SIXTY else MINIMUM
+        least = 240.0 if release.style == "rekishi" else (UCHU_MINIMUM if release.style in SIXTY else MINIMUM)
         if args.story and duration < least and not getattr(release, "trial", False):
             refuse(f"lời đọc chỉ dài {duration:.1f} giây, dưới {least:.0f} giây (luật chung số 2): cần viết kịch bản dài "
                    "hơn rồi dựng lại", f"the narration is {duration:.1f} s, under {least:.0f} s (common rule 2): write "
@@ -169,6 +169,8 @@ def main():
         explicit_max = (getattr(release, "extra", None) or {}).get("max_seconds")
         if explicit_max:
             ceiling = float(explicit_max)
+        elif release.style == "rekishi":
+            ceiling = 960.0
         elif release.style in ("magazine", "fushi", "misuteri", "chiri", "kotoba", "otona") and release.published.isoformat() >= "2027-01-01":
             # Abort bloated >74.5s Shorts BEFORE spending Cloud FFmpeg render time (aligns Gate 4 & Gate 5 ceiling).
             ceiling = 74.5

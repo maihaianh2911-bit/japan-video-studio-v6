@@ -378,8 +378,13 @@ def _render_photo_at(
     else:
         raw_im = photo.image
 
-    if variant in ("kotoba", "otona") and not is_live_video and (variant == "otona" or bool(book_title) or not getattr(photo, "depth", True)):
-        is_bk = (variant == "kotoba") and (bool(book_title) or _is_book_hook_photo(photo))
+    is_bk = (variant == "kotoba") and (bool(book_title) or _is_book_hook_photo(photo))
+    if (
+        variant in ("kotoba", "otona")
+        and not is_live_video
+        and (is_bk or getattr(photo, "fit", "cover") != "contain")
+        and (variant == "otona" or bool(book_title) or not getattr(photo, "depth", True))
+    ):
         src_im = raw_im if (not is_bk or _is_book_hook_photo(photo)) else _default_kotoba_book_image()
         over = _get_kotoba_oversized(src_im, fx_x, fx_y, is_book=is_bk, book_title=book_title if is_bk else "")
         sw, sh = float(over.width), float(over.height)
@@ -654,8 +659,11 @@ KOTOBA_BOOK_PUNCT_TOPRIGHT = set("、。，．")
 KOTOBA_BOOK_SMALL_KANA = set("っゃゅょぁぃぅぇぉゎッャュョァィゥェォヮ")
 
 
-def _is_book_hook_photo(ph, kicker: str = "") -> bool:
-    if (kicker or "").strip().lower() in ("book", "心理の窓", "心の処方箋"):
+def _is_book_hook_photo(ph, kicker: str = "", date_str: str = "") -> bool:
+    k = (kicker or "").strip().lower()
+    if k == "book":
+        return True
+    if k in ("心理の窓", "心の処方箋") and date_str and date_str[:10] < KOTOBA_V5_1_FROM:
         return True
     if ph is None:
         return False
@@ -870,26 +878,31 @@ def _cached_book_story_rows(clean: str):
     """Cinema v5.1 snow-white `#FFFFFF` dead-center literary Mincho (`62px`, bold `5.8px` charcoal outline + soft dark
     scrim pillow, `0%` variety colors) so subtitles remain razor-sharp on bright watercolor-anime scenes."""
     font_path = _pick_font_path("mincho")
-    if len(clean) <= 12:
-        rows = (clean,)
+    raw_lines = [r.strip() for r in (clean or "").splitlines() if r.strip()]
+    if len(raw_lines) >= 2:
+        rows = (raw_lines[0], "".join(raw_lines[1:]))
     else:
-        from .jp_wrap import NO_END, NO_START, split_balanced_rows
-        rebuilt = split_balanced_rows(clean, max_rows=2, max_chars_one=12, target_max_chars=10, strip_comma_at_break=False)
-        rows = tuple(r.strip() for r in rebuilt if r and r.strip()) or (clean,)
-        if len(rows) == 1 and len(clean) >= 14:
-            # Long indivisible quote `「...」`: split gracefully at an internal particle near midpoint so 62px font never shrinks
-            mid = len(clean) // 2
-            best_k = None
-            for m in re.finditer(r"(?:から|けど|のに|ても|ながら|ほど|とは|には|では|は|が|を|に|で|と|も)", clean):
-                k = m.end()
-                left, right = clean[:k], clean[k:]
-                vis_l = len(re.sub(r"[、，。！？!?「」『』（）()\s]", "", left))
-                vis_r = len(re.sub(r"[、，。！？!?「」『』（）()\s]", "", right))
-                if vis_l >= 3 and vis_r >= 3 and left[-1] not in NO_END and right[0] not in NO_START:
-                    if best_k is None or abs(k - mid) < abs(best_k - mid):
-                        best_k = k
-            if best_k is not None:
-                rows = (clean[:best_k], clean[best_k:])
+        one = raw_lines[0] if raw_lines else ""
+        if len(one) <= 12:
+            rows = (one,)
+        else:
+            from .jp_wrap import NO_END, NO_START, split_balanced_rows
+            rebuilt = split_balanced_rows(one, max_rows=2, max_chars_one=12, target_max_chars=10, strip_comma_at_break=False)
+            rows = tuple(r.strip() for r in rebuilt if r and r.strip()) or (one,)
+            if len(rows) == 1 and len(one) >= 14:
+                # Long indivisible quote `「...」`: split gracefully at an internal particle near midpoint so 62px font never shrinks
+                mid = len(one) // 2
+                best_k = None
+                for m in re.finditer(r"(?:から|けど|のに|ても|ながら|ほど|とは|には|では|は|が|を|に|で|と|も)", one):
+                    k = m.end()
+                    left, right = one[:k], one[k:]
+                    vis_l = len(re.sub(r"[、，。！？!?「」『』（）()\s]", "", left))
+                    vis_r = len(re.sub(r"[、，。！？!?「」『』（）()\s]", "", right))
+                    if vis_l >= 3 and vis_r >= 3 and left[-1] not in NO_END and right[0] not in NO_START:
+                        if best_k is None or abs(k - mid) < abs(best_k - mid):
+                            best_k = k
+                if best_k is not None:
+                    rows = (one[:best_k], one[best_k:])
     sz = 62
     while sz > 34 and any(measure_text(r, font_path, sz) > 736 for r in rows):
         sz -= 2
@@ -1162,9 +1175,16 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
 
     problems: list[str] = []
     scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]
-    searches = data.get("searches") or []
+    searches = data.get("searches") if isinstance(data.get("searches"), list) else []
     v5_1 = d_str[:10] >= KOTOBA_V5_1_FROM
-    uses_book_asset = any("book_base" in str(q).lower() or "open_book" in str(q).lower() for q in searches)
+    kicker_l = str(data.get("kicker") or "").strip().lower()
+    uses_book_asset = (
+        kicker_l == "book"
+        or any(
+            any(tok in str(q).lower() for tok in ("book_base", "open_book", "tategaki_book"))
+            for q in searches
+        )
+    )
 
     # 1. Vertical Open-Book Title (`masthead` 2–4 columns) when opening on book page (v5.1 also permits direct 9:16 anime opener)
     mh = (data.get("masthead") or "").strip()
@@ -1262,12 +1282,12 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
         from .custom import picks_of
         p0_list = picks_of(scenes[0])
         if not v5_1 or uses_book_asset:
-            if len(p0_list) != 1:
+            if len(p0_list) != 1 or not isinstance(p0_list[0], dict):
                 problems.append('scene 1: "kotoba" open-book hook must have 1 photo pick pointing to kotoba_book_base.jpg')
             else:
                 pm0 = re.match(r"^([1-9][0-9]*)-([1-9][0-9]*)$", str(p0_list[0].get("pick") or ""))
                 q0 = str(searches[int(pm0[1]) - 1]).lower() if (pm0 and int(pm0[1]) <= len(searches)) else ""
-                if "book_base" not in q0 and "open_book" not in q0:
+                if not any(tok in q0 for tok in ("book_base", "open_book", "tategaki_book")):
                     problems.append(f'scene 1, picture 1: "kotoba" Shot 0 must use stories/media/assets/kotoba_book_base.jpg (got {q0!r})')
                 if p0_list[0].get("depth", True) is not False:
                     problems.append('scene 1, picture 1: "kotoba" open-book Shot 0 must set "depth": false for clean +24.5% baked page zoom')
@@ -1295,8 +1315,9 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
     parallax_cache: dict = {}
 
     story_keywords = tuple(getattr(release, "keywords", ()) or ())
+    pub_date = release.published.isoformat() if getattr(release, "published", None) else ""
     is_kotoba = (variant == "kotoba")
-    kotoba_uses_book = bool(is_kotoba and shots and (shots[0][2] is None or _is_book_hook_photo(shots[0][2], kicker_top)))
+    kotoba_uses_book = bool(is_kotoba and shots and (shots[0][2] is None or _is_book_hook_photo(shots[0][2], kicker_top, date_str=pub_date)))
     book_cut_end = shots[0][1] if (kotoba_uses_book and shots) else 0.0
     book_poster_title = raw_masthead or (beats[0].lines[0] if beats and beats[0].lines else "")
 
@@ -1483,13 +1504,14 @@ def stills_cinema_v3(beats, release, photos, out: Path) -> None:
     yellows = extra.get("line_yellows") or ()
 
     is_kotoba = (variant == "kotoba")
+    pub_date = release.published.isoformat() if getattr(release, "published", None) else ""
     tiles = []
     global_shot = 0
     for s_idx, beat in enumerate(beats):
         sc_photos = list((photos or {}).get(s_idx) or [None])
         by = yellows[s_idx] if s_idx < len(yellows) else ()
         for p_i, ph in enumerate(sc_photos):
-            is_book_still = (is_kotoba and s_idx == 0 and p_i == 0 and (ph is None or _is_book_hook_photo(ph, kicker_top)))
+            is_book_still = (is_kotoba and s_idx == 0 and p_i == 0 and (ph is None or _is_book_hook_photo(ph, kicker_top, date_str=pub_date)))
             bk_title_still = (raw_masthead or (beats[0].lines[0] if beats and beats[0].lines else "")) if is_book_still else ""
             still_u = 0.0 if is_book_still else 0.5
             if ph is not None:

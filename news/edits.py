@@ -63,7 +63,7 @@ def edit_list(beats, photos, style):
     """One line per scene for the owner: its headline, the move of each picture, the cut and the reason."""
     lines = []
     for index, beat in enumerate(beats):
-        parts = [f"Cảnh {index + 1} · {' '.join(beat.headline.split())}"]
+        parts = [f"Cảnh {index + 1} · {' '.join((beat.headline or '').split())}"]
         scene_photos = photos.get(index) or []
         if not scene_photos:
             parts.append("thẻ chữ, không có ảnh")
@@ -74,7 +74,7 @@ def edit_list(beats, photos, style):
             parts.append(f"ảnh {number + 1}: {move}" + ("" if photo.move else " (tự động)")
                          + (", hiện cả ảnh" if photo.fit == "contain" else ""))
         if index:
-            parts.append(f"vào cảnh: {beat.cut or AUTO_CUT[style] + ' (tự động)'}")
+            parts.append(f"vào cảnh: {beat.cut or AUTO_CUT.get(style, 'fade') + ' (tự động)'}")
         if beat.why:
             parts.append(f"vì: {beat.why}")
         lines.append(" · ".join(parts))

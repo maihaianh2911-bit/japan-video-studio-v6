@@ -155,14 +155,12 @@ def check_wrapped_rows(rows: list[str] | tuple[str, ...], where: str, style_name
             out.append(f"{where} row {r_i}: forbidden trailing opening bracket {row[-1]!r} in {' / '.join(clean_rows)!r}")
         if r_i >= 2:
             prev = clean_rows[r_i - 2]
-            if row.startswith(DETACHED_ROW_STARTERS):
-                out.append(f"{where} row {r_i}: detached enclitic/suffix at line start in {' / '.join(clean_rows)!r}")
-            elif (
-                row.startswith("だけ")
-                and not prev.endswith(("、", "，", "。", "」", "』", "！", "？"))
-                and not row.startswith(("ではなく", "ではない"))
-            ):
-                out.append(f"{where} row {r_i}: detached particle 'だけ' at line start in {' / '.join(clean_rows)!r}")
+            from news.jp_wrap import is_detached_row_starter
+            if is_detached_row_starter(prev, row, include_nai=False, include_dake=True):
+                if row.startswith("だけ"):
+                    out.append(f"{where} row {r_i}: detached particle 'だけ' at line start in {' / '.join(clean_rows)!r}")
+                else:
+                    out.append(f"{where} row {r_i}: detached enclitic/suffix at line start in {' / '.join(clean_rows)!r}")
             vis_cur = len(STRIP_PUNCT_RE.sub("", row))
             vis_prev = len(STRIP_PUNCT_RE.sub("", prev))
             if vis_cur <= 2 and style_name != "2ch":

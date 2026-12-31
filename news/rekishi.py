@@ -268,14 +268,14 @@ def get_font(size: int, prefer: str = "mincho"):
 # 1. Widescreen Subtitle Chunking & Furigana (ルビ) Parser / Renderer
 # ---------------------------------------------------------------------------
 
+from .jp_wrap import INLINE_RUBY_RE as _INLINE_RUBY_RE, reading_starts_with_number as _reading_starts_with_number
+
 _CLAUSE_SPLIT_RE = re.compile(r"(?<=[、，。！？!?])")
-_INLINE_RUBY_RE = re.compile(
-    r"\{([^{}|]+)\|([^{}|]+)\}"
-    r"|([0-9０-９一二三四五六七八九十百千]+(?:か月|ヶ月|ヵ月|箇月|か日))\[([^\]\s]+)\]"
-    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円))\[([^\]\s]+)\]"
-    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円|％|%)?)(?=[一-龥々ヶヵ]+\[)"
-    r"|([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
-)
+
+
+def _single_line_text(text: str) -> str:
+    """Flatten accidental linebreaks before single-line Pillow `ImageDraw.textlength()` calls."""
+    return re.sub(r"[\r\n]+", " ", str(text or "")).strip()
 
 
 def strip_ruby_markup(text: str) -> str:
@@ -283,9 +283,16 @@ def strip_ruby_markup(text: str) -> str:
     if not text:
         return ""
     def _base(m):
-        for gi in (1, 3, 5, 7, 8):
-            if m.group(gi) is not None:
-                return m.group(gi)
+        if m.group(1) is not None:
+            return m.group(1)
+        if m.group(3) is not None:
+            return m.group(3)
+        if m.group(5) is not None:
+            return m.group(5) + (m.group(6) or "") + m.group(7)
+        if m.group(9) is not None:
+            return m.group(9)
+        if m.group(11) is not None:
+            return m.group(11)
         return m.group(0)
     return _INLINE_RUBY_RE.sub(_base, text)
 
@@ -346,13 +353,19 @@ def parse_ruby_tokens(plain_text: str, ruby_markup: str = "") -> list[tuple[str,
                 r_seg = ""
             tokens.append((b_seg, r_seg))
         elif m.group(5) is not None:
-            # Bare Arabic numeral + counter (e.g. `6年[ろくねん]`): keep clean number without wide kana ruby
-            tokens.append((m.group(5), ""))
-        elif m.group(7) is not None:
-            # Arabic numeral + counter prefix right before rubied kanji (e.g. `260年` before `続[つづ]`)
-            tokens.append((m.group(7), ""))
+            num_s, unit_s, kanji_s, r_seg = m.group(5), m.group(6) or "", m.group(7), m.group(8).strip()
+            prefix = num_s + unit_s
+            if _reading_starts_with_number(num_s, r_seg, unit=unit_s):
+                # Combined numeric compound/counter (e.g. `38度線[さんじゅうはちどせん]`, `100年戦争`, `500回`): keep clean number without wide kana ruby
+                tokens.append((prefix + kanji_s, ""))
+            else:
+                # Non-rubied Arabic numeral prefix immediately before a rubied kanji (e.g. `260年続[つづ]いた`, `1860年旧暦[きゅうれき]`)
+                tokens.append((prefix, ""))
+                tokens.append((kanji_s, r_seg))
+        elif m.group(9) is not None:
+            tokens.append((m.group(9), ""))
         else:
-            b_seg, r_seg = m.group(8), m.group(9).strip()
+            b_seg, r_seg = m.group(11), m.group(12).strip()
             tokens.append((b_seg, r_seg))
         pos = m.end()
     if pos < len(raw_ruby):
@@ -1830,13 +1843,13 @@ def draw_opening_paradox_hook(
     """Render Scene 0 Opening Paradox Hook Overlay (`1920x1080`, 100% crisp from `t=0.0s`)."""
     out = base_rgb.convert("RGBA")
     layout_mode = str(rk_scene.get("hook_layout") or ("left_stage" if out else "bottom_left")).strip().lower()
-    series = str(rk_top.get("series") or theme["series"]).replace("｜", "・").strip()
-    topic = str(rk_top.get("topic") or release.masthead or release.title).replace("｜", "・").strip()
-    years = str(rk_top.get("years") or getattr(beat, "era", "")).strip()
-    eyebrow = f"{series}  ・  {topic}" + (f"（{years}）" if years and years not in topic else "")
+    series = _single_line_text(str(rk_top.get("series") or theme["series"]).replace("｜", "・"))
+    topic = _single_line_text(str(rk_top.get("topic") or release.masthead or release.title).replace("｜", "・"))
+    years = _single_line_text(str(rk_top.get("years") or getattr(beat, "era", "")))
+    eyebrow = _single_line_text(f"{series}  ・  {topic}" + (f"（{years}）" if years and years not in topic else ""))
     headline_raw = str(rk_scene.get("hook_headline") or rk_top.get("hook_headline") or beat.headline or beat.lines[0]).strip()
     highlights = tuple(rk_scene.get("hook_highlights") or rk_top.get("hook_highlights") or release.keywords or ())
-    sub_note = str(rk_scene.get("hook_sub") or rk_top.get("hook_sub") or "").strip()
+    sub_note = _single_line_text(str(rk_scene.get("hook_sub") or rk_top.get("hook_sub") or ""))
 
     h_key = (theme["name"], layout_mode, eyebrow, headline_raw, highlights, sub_note)
     if h_key in _HOOK_OVERLAY_CACHE:
@@ -1947,10 +1960,10 @@ def draw_chapter_card(
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay, "RGBA")
 
-    chap_num = str(rk_scene.get("chapter") or "第一章").strip()
+    chap_num = _single_line_text(rk_scene.get("chapter") or "第一章")
     chap_spaced = "　".join(list(chap_num)) if len(chap_num) <= 4 and " " not in chap_num and "　" not in chap_num else chap_num
-    chap_title = str(rk_scene.get("chapter_title") or "").strip()
-    chap_sub = str(rk_scene.get("chapter_sub") or rk_scene.get("stamp") or "").strip()
+    chap_title = _single_line_text(rk_scene.get("chapter_title") or "")
+    chap_sub = _single_line_text(rk_scene.get("chapter_sub") or rk_scene.get("stamp") or "")
 
     rule_prog = ease_out_cubic(clamp(local_t / 0.36))
     f_num = get_font(36, "mincho")
@@ -1999,8 +2012,8 @@ def draw_chrono_stamp_and_credit(
     topic_hint: str = "",
 ) -> Image.Image:
     """Draw refined top-right chronological & location stamp (with sleek mini national/faction flag badges) + archival credit."""
-    stamp_clean = (stamp or "").strip()
-    credit_clean = (credit or "").strip()
+    stamp_clean = _single_line_text(stamp)
+    credit_clean = _single_line_text(credit)
     if not stamp_clean and not credit_clean:
         return frame_rgb
 
@@ -2153,14 +2166,14 @@ def generate_rekishi_cover_9x16(release, beats, photos: dict, theme: dict) -> Im
     d.rectangle((36, 44, cw - 36, ch - 44), outline=(gr, gg, gb, 88), width=2)
 
     # Top Series Emblem: — 8分でわかる日本史 —
-    series_raw = str(cov_cfg.get("series") or rk_top.get("series") or theme["series"]).strip()
+    series_raw = _single_line_text(cov_cfg.get("series") or rk_top.get("series") or theme["series"])
     emblem = f"— {series_raw} —"
     f_em = get_font(36, "mincho")
     we = d.textlength(emblem, font=f_em)
     d.text((cw * 0.5 - we * 0.5, 132), emblem, font=f_em, fill=(gr, gg, gb, 252), anchor="ls",
            stroke_width=4, stroke_fill=(0, 0, 0, 225))
 
-    years = str(cov_cfg.get("years") or rk_top.get("years") or "").strip()
+    years = _single_line_text(cov_cfg.get("years") or rk_top.get("years") or "")
     if years:
         f_yr = get_font(26, "mincho")
         wy = d.textlength(years, font=f_yr)
@@ -2169,7 +2182,7 @@ def generate_rekishi_cover_9x16(release, beats, photos: dict, theme: dict) -> Im
         d.text((cw * 0.5 - wy * 0.5, 182), years, font=f_yr, fill=(*theme["text"], 242), anchor="ls")
 
     # Kicker seal pill above main title
-    kicker = str(cov_cfg.get("kicker") or release.kicker or "歴史ドキュメント").strip()
+    kicker = _single_line_text(cov_cfg.get("kicker") or release.kicker or "歴史ドキュメント")
     f_kk = get_font(30, "gothic")
     wk = d.textlength(kicker, font=f_kk)
     ky0 = 1096
@@ -2226,7 +2239,7 @@ def generate_rekishi_cover_9x16(release, beats, photos: dict, theme: dict) -> Im
         )
         hy_cur += h_step
 
-    person_note = str(cov_cfg.get("portrait_label") or "").strip()
+    person_note = _single_line_text(cov_cfg.get("portrait_label") or "")
     if person_note:
         f_pn = get_font(22, "mincho")
         wpn = d.textlength(person_note, font=f_pn)

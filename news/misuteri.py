@@ -333,72 +333,91 @@ def _render_shot_at(photo, u: float, shot_idx: int, moment: float | None = None)
     else:
         raw_im = photo.image
 
-    fx_x, fx_y = getattr(photo, "focus", (0.5, 0.48))
-    over_arr = _get_oversized_graded(raw_im, fx_x, fx_y, cacheable=not is_live)
-    sh_h, sw_w = over_arr.shape[:2]
-    sw, sh = float(sw_w), float(sh_h)
-
-    mv_raw = (getattr(photo, "move", "") or "").strip().lower()
-    mv = MOVE_ALIASES.get(mv_raw) or MOVES_CYCLE[shot_idx % len(MOVES_CYCLE)]
-
-    # Strong immediate-velocity motion curve (`+28% .. +34%` zoom + `11% .. 16%` diagonal/vertical pan)
-    ez = _motion_curve(u)
-    if mv == "pull":
-        # Dramatic 33.5% high-altitude pull-back reveal + 12% vertical/diagonal glide
-        z_a, z_b = 1.335, 1.000
-        ax, ay, bx, by = 0.522, 0.432, 0.490, 0.548
-    elif mv == "pan_right":
-        # Bold +29% zoom combined with 16% diagonal left-to-right sweep
-        z_a, z_b = 1.045, 1.335
-        ax, ay, bx, by = 0.415, 0.548, 0.585, 0.436
-    elif mv == "pan_left":
-        z_a, z_b = 1.045, 1.335
-        ax, ay, bx, by = 0.585, 0.548, 0.415, 0.436
-    elif mv == "rise":
-        z_a, z_b = 1.035, 1.325
-        ax, ay, bx, by = 0.482, 0.582, 0.518, 0.418
-    elif mv == "fall":
-        z_a, z_b = 1.035, 1.325
-        ax, ay, bx, by = 0.518, 0.418, 0.482, 0.582
-    else:  # "push" (+31.5% .. +33.0% deep dramatic push-in + 12.5% vertical/diagonal pan!)
-        if shot_idx % 2 == 1:
-            # Diagonal deep push onto focal relic/chamber (e.g. golden armor & lantern)
-            z_a, z_b = 1.000, 1.330
-            ax, ay, bx, by = 0.458, 0.442, 0.548, 0.554
-        else:
-            # Deep overhead/frontal plunge into forbidden sanctuary
-            z_a, z_b = 1.000, 1.315
-            ax, ay, bx, by = 0.506, 0.558, 0.488, 0.434
-
-    cw_a, ch_a = sw / z_a, sh / z_a
-    cw_b, ch_b = sw / z_b, sh / z_b
-    x0_a = clamp(sw * ax - cw_a * 0.5, 0.0, max(0.0, sw - cw_a))
-    y0_a = clamp(sh * ay - ch_a * 0.5, 0.0, max(0.0, sh - ch_a))
-    x0_b = clamp(sw * bx - cw_b * 0.5, 0.0, max(0.0, sw - cw_b))
-    y0_b = clamp(sh * by - ch_b * 0.5, 0.0, max(0.0, sh - ch_b))
-
-    x0 = x0_a + (x0_b - x0_a) * ez
-    y0 = y0_a + (y0_b - y0_a) * ez
-    cw = cw_a + (cw_b - cw_a) * ez
-    ch = ch_a + (ch_b - ch_a) * ez
-
-    if _cv2 is not None:
-        sx = cw / float(W)
-        sy = ch / float(H)
-        tx = x0 + 0.5 * (sx - 1.0)
-        ty = y0 + 0.5 * (sy - 1.0)
-        mat = np.array([[sx, 0.0, tx], [0.0, sy, ty]], dtype=np.float32)
-        warped = _cv2.warpAffine(
-            over_arr, mat, (W, H),
-            flags=_cv2.INTER_CUBIC | _cv2.WARP_INVERSE_MAP,
-            borderMode=_cv2.BORDER_REPLICATE,
-        )
+    if getattr(photo, "fit", "cover") == "contain":
+        graded = _grade_dark_mystery(raw_im)
+        bg = graded.resize((W, H), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(28))
+        bg = ImageEnhance.Brightness(bg).enhance(0.42)
+        z = 1.0 + 0.07 * _motion_curve(u)
+        base_sc = min(W / max(1, graded.width), 1240 / max(1, graded.height))
+        fg_w = max(1, int(round(graded.width * base_sc * z)))
+        fg_h = max(1, int(round(graded.height * base_sc * z)))
+        fg = graded.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+        if fg_w > W:
+            left = (fg_w - W) // 2
+            fg = fg.crop((left, 0, left + W, fg_h))
+        if fg_h > 1340:
+            top = (fg_h - 1340) // 2
+            fg = fg.crop((0, top, fg.width, top + 1340))
+        y_pos = max(210, min(1420 - fg.height, (1320 - fg.height) // 2 + 120))
+        bg.paste(fg, ((W - fg.width) // 2, y_pos))
+        warped = np.asarray(bg, dtype=np.uint8)
     else:
-        pil_over = Image.fromarray(over_arr, "RGB")
-        warped = np.asarray(
-            pil_over.resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)),
-            dtype=np.uint8,
-        )
+        fx_x, fx_y = getattr(photo, "focus", (0.5, 0.48))
+        over_arr = _get_oversized_graded(raw_im, fx_x, fx_y, cacheable=not is_live)
+        sh_h, sw_w = over_arr.shape[:2]
+        sw, sh = float(sw_w), float(sh_h)
+
+        mv_raw = (getattr(photo, "move", "") or "").strip().lower()
+        mv = MOVE_ALIASES.get(mv_raw) or MOVES_CYCLE[shot_idx % len(MOVES_CYCLE)]
+
+        # Strong immediate-velocity motion curve (`+28% .. +34%` zoom + `11% .. 16%` diagonal/vertical pan)
+        ez = _motion_curve(u)
+        if mv == "pull":
+            # Dramatic 33.5% high-altitude pull-back reveal + 12% vertical/diagonal glide
+            z_a, z_b = 1.335, 1.000
+            ax, ay, bx, by = 0.522, 0.432, 0.490, 0.548
+        elif mv == "pan_right":
+            # Bold +29% zoom combined with 16% diagonal left-to-right sweep
+            z_a, z_b = 1.045, 1.335
+            ax, ay, bx, by = 0.415, 0.548, 0.585, 0.436
+        elif mv == "pan_left":
+            z_a, z_b = 1.045, 1.335
+            ax, ay, bx, by = 0.585, 0.548, 0.415, 0.436
+        elif mv == "rise":
+            z_a, z_b = 1.035, 1.325
+            ax, ay, bx, by = 0.482, 0.582, 0.518, 0.418
+        elif mv == "fall":
+            z_a, z_b = 1.035, 1.325
+            ax, ay, bx, by = 0.518, 0.418, 0.482, 0.582
+        else:  # "push" (+31.5% .. +33.0% deep dramatic push-in + 12.5% vertical/diagonal pan!)
+            if shot_idx % 2 == 1:
+                # Diagonal deep push onto focal relic/chamber (e.g. golden armor & lantern)
+                z_a, z_b = 1.000, 1.330
+                ax, ay, bx, by = 0.458, 0.442, 0.548, 0.554
+            else:
+                # Deep overhead/frontal plunge into forbidden sanctuary
+                z_a, z_b = 1.000, 1.315
+                ax, ay, bx, by = 0.506, 0.558, 0.488, 0.434
+
+        cw_a, ch_a = sw / z_a, sh / z_a
+        cw_b, ch_b = sw / z_b, sh / z_b
+        x0_a = clamp(sw * ax - cw_a * 0.5, 0.0, max(0.0, sw - cw_a))
+        y0_a = clamp(sh * ay - ch_a * 0.5, 0.0, max(0.0, sh - ch_a))
+        x0_b = clamp(sw * bx - cw_b * 0.5, 0.0, max(0.0, sw - cw_b))
+        y0_b = clamp(sh * by - ch_b * 0.5, 0.0, max(0.0, sh - ch_b))
+
+        x0 = x0_a + (x0_b - x0_a) * ez
+        y0 = y0_a + (y0_b - y0_a) * ez
+        cw = cw_a + (cw_b - cw_a) * ez
+        ch = ch_a + (ch_b - ch_a) * ez
+
+        if _cv2 is not None:
+            sx = cw / float(W)
+            sy = ch / float(H)
+            tx = x0 + 0.5 * (sx - 1.0)
+            ty = y0 + 0.5 * (sy - 1.0)
+            mat = np.array([[sx, 0.0, tx], [0.0, sy, ty]], dtype=np.float32)
+            warped = _cv2.warpAffine(
+                over_arr, mat, (W, H),
+                flags=_cv2.INTER_CUBIC | _cv2.WARP_INVERSE_MAP,
+                borderMode=_cv2.BORDER_REPLICATE,
+            )
+        else:
+            pil_over = Image.fromarray(over_arr, "RGB")
+            warped = np.asarray(
+                pil_over.resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)),
+                dtype=np.uint8,
+            )
 
     vig, veil = _vignette_and_shade_arrays()
     comp_u8 = np.clip(np.round(warped.astype(np.float32) * vig * veil), 0, 255).astype(np.uint8)

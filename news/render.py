@@ -598,6 +598,7 @@ def _clean_2tier_font(size: int):
 
 def _kagaku_tokens(seg: str, width: int, face) -> list[str]:
     """Tokenize Japanese text while keeping short quoted terms, numbers+units, kinsoku marks, and adnominal determiners unbreakable."""
+    from .jp_wrap import _SAE_WORDS, _SHIKA_WORDS
     enclitic_tails = ("なのに", "より", "すら", "さえ", "だけ", "しか", "ほど", "ばかり", "くらい", "ぐらい", "まで", "から")
     raw: list[str] = []
     pos = 0
@@ -619,7 +620,13 @@ def _kagaku_tokens(seg: str, width: int, face) -> list[str]:
                     break
                 continue
             matched_enc = next(
-                (ep for ep in enclitic_tails if seg[end:].startswith(ep) and face.getlength(atom + ep) <= width),
+                (
+                    ep for ep in enclitic_tails
+                    if seg[end:].startswith(ep)
+                    and not (ep == "しか" and seg[end:].startswith(_SHIKA_WORDS))
+                    and not (ep == "さえ" and seg[end:].startswith(_SAE_WORDS))
+                    and face.getlength(atom + ep) <= width
+                ),
                 None,
             )
             if matched_enc:
@@ -636,7 +643,10 @@ def _kagaku_tokens(seg: str, width: int, face) -> list[str]:
                 end += 1
                 continue
             break
-        raw.extend(split_wide(atom, width, face))
+        if len(atom) <= 16:
+            raw.append(atom)
+        else:
+            raw.extend(split_wide(atom, width, face))
         pos = end
     if pos < len(seg):
         for part in phrases(seg[pos:]):
@@ -650,7 +660,9 @@ def _kagaku_tokens(seg: str, width: int, face) -> list[str]:
             or (
                 not kinsoku_fixed[-1].endswith(("、", "，", "。", "！", "？", "・", "」", "』", "）"))
                 and any(
-                    tok == ep or (tok.startswith(ep) and len(tok) > len(ep) and tok[len(ep)] in "はがもをにへと、，。！？・")
+                    (tok == ep or (tok.startswith(ep) and len(tok) > len(ep) and tok[len(ep)] in "はがもをにへと、，。！？・"))
+                    and not (ep == "しか" and tok.startswith(_SHIKA_WORDS))
+                    and not (ep == "さえ" and tok.startswith(_SAE_WORDS))
                     for ep in ("すら", "さえ", "だけ", "しか", "ばかり", "なのに", "より")
                 )
             )
@@ -757,7 +769,7 @@ def _kagaku_v4_wrap_beat(beat_txt: str, max_px: int = 708) -> str:
     face = tabi_font(68)
     toks = _kagaku_tokens(s, max_px, face)
     if len(toks) >= 2:
-        from .jp_wrap import has_unclosed_quote
+        from .jp_wrap import has_unclosed_quote, is_detached_row_starter
         tot = len(s) / 2.0
         best_i, best_d = None, 1e9
         for i in range(1, len(toks)):
@@ -770,13 +782,19 @@ def _kagaku_v4_wrap_beat(beat_txt: str, max_px: int = 708) -> str:
                 continue
             if ("\u4e00" <= l_s[-1] <= "\u9fff") and ("\u3041" <= r_s[0] <= "\u3096"):
                 continue
-            if (l_s.endswith("年") and re.match(r"^[0-9０-９]+月", r_s)) or (l_s.endswith("月") and re.match(r"^[0-9０-９]+日", r_s)):
+            if (
+                (l_s.endswith("年") and re.match(r"^[0-9０-９]+月", r_s))
+                or (l_s.endswith("月") and re.match(r"^[0-9０-９]+日", r_s))
+                or (bool(re.search(r"[0-9０-９]$", l_s)) and r_s.startswith(("年", "月", "日", "時", "分", "秒", "万", "億", "兆", "円", "人", "回", "度", "倍", "割", "％", "%", "か", "ヶ", "ヵ", "箇")))
+            ):
                 continue
-            if r_s.startswith(("いう", "けた", "めた", "ている", "ていく", "れた", "れる", "ない", "なく", "なかった", "ちみつ", "すら", "さえ", "だけ", "しか", "ばかり", "なのに")):
+            if r_s.startswith(("いう", "けた", "めた", "ている", "ていく", "れた", "れる")) or is_detached_row_starter(l_s, r_s, include_nai=True, include_dake=True):
                 continue
             d = abs(len(l_s) - tot)
             if l_s.endswith("の") and not l_s.endswith(("もの", "こと", "なの")):
                 d += 5.5
+            if l_s.endswith(("。", "！", "？")):
+                d -= 2.0
             if d < best_d:
                 best_d, best_i = d, i
         if best_i is not None:
@@ -798,7 +816,7 @@ def _kagaku_v4_split_clause(clause: str) -> list[str]:
     toks = _kagaku_tokens(c, 708, face)
     if len(toks) <= 1:
         return [c]
-    from .jp_wrap import has_unclosed_quote
+    from .jp_wrap import has_unclosed_quote, is_detached_row_starter
     target = len(c) * 0.50
     best_i, best_score = None, 1e9
     for i in range(1, len(toks)):
@@ -814,13 +832,19 @@ def _kagaku_v4_split_clause(clause: str) -> list[str]:
             continue
         if ("\u4e00" <= l_str[-1] <= "\u9fff") and ("\u3041" <= r_str[0] <= "\u3096"):
             continue
-        if (l_str.endswith("年") and re.match(r"^[0-9０-９]+月", r_str)) or (l_str.endswith("月") and re.match(r"^[0-9０-９]+日", r_str)):
+        if (
+            (l_str.endswith("年") and re.match(r"^[0-9０-９]+月", r_str))
+            or (l_str.endswith("月") and re.match(r"^[0-9０-９]+日", r_str))
+            or (bool(re.search(r"[0-9０-９]$", l_str)) and r_str.startswith(("年", "月", "日", "時", "分", "秒", "万", "億", "兆", "円", "人", "回", "度", "倍", "割", "％", "%", "か", "ヶ", "ヵ", "箇")))
+        ):
             continue
-        if r_str.startswith(("いう", "けた", "めた", "ている", "ていく", "れた", "れる", "ない", "なく", "なかった", "ちみつ", "すら", "さえ", "だけ", "しか", "ばかり", "なのに")):
+        if r_str.startswith(("いう", "けた", "めた", "ている", "ていく", "れた", "れる")) or is_detached_row_starter(l_str, r_str, include_nai=True, include_dake=True):
             continue
         score = abs(len(l_str) - target)
         if l_str.endswith("の") and not l_str.endswith(("もの", "こと", "なの")):
             score += 6.5
+        if l_str.endswith(("。", "！", "？")):
+            score -= 3.2
         if any(l_str.endswith(suf) for suf in _KAGAKU_BUNSETSU_ENDINGS):
             score -= 2.6
         if score < best_score:
@@ -6715,9 +6739,6 @@ def draw_captions(image, caption, age=1.0, span=None, marks=()):
     voice reaches which part of it, see voice.Caption)."""
     if style.kagaku:
         return draw_kagaku_v4_punch(image, caption, age=age, span=span)
-    if getattr(style, "rekishi", False):
-        from .rekishi import rekishi_caption_chunks
-        return rekishi_caption_chunks(line)
     if style.jintai:
         return draw_jintai_v4_subtitle(image, caption, age=age)
     if style.edo:
@@ -6967,9 +6988,6 @@ def draw_nazo_quote(image, line, age, hook):
     if style.kagaku:
         first_beat = _kagaku_v4_punch_chunks(line)[0] if line.strip() else line
         return draw_kagaku_v4_punch(image, first_beat, age=age, hook=True)
-    if getattr(style, "rekishi", False):
-        from .rekishi import rekishi_caption_chunks
-        return rekishi_caption_chunks(line)
     if style.jintai:
         first_beat = caption_chunks(line)[0] if line.strip() else line
         return draw_jintai_v4_subtitle(image, first_beat, age=age)

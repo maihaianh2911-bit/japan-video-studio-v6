@@ -279,25 +279,20 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
 )
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
 _WA_YAKU_KANA_UNIT = (
-    r"(?:じゅう|じっ|ひゃく|びゃく|ぴゃく|せん|ぜん|まん|おく|ちょう"
+    r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
     r"|パーセント|メートル|キロ)"
 )
 _WA_YAKU_KANA_RE = re.compile(
     r"([ぁ-んァ-ヴー])(?<!いち)はやく(?="
     r"[0-9０-９一二三四五六七八九十百千万億]"
-    r"|(?:ひゃく|びゃく|ぴゃく|まん|おく|ちょう)"
-    r"|(?:じゅう|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _WA_YAKU_KANA_UNIT + r")"
+    r"|(?:ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|まん|おく|ちょう)"
+    r"|(?:ぜろ|れい)てん"
+    r"|(?:じゅう|じゅっ|じっ)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|" + _WA_YAKU_KANA_UNIT + r")"
     + r"|(?!にほん)(?:いち|いっ|に|さん|よん|ご|ろく|ろっ|なな|しち|はち|はっ|きゅう|せん|ぜん|すう)" + _WA_YAKU_KANA_UNIT
     + r")"
 )
-_RUBY_INLINE_RE = re.compile(
-    r"\{([^{}|]+)\|([^{}|]+)\}"
-    r"|([0-9０-９一二三四五六七八九十百千]+(?:か月|ヶ月|ヵ月|箇月|か日))\[([^\]\s]+)\]"
-    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円))\[([^\]\s]+)\]"
-    r"|([0-9０-９]+(?:年間|日間|か月|ヶ月|ヵ月|箇月|万人|千人|年|月|日|世紀|歳|才|代|倍|割|人|隻|本|門|度|藩|通|挺|万|億|兆|円|％|%)?)(?=[一-龥々ヶヵ]+\[)"
-    r"|([一-龥々ヶヵ]+)\[([^\]\s]+)\]"
-)
+from .jp_wrap import INLINE_RUBY_RE as _RUBY_INLINE_RE, reading_starts_with_number as _reading_starts_with_number
 _SHORT_GEO_BOUNDARY_KEYS = frozenset({"下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位"})
 _RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
 _RARE_LONG_PAT = re.compile(
@@ -319,8 +314,8 @@ def sanitize_spoken_ja(text: str, source_line: str = "") -> str:
         if bad in out:
             out = out.replace(bad, safe)
     out = _WA_YAKU_KANJI_RE.sub("は、やく", out)
-    # When source_line is known and lacks "は約", never rewrite ordinary 早く/速く adverbs in pure-kana say
-    if not source_line or "は約" in source_line:
+    # When source_line is known and lacks "は約"/"は、約", never rewrite ordinary 早く/速く adverbs in pure-kana say
+    if not source_line or "は約" in source_line or "は、約" in source_line:
         out = _WA_YAKU_KANA_RE.sub(r"\1は、やく", out)
     return out
 
@@ -353,16 +348,19 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
             plain_parts.append(base)
             spoken_parts.append(rd or base)
         elif m.group(5) is not None:
-            base, rd = m.group(5), m.group(6).strip()
+            num_s, unit_s, kanji_s, rd = m.group(5), m.group(6) or "", m.group(7), m.group(8).strip()
+            prefix = num_s + unit_s
+            plain_parts.append(prefix + kanji_s)
+            if _reading_starts_with_number(num_s, rd, unit=unit_s):
+                spoken_parts.append(rd or (prefix + kanji_s))
+            else:
+                spoken_parts.append(prefix + (rd or kanji_s))
+        elif m.group(9) is not None:
+            base, rd = m.group(9), m.group(10).strip()
             plain_parts.append(base)
             spoken_parts.append(rd or base)
-        elif m.group(7) is not None:
-            # Non-rubied Arabic numeral + unit immediately preceding a rubied kanji: keep verbatim
-            prefix = m.group(7)
-            plain_parts.append(prefix)
-            spoken_parts.append(prefix)
         else:
-            base, rd = m.group(8), m.group(9).strip()
+            base, rd = m.group(11), m.group(12).strip()
             plain_parts.append(base)
             spoken_parts.append(rd or base)
         pos = m.end()
@@ -371,7 +369,8 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
         plain_parts.append(tail)
         spoken_parts.append(tail)
     reconstructed = "".join(plain_parts)
-    if reconstructed == clean_line or re.sub(r"([0-9０-９])パーセント", r"\g<1>％", reconstructed) == clean_line:
+    norm_pct = lambda s: re.sub(r"([0-9０-９])パーセント", r"\g<1>％", s)
+    if reconstructed == clean_line or norm_pct(reconstructed) == norm_pct(clean_line):
         return "".join(spoken_parts)
     # Never run unsafe global str.replace() on mismatched ruby_markup (corrupts homographs & dates);
     # prefer explicit verified fallback_say when provided, else leave line intact for boundary-safe rare-reading pass.
