@@ -7627,9 +7627,13 @@ def music_args(music, duration, hits=(), sfx=()):
         "acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180:makeup=3dB,"
         "aformat=sample_rates=44100:channel_layouts=mono"
     )
+    is_tension_bgm = "kagaku-scifi-tension" in str(getattr(music, "path", ""))
     bgm_pocket_eq = (
-        "aformat=channel_layouts=mono,highpass=f=90,lowpass=f=9500,"
-        "equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
+        "aformat=channel_layouts=mono,highpass=f=280,highpass=f=280,lowpass=f=9500,"
+        "equalizer=f=560:t=q:w=1.2:g=3.0,equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
+        if is_tension_bgm
+        else "aformat=channel_layouts=mono,highpass=f=90,lowpass=f=9500,"
+             "equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
     )
     mix_inputs = "[v_main][music][sfx_bus]amix=inputs=3:duration=first:normalize=0," if has_sfx else "[v_main][music]amix=inputs=2:duration=first:normalize=0,"
     graph = (

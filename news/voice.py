@@ -810,17 +810,24 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                                      prePhonemeLength=0.08, postPhonemeLength=0.14,
                                      pauseLengthScale=0.96, outputSamplingRate=rate, outputStereo=False)
                     elif line_is_aivis:
-                        # Cinema v6.1/v6.2: natural Style-Bert-VITS2 neural prosody across all Aivis voices:
-                        # keep -0.08 pitch for まお; pure 0.0 pitch + warm human comma breathing for morioki/fumifumi/阿井田茂/Shinjou!
+                        # Cinema v6.1/v6.3: natural Style-Bert-VITS2 neural prosody across all Aivis voices:
+                        # keep -0.08 pitch for まお; pure 0.0 pitch + calibrated native speaking tempo for morioki/fumifumi/阿井田茂!
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index] if index < len(v_roles_ln) else ""
                         sp_aivis, _ = parse_aivis_voice(r_tok_ln if is_aivis_choice(r_tok_ln) else speaker_choice)
-                        base_spd = min(1.12, speed) if sp_aivis == "まお" else speed
+                        if sp_aivis == "まお":
+                            base_spd = min(1.12, speed)
+                        elif sp_aivis == "fumifumi":
+                            base_spd = min(1.36, speed * 1.12)
+                        elif sp_aivis == "morioki":
+                            base_spd = min(1.34, speed * 1.10)
+                        else:
+                            base_spd = min(1.30, speed * 1.05)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
                         aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0
-                        aivis_pause = 0.86 if sp_aivis in ("morioki", "fumifumi") else (0.72 if sp_aivis == "まお" else 0.80)
+                        aivis_pause = 0.72 if sp_aivis == "まお" else 0.76
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
-                                     prePhonemeLength=0.04, postPhonemeLength=0.08,
+                                     prePhonemeLength=0.025, postPhonemeLength=0.055,
                                      pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)
                     elif warm:
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
