@@ -2,15 +2,15 @@
   "stage": "render",
   "issue": 5,
   "style": "kotoba",
-  "speaker": "aivis:まお/おちつき",
+  "speaker": "voicevox:No.7/アナウンス",
   "date": "2027-01-01",
   "title": "会議で黙って負けた私が、勝ちでした。本当に頭がいい人が論破しない理由",
   "source": "大人の人間関係・心理エッセイ",
   "voice": 2.4,
   "pace": {
-    "speed": 1.15,
-    "line_pause": 0.2,
-    "scene_pause": 0.34
+    "speed": 1.12,
+    "line_pause": 0.22,
+    "scene_pause": 0.36
   },
   "fx": {
     "motion": true,
