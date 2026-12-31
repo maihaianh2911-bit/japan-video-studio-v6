@@ -1134,7 +1134,7 @@ SQUARE_CAPTION_CENTRE, SQUARE_QUOTE_CENTRE, SQUARE_TITLE = 1548, 1566, (150, 445
 ALBUM_X, ALBUM_TOP, ALBUM_W, ALBUM_SHOWN = 80, 196, 920, 1000
 ALBUM_HEIGHT = round(ALBUM_SHOWN * W / ALBUM_W)
 MAG_HEIGHT = 1120                      # "magazine": 1080x1120 archival photo stage (58% screen) + warm paper card (y=1129..1488) + dark UI footer
-MAG_SAFE_CX, MAG_CAPTION_WIDTH, MAG_CAPTION_SIZE = 540, 708, 52   # "magazine" v6.4 centered Safe-Zone (cx = 540, x = 176..904 < 920)
+MAG_SAFE_CX, MAG_CAPTION_WIDTH, MAG_CAPTION_SIZE = 540, 720, 62   # "magazine" v6.7 spacious centered editorial Mincho subtitle (no duplicate static headline!)
 MAG_INLINE_RED_RE = re.compile(
     r"(?:明治|大正|昭和|平成|令和)[0-9０-９一二三四五六七八九十元]+年"
     r"|[0-9０-９]+(?:[.,][0-9０-９]+)?(?:億|万|千|百)?(?:年間|年後|年前|年|週間|週|か月|ヶ月|カ月|月|日間|日後|日前|日|時間|分間|分|秒間|秒|歳|名|人|回|度|％|%|トン|円|ページ|通|機|隻|本|行|首|枚|倍|割|キロ|選|つ目|位)"
@@ -1328,7 +1328,7 @@ def caption_centre():
         return STAGE_CAPTION_Y
     if style.meiga:
         return MEIGA_CAPTION_Y
-    return {"story": 1590, "ink": 1614, "full": 1560, "band": 1590, "album": 1652, "magazine": 1404,
+    return {"story": 1590, "ink": 1614, "full": 1560, "band": 1590, "album": 1652, "magazine": 1336,
             "slide": 1392, "jidai": JIDAI_CAPTION_CENTRE, "goods": GOODS_CAPTION_Y, "kami": KAMI_CAPTION_Y,
             "nazo": NAZO_CAPTION_Y}.get(style.layout, 1598)
 TEXT_IN, CAPTION_IN, PHOTO_FADE, TRANSITION = 0.45, 0.2, 0.5, 0.5   # seconds
@@ -4456,46 +4456,26 @@ def magazine_layout(beat, release, has_photo, demo):
             text(draw, 172, y + 42, evidence, evidence_size, style.card_ink, bold=False)
         return image, layer, [part for part in parts if part]
 
-    def era(d):   # centered crimson identity/era tag (`■ 1972年沖縄返還・佐藤栄作`, y = 1140..1168, x = 172..908 < 920)
-        value, size = fit(beat.era, 696, 33, 1, smallest=24)
+    def era(d):   # Cinema v6.7 centered crimson identity/era tag (`■ 1972年沖縄返還・佐藤栄作`, y = 1146..1182, x = 172..908 < 920)
+        value, size = fit(beat.era, 696, 34, 1, smallest=24)
         f_era = face_of("Sans", size, True)
         tw_e = f_era.getlength(value)
-        sq_sz = 16
+        sq_sz = 18
         tot_w = sq_sz + 12 + tw_e
         x_start = max(172.0, min(908.0 - tot_w, MAG_SAFE_CX - tot_w / 2.0))
-        d.rectangle((x_start, MAG_HEIGHT + 21, x_start + sq_sz, MAG_HEIGHT + 21 + sq_sz), fill=style.accent)
-        d.text((x_start + sq_sz + 12, MAG_HEIGHT + 29), value, font=f_era, fill=style.accent, anchor="lm")
+        d.rectangle((x_start, MAG_HEIGHT + 28, x_start + sq_sz, MAG_HEIGHT + 28 + sq_sz), fill=style.accent)
+        d.text((x_start + sq_sz + 12, MAG_HEIGHT + 37), value, font=f_era, fill=style.accent, anchor="lm")
+        # Subtle archival hairline dividing the crimson chapter kicker from the spacious live subtitle below
+        d.line((172, MAG_HEIGHT + 66, 908, MAG_HEIGHT + 66), fill="#d7cfc0", width=2)
 
     if beat.era:
         if animated:
             parts.append(piece("tag", era))
         else:
             era(draw)
-    blocks = []
-    head_largest = 48 if (HOST or beat.value) else 52
-    raw_hl = (beat.headline or "").strip()
-    if raw_hl and not HOST:
-        from .jp_wrap import split_balanced_rows
-        hl_rows = [r.strip() for r in raw_hl.splitlines() if r.strip()] if "\n" in raw_hl else (
-            [raw_hl] if len(raw_hl) <= 15 else split_balanced_rows(raw_hl, max_rows=2, max_chars_one=15, target_max_chars=15)
-        )
-        headline = "\n".join(hl_rows[:2])
-        size = head_largest
-        while size > 36 and any(font(size, True).getlength(r) > 728 for r in headline.splitlines()):
-            size -= 2
-    else:
-        headline, size = fit(beat.headline, 728, head_largest, 1 if HOST else 2, smallest=36)
-    blocks.append((headline, size, style.text, True, 10))
-    if beat.value:
-        value, value_size = fit(beat.value, 728, 52, 1, smallest=38)
-        blocks.append((value, value_size, style.value, True, 8))
-    y = MAG_HEIGHT + 56
-    for value, size, colour, bold, spacing in blocks:
-        f_blk = font(size, bold)
-        for row, line in enumerate(value.splitlines()):
-            at = y + row * (size + spacing)
-            _draw_magazine_row(draw, MAG_SAFE_CX, at, line, f_blk, colour, style.accent, stroke_w=0)
-        y += block_height(value, size, spacing) + 8
+    # Cinema v6.7: body cream band displays ONLY the crisp 1-line crimson era/kicker + large spacious 62px Mincho live
+    # subtitle (zero duplicate static 2-line black Mincho headline piling 5 rows on Frame 0 or lagging behind photo cuts!).
+    # Dedicated jumbo 78px cover headline still renders on `cover.jpg` via `draw_magazine_v64_cover()`.
     return image, layer, [part for part in parts if part]
 
 
@@ -5518,9 +5498,9 @@ def draw_spoken_caption(image, caption, age, span, marks=()):
     else:
         done = sum(map(sum, weights)) * clamp((age + 0.1) / max(0.3, span - 0.12), 0.0, 1.0)
     if style.layout == "magazine":
-        # Cinema v6.1: pale and full are identical on magazine; paste full once (avoid double-compositing anti-aliased edges!)
+        # Cinema v6.1/v6.7: pale and full are identical on magazine; paste full once cleanly below crimson era divider
         mag_layer = faded(full, amount) if amount < 1 else full
-        image.paste(mag_layer, (0, max(1254, top) if len(edges) >= 3 else top), mag_layer)
+        image.paste(mag_layer, (0, max(1204, top)), mag_layer)
         return
     spoken = Image.new("L", pale.size, 0)
     step = 83

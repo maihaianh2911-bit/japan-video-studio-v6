@@ -2069,11 +2069,13 @@ class ChiriEngine:
         curve = mspec.get("zoom_curve") or ("hook_slam" if is_hook_scene else "smooth")
         if curve == "hook_slam":
             if u < 0.34:
-                ez = 0.78 * ease_out_cubic(u / 0.34)
+                ez = 0.72 * ease_out_cubic(u / 0.34)
             else:
-                ez = 0.78 + 0.22 * ease_in_out((u - 0.34) / 0.66)
+                ez = 0.72 + 0.28 * ((u - 0.34) / 0.66)
         else:
-            ez = ease_in_out(u)
+            # Cinema v6.7: continuous kinetic camera curve (55% linear + 45% smoothstep) so camera NEVER stalls
+            # into a 1.4–2.8s static freeze at the start or end of any cut!
+            ez = 0.55 * clamp(u) + 0.45 * ease_in_out(u)
 
         lon = p_from[0] + (p_to[0] - p_from[0]) * ez
         lat = p_from[1] + (p_to[1] - p_from[1]) * ez

@@ -219,17 +219,17 @@ def main() -> int:
     ] + custom.voice_warnings({"speaker": "voicevox:No.7/アナウンス", "scenes": []})
     checks.append((
         sp_k08 == "隣国のしんこくが敗れ、ぞうりの裏にさつぞくと書き、おおさかでいわくらともみが反対派と動いた。"
-        and sp_k06 == "じゅうをつえにしたこのえへいがしゅきを綴り、ナポレオンはたいいした。"
-        and "さがみの、うらがおき" in sp_k08_rare
-        and "いのちを、とした" in sp_k08_rare
-        and "いいの、かご" in sp_k08_rare
+        and sp_k06 == "じゅうをつえにしたこのえへいが手記を綴り、ナポレオンはたいいした。"
+        and "さがみのうらがおき" in sp_k08_rare
+        and "いのちをとした" in sp_k08_rare
+        and "いいのかご" in sp_k08_rare
         and 2.50 <= _snapped[1] <= 2.80
         and not k12_no7_probs
         and ot_max_w <= 708
         and "full_text=True" in kot_enc_src
         and 'if style.layout == "magazine":' in ren_dp_src
         and 'if style.layout == "magazine":' in ren_fa_src,
-        "Cinema v6.4 fixes Kanji-preserving Aivis DeBERTa TTS (prevents 反対派->はんたいわ), PCM silence-valley subtitle sync, K12/K13/K01 guards",
+        "Cinema v6.4/v6.7 fixes Kanji-preserving Aivis DeBERTa TTS (prevents 反対派->はんたいわ & mid-word commas), PCM silence-valley subtitle sync, K12/K13/K01 guards",
     ))
 
     # 12. Cinema v6.1 Automatic Pre-Render Self-Check Guards (`custom.cinema_v61_selfcheck_problems` for date >= 2027-01-02)

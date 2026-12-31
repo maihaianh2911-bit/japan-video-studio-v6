@@ -635,25 +635,33 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
         is_cover_shot = (sh_i == 0)
 
         if is_cover_shot:
-            frame = _render_cover_at(ph, raw_masthead, raw_kicker, u)
-            # Cinema v6.1: show verbatim spoken subtitles on Scene 1 from Frame 0 (zero 2-frame pop-in blink!)
-            # during video playback for muted commuters, while keeping cover.jpg (for_cover=True) 100% clean.
-            if not for_cover and captions:
-                c0_i = 0
-                for idx, cp in enumerate(captions):
-                    if moment >= cp.start - 0.005:
-                        c0_i = idx
-                    else:
-                        break
-                cap0 = captions[c0_i]
-                if moment <= cap0.end + 0.45:
-                    is_red0 = red_flags[c0_i] if c0_i < len(red_flags) else False
-                    _draw_fushi_caption(
-                        frame, cap0.text, is_red0,
-                        max(0.0, moment - cap0.start),
-                        span=max(0.10, cap0.end - cap0.start),
-                        y_center=1365,
-                    )
+            # Cinema v6.7: keep pure high-CTR `@makotosan1.3` White-Banner Cover on `cover.jpg` (for_cover=True)
+            # and for a brisk 1.15s kinetic zoom flash (0.00..1.15s) with ZERO redundant bottom subtitle covering
+            # the shackle, then hard-cut cleanly into full-bleed animated caricature + live subtitle (eliminates
+            # both the 4s static cover freeze AND the duplicate title/subtitle overlap!).
+            cover_flash_s = min(1.15, max(0.55, (t_b - t_a) * 0.36))
+            if for_cover or (moment - t_a) < cover_flash_s:
+                u_cov = clamp((moment - t_a) / max(0.1, cover_flash_s))
+                frame = _render_cover_at(ph, raw_masthead, raw_kicker, u_cov)
+            else:
+                u_live = clamp((moment - (t_a + cover_flash_s)) / max(0.1, (t_b - t_a) - cover_flash_s))
+                frame = _render_body_shot_at(ph, u_live, 0)
+                if captions:
+                    c0_i = 0
+                    for idx, cp in enumerate(captions):
+                        if moment >= cp.start - 0.005:
+                            c0_i = idx
+                        else:
+                            break
+                    cap0 = captions[c0_i]
+                    if moment <= cap0.end + 0.45:
+                        is_red0 = red_flags[c0_i] if c0_i < len(red_flags) else False
+                        _draw_fushi_caption(
+                            frame, cap0.text, is_red0,
+                            max(0.0, moment - cap0.start),
+                            span=max(0.10, cap0.end - cap0.start),
+                            y_center=1325,
+                        )
         else:
             # Pure 0-frame hard cut between caricature shots (eliminates 1-frame 50/50 double-exposure ghost flash!)
             frame = _render_body_shot_at(ph, u, sh_i)
