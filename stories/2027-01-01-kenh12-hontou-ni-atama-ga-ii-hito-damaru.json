@@ -134,7 +134,11 @@
         },
         {
           "pick": "10-1",
-          "move": "pan-right"
+          "move": "pan-right",
+          "focus": [
+            0.5,
+            0.24
+          ]
         }
       ]
     },

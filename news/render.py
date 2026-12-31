@@ -4514,6 +4514,7 @@ def draw_magazine_v64_cover(cover_base: Image.Image, release, beats) -> Image.Im
     era_txt = (beat0.era if beat0 else "") or release.kicker or "昭和の秘話"
     # Crimson pill badge for era/year
     e_txt, e_sz = fit(era_txt, 700, 34, 1, smallest=24)
+    e_txt = " ".join(e_txt.splitlines()).strip()
     f_era = face_of("Sans", e_sz, True)
     ew = int(f_era.getlength(e_txt)) + 44
     eh = e_sz + 18
@@ -4542,10 +4543,13 @@ def draw_magazine_v64_cover(cover_base: Image.Image, release, beats) -> Image.Im
     elif beat0 and beat0.lines:
         sub_txt = beat0.lines[0].rstrip("。")
     if sub_txt:
-        s_txt, s_sz = fit(sub_txt, 740, 36, 1, smallest=26)
+        sub_one = "".join(sub_txt.splitlines()).strip()
+        s_sz = 36
+        while s_sz > 22 and face_of("Sans", s_sz, True).getlength(sub_one) > 740:
+            s_sz -= 2
         f_sub = face_of("Sans", s_sz, True)
         sy = min(1456, hy + len(hl_rows) * (h_sz + 14) + 18)
-        draw.text((MAG_SAFE_CX, sy), s_txt, font=f_sub, fill="#3a332b", anchor="mt")
+        draw.text((MAG_SAFE_CX, sy), sub_one, font=f_sub, fill="#3a332b", anchor="mt")
     return im
 
 

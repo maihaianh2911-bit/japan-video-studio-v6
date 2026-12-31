@@ -9,7 +9,7 @@
   "source_url": "https://www.mofa.go.jp/mofaj/gaiko/mitsuyaku/",
   "voice": 2.4,
   "pace": {
-    "speed": 1.12,
+    "speed": 1.16,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },
@@ -134,11 +134,11 @@
           ]
         },
         {
-          "pick": "10-10",
+          "pick": "9-1",
           "move": "pull-back",
           "focus": [
             0.5,
-            0.26
+            0.22
           ]
         }
       ]
