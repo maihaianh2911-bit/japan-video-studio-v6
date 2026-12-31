@@ -1348,8 +1348,12 @@ def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: s
     land = (hypso * 0.72 + sat * 0.28) * (0.28 + 1.40 * (hs[..., None] ** 0.90)) + np.clip(hs[..., None] - 0.60, 0.0, 0.40) * 145.0 * np.array([1.0, 0.86, 0.64])
 
     if is_jp and pale is not None:
-        is_w = ((pale[..., 2] - pale[..., 0]) > 24.0) & (pale[..., 2] > 185.0)
-        wm = np.asarray(Image.fromarray(is_w.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32)[..., None] / 255.0
+        # Combine label-free GSI DEM ocean (`nodata`) + morphological close over `pale` water mask
+        # so modern GSI ocean text labels (e.g. "東京湾", "小糸川") NEVER punch letters into historical Edo Bay water!
+        is_w = nodata | (((pale[..., 2] - pale[..., 0]) > 24.0) & (pale[..., 2] > 185.0))
+        w_img = Image.fromarray(is_w.astype(np.uint8) * 255)
+        w_closed = w_img.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(7))
+        wm = np.asarray(w_closed.filter(ImageFilter.GaussianBlur(1.4)), dtype=np.float32)[..., None] / 255.0
         comp = land * (1.0 - wm * 0.90) + np.array([26.0, 84.0, 136.0], dtype=np.float32) * (wm * 0.90)
     elif world_relief is not None:
         # Anti-blackout fallback when global GSI DEM tiles are mostly nodata: blend Esri World Shaded Relief + World Imagery
