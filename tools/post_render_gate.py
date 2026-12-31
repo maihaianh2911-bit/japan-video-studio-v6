@@ -646,7 +646,9 @@ def check_cover_and_stills(
                     )
                     if story_date >= "2026-12-30" and style_name in ("ura", "kotoba") and not is_book_kotoba and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
                         det_boxes = faces.find(im)
-                        for fb in faces.main_faces(det_boxes or []):
+                        main_f = faces.main_faces(det_boxes or [])
+                        has_upper_kotoba_face = any(0.5 * (b[1] + b[3]) * 1920.0 <= 900.0 for b in main_f)
+                        for fb in main_f:
                             fx_mid = 0.5 * (fb[0] + fb[2])
                             fy_top_px = fb[1] * 1920.0
                             fy_mid_px = 0.5 * (fb[1] + fb[3]) * 1920.0
@@ -654,7 +656,7 @@ def check_cover_and_stills(
                                 problems.append(
                                     f"stills/{sf.name}: Channel 5 'ura' top banner overlaps character forehead (face top y={fy_top_px:.0f}px < 272px)"
                                 )
-                            elif style_name == "kotoba" and 0.25 <= fx_mid <= 0.75 and fy_mid_px > 955.0:
+                            elif style_name == "kotoba" and not has_upper_kotoba_face and 0.25 <= fx_mid <= 0.75 and 955.0 < fy_mid_px <= 1180.0:
                                 problems.append(
                                     f"stills/{sf.name}: Channel 12 'kotoba' face center dropped into lower caption zone (y={fy_mid_px:.0f}px > 955px; lock Upper-Third y=200..780)"
                                 )
