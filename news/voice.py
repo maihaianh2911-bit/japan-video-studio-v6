@@ -1021,14 +1021,16 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         elif sp_aivis == "morioki":
                             base_spd = min(1.20, speed * 1.06)
                         elif sp_aivis == "凛音エル":
-                            base_spd = min(1.18, speed)
+                            base_spd = min(1.12, speed)
+                        elif sp_aivis == "Shinjou Tomoharu":
+                            base_spd = min(1.32, speed * 1.09)
                         elif sp_aivis == "阿井田 茂":
-                            base_spd = min(1.24, speed * 1.04)
+                            base_spd = min(1.26, speed * 1.05)
                         else:
                             base_spd = min(1.18, speed)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
-                        aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0
-                        aivis_pause = 0.78 if sp_aivis == "まお" else 0.84
+                        aivis_pitch = -0.08 if sp_aivis == "まお" else (-0.04 if sp_aivis == "凛音エル" else 0.0)
+                        aivis_pause = 0.78 if sp_aivis == "まお" else (0.92 if sp_aivis == "凛音エル" else 0.84)
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
                                      prePhonemeLength=0.07, postPhonemeLength=0.11,
                                      pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)

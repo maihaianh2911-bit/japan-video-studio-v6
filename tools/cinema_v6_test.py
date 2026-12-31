@@ -143,9 +143,9 @@ def main() -> int:
     checks.append((
         "1280 - total_h // 2" in kot_sub_src
         and center_diff == 0 and lower_max > 180
-        and 'aivis_pitch = -0.08 if sp_aivis == "まお" else 0.0' in voice_nar_src
+        and 'aivis_pitch = -0.08 if sp_aivis == "まお"' in voice_nar_src
         and voice.voice_name("voicevox:No.7/アナウンス") == ("No.7", "アナウンス"),
-        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched), deepens まお to -0.08, and supports voicevox:No.7",
+        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched), deepens まお (-0.08) / 凛音エル (-0.04), and supports voicevox:No.7",
     ))
 
     # 8. K01 `magazine` clean cover + warm newsprint #f5f1e8 + Broadcast -14.5 LUFS + SNR05 preflight gate

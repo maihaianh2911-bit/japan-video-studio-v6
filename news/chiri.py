@@ -2399,7 +2399,7 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
             starts = [dur * k / max(1, len(beat.lines)) for k in range(len(beat.lines))]
         scene_line_starts.append(starts)
 
-    cover_t = min(intervals[0][1] * 0.68, 2.8)
+    cover_t = intervals[0][1] * 0.94
     vis0, cr0 = engine.render_scene_visual(0, cover_t, intervals[0][1], cover_t, scene_line_starts[0])
     # Cinema v6.0/v6.2: clean cover showing completed hook comparison WITHOUT subtitle or bottom credit!
     cover = engine.compose(vis0, "", "", reveal_share=1.0, scene_index=0, local_t=cover_t)
