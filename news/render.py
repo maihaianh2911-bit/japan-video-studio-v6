@@ -7618,7 +7618,8 @@ def music_args(music, duration, hits=(), sfx=()):
     level = min(-32.5, max(-40.0, base_lufs + 5.0 * math.log10(vol_ratio)))
     fade_out = max(0.0, duration - 2.4)
     start_sec = float(getattr(music, "start", 0) or 0.0)
-    if start_sec <= 0.0 and "kagaku-scifi-tension" in str(getattr(music, "path", "")):
+    music_id_str = f"{getattr(music, 'path', '')} {getattr(music, 'title', '')}"
+    if start_sec <= 0.0 and "kagaku-scifi-tension" in music_id_str:
         start_sec = 7.8   # jump straight into the haunting dark piano motif at 0.0s instead of 8s of sub-bass
     voice_in = hit_graph(hits)
     sfx_chain, has_sfx = sfx_graph(sfx)
@@ -7627,7 +7628,7 @@ def music_args(music, duration, hits=(), sfx=()):
         "acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180:makeup=3dB,"
         "aformat=sample_rates=44100:channel_layouts=mono"
     )
-    is_tension_bgm = "kagaku-scifi-tension" in str(getattr(music, "path", ""))
+    is_tension_bgm = "kagaku-scifi-tension" in music_id_str
     bgm_pocket_eq = (
         "aformat=channel_layouts=mono,highpass=f=280,highpass=f=280,lowpass=f=9500,"
         "equalizer=f=560:t=q:w=1.2:g=3.0,equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
