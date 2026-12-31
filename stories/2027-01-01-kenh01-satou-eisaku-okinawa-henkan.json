@@ -22,18 +22,20 @@
   },
   "searches": [
     "wiki:佐藤栄作 => archival black and white portrait of Prime Minister Eisaku Sato",
-    "Okinawa Reversion Agreement 1971 signing => archival photograph of 1971 Okinawa Reversion Agreement signing ceremony",
-    "Koza riot Okinawa 1970 protest => archival black and white photograph of 1960s 1970s Okinawa protest demonstration",
+    "web:佐藤栄作 沖縄訪問 1965 那覇 => 1965 black and white archival photograph of Eisaku Sato visiting Okinawa",
+    "web:沖縄 祖国復帰 デモ 1965 佐藤栄作 => 1965 archival black and white photograph of Okinawa protest demonstration",
     "wiki:アメリカ合衆国による沖縄統治 => historical 1960s archival photograph of Naha Okinawa US administration",
     "wiki:嘉手納飛行場 => Kadena Air Base military airfield Okinawa",
-    "Nixon Sato 1969 White House => archival photograph of Richard Nixon and Eisaku Sato White House 1969",
-    "White House 1960s archival black and white => 1960s archival black and white photograph of White House Washington",
+    "web:佐藤栄作 ニクソン 会談 1969 ホワイトハウス => 1969 archival photograph of Nixon and Sato meeting White House",
+    "web:沖縄返還協定 調印式 1971 1972 => archival photograph of 1971 Okinawa Reversion Agreement signing ceremony",
     "wiki:リチャード・ニクソン => portrait of US President Richard Nixon",
     "wiki:ヘンリー・キッシンジャー => portrait of Henry Kissinger",
-    "declassified US diplomatic treaty document signature => archival declassified diplomatic agreement document signature",
-    "US dollar currency bills 1970s => archival photograph of US dollar banknotes 1970s",
+    "web:沖縄返還 核密約 原本 2009 佐藤家 => archival photograph of declassified 1969 Okinawa secret nuclear agreement document",
+    "wiki:アメリカ合衆国ドル => US dollar banknotes currency",
     "wiki:ノーベル平和賞 => Nobel Peace Prize medal",
-    "music:file:stories/media/music/owner-flute-1-long.mp3"
+    "music:file:stories/media/music/owner-flute-1-long.mp3",
+    "wiki:コザ暴動 => historical 1970 black and white photograph of Okinawa Koza protest",
+    "web:ホワイトハウス 1960年代 モノクロ => 1960s archival black and white photograph of White House Washington"
   ],
   "music": {
     "pick": "13-1",
