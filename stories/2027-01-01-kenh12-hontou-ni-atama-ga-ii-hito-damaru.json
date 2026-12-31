@@ -196,7 +196,11 @@
         },
         {
           "pick": "15-1",
-          "move": "pull-back"
+          "move": "pull-back",
+          "focus": [
+            0.5,
+            0.35
+          ]
         }
       ]
     },

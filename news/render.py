@@ -7498,7 +7498,7 @@ def loudness():
         trim = max(-6.0, 12.0 * math.log10(max(0.3, VOICE)))
         if abs(trim) > 0.05:
             chain += f",volume={trim:.1f}dB"
-    chain += ",alimiter=limit=0.95:attack=5:release=50:level=disabled"
+    chain += ",alimiter=limit=0.84:attack=5:release=50:level=disabled"
     return chain
 
 
@@ -7598,7 +7598,7 @@ def music_args(music, duration, hits=()):
         f"afade=t=in:st=0:d=0.30,afade=t=out:st={fade_out:.2f}:d=2.4,atrim=0:{duration:.2f}[bgm_raw];"
         "[bgm_raw][sc]sidechaincompress=threshold=0.03:ratio=2.6:attack=35:release=320:makeup=1[music];"
         "[v_main][music]amix=inputs=2:duration=first:normalize=0,"
-        "loudnorm=I=-14.5:TP=-1.5:LRA=6,alimiter=limit=0.95:attack=5:release=50:level=disabled,aresample=44100[mix]"
+        "loudnorm=I=-14.5:TP=-1.5:LRA=6,alimiter=limit=0.84:attack=5:release=50:level=disabled,aresample=44100[mix]"
     )
     skip = ["-ss", f"{start_sec:.2f}"] if start_sec > 0 else []
     return [*skip, "-stream_loop", "-1", "-i", music.path], ["-filter_complex", graph, "-map", "0:v", "-map", "[mix]"]
