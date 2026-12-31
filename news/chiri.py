@@ -571,6 +571,27 @@ def rings_in_box(west: float, south: float, east: float, north: float) -> list:
     return found
 
 
+def _clip_ring_lon(ring: list, lon_min: float | None = None, lon_max: float | None = None) -> list:
+    """Sutherland-Hodgman half-plane longitude clip (e.g. Tokyo 23 Special Wards lon >= 139.58 -> 623 km²)."""
+    pts = list(ring)
+    for bound, keep_ge in ((lon_min, True), (lon_max, False)):
+        if bound is None or len(pts) < 3:
+            continue
+        out = []
+        n = len(pts)
+        for i in range(n):
+            a, b = pts[i], pts[(i + 1) % n]
+            ina = (a[0] >= bound) if keep_ge else (a[0] <= bound)
+            inb = (b[0] >= bound) if keep_ge else (b[0] <= bound)
+            if ina:
+                out.append(a)
+            if ina != inb and abs(b[0] - a[0]) > 1e-9:
+                t = (bound - a[0]) / (b[0] - a[0])
+                out.append([bound, a[1] + t * (b[1] - a[1])])
+        pts = out
+    return pts
+
+
 def resolve_polygons(poly_specs: dict) -> dict:
     """Resolve named polygon specs against compressed Japan prefectures, Natural Earth 50m world countries, or custom rings."""
     prefs = load_japan_prefs()
@@ -584,6 +605,8 @@ def resolve_polygons(poly_specs: dict) -> dict:
         pref_names = spec.get("prefs") or ([spec["pref"]] if spec.get("pref") else [])
         bbox = spec.get("bbox")
         ex_bbox = spec.get("exclude_bbox")
+        clip_lon_min = spec.get("clip_lon_min")
+        clip_lon_max = spec.get("clip_lon_max")
         min_pts = int(spec.get("min_points", 4))
         rings = []
         source_rings = []
@@ -604,6 +627,14 @@ def resolve_polygons(poly_specs: dict) -> dict:
                 continue
             if ex_bbox and (ex_bbox[0] <= cx <= ex_bbox[2] and ex_bbox[1] <= cy <= ex_bbox[3]):
                 continue
+            if clip_lon_min is not None or clip_lon_max is not None:
+                ring = _clip_ring_lon(
+                    ring,
+                    lon_min=float(clip_lon_min) if clip_lon_min is not None else None,
+                    lon_max=float(clip_lon_max) if clip_lon_max is not None else None,
+                )
+                if len(ring) < 3:
+                    continue
             rings.append(ring)
         out[key] = {"rings": rings, "color": color, "world": bool(country_names)}
     return out
@@ -980,8 +1011,12 @@ def draw_frosted_glass_card(frame: Image.Image, spec: dict, to_screen, u: float,
     card_h = int(round(title_block + len(body_lines) * line_step + 28))
 
     off = spec.get("offset") or [0.0, -(card_h * 0.5 + 82.0)]
-    cx = clamp(px + float(off[0]), CHIRI_SAFE_LEFT + card_w / 2.0 + 6.0, CHIRI_SAFE_RIGHT - card_w / 2.0 - 6.0)
-    cy = clamp(py + float(off[1]), min_cy + card_h / 2.0, max_cy - card_h / 2.0)
+    if str(spec.get("dock") or "").lower() == "top":
+        cx = float(CHIRI_SAFE_CX)
+        cy = float(min_cy) + card_h / 2.0
+    else:
+        cx = clamp(px + float(off[0]), CHIRI_SAFE_LEFT + card_w / 2.0 + 6.0, CHIRI_SAFE_RIGHT - card_w / 2.0 - 6.0)
+        cy = clamp(py + float(off[1]), min_cy + card_h / 2.0, max_cy - card_h / 2.0)
 
     if placed_boxes is not None:
         margin = 16.0
@@ -1335,7 +1370,7 @@ def draw_cross_section_card(frame: Image.Image, spec: dict, progress: float = 1.
         ft = font_bold(ft.size - 2)
     d.text((x0 + 26, y0 + (46 if hero else 38)), title, font=ft, fill=(255, 232, 46, 255), anchor="ls", stroke_width=4, stroke_fill=(0, 0, 0, 230))
 
-    gx0, gy0, gx1, gy1 = x0 + 36, y0 + (112 if hero else 78), x1 - 36, y1 - (42 if hero else 34)
+    gx0, gy0, gx1, gy1 = x0 + 36, y0 + (128 if hero else 86), x1 - 36, y1 - (42 if hero else 34)
     xs = [p[0] for p in pts_raw]
     ys = [p[1] for p in pts_raw]
     marker = spec.get("marker") if isinstance(spec.get("marker"), dict) else None
@@ -1513,10 +1548,11 @@ def draw_cross_section_card(frame: Image.Image, spec: dict, progress: float = 1.
         low_pt = min(pts_raw, key=lambda p: p[1])
         if peak_pt[1] >= 100.0:
             pkx, pky = map_pt(peak_pt[0], peak_pt[1])
-            pk_lbl = f"最高標高 {int(round(peak_pt[1])):,}m"
+            pk_lbl = _clean_cjk_label(spec.get("peak_label") or f"最高標高 {int(round(peak_pt[1])):,}m")
             pw_pk = d.textlength(pk_lbl, font=f_auto)
             d.ellipse((pkx - 7, pky - 7, pkx + 7, pky + 7), fill=(255, 232, 46, 255), outline=(0, 0, 0, 240), width=2)
-            d.text((clamp(pkx - pw_pk * 0.5, gx0 + 10, gx1 - pw_pk - 10), max(gy0 + 26, pky - 12)),
+            # Place peak label cleanly ABOVE yellow dot with >= 18px clearance (zero dot collision!)
+            d.text((clamp(pkx - pw_pk * 0.55, gx0 + 10, gx1 - pw_pk - 10), max(y0 + 96, pky - 20)),
                    pk_lbl, font=f_auto, fill=(255, 235, 59, 255), anchor="ls", stroke_width=3, stroke_fill=(0, 0, 0, 235))
         elif low_pt[1] <= -20.0:
             lwx, lwy = map_pt(low_pt[0], low_pt[1])
@@ -1828,8 +1864,8 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
             size -= 2
         fc = font_bold(size)
         line_h = round(size * 1.34)
-        # Cinema v6.1: ensure 2-row and 3-row stroked subtitles (with +12px stroke & +4px shadow) clear credit at y=1418 (top ~1400)!
-        base_y = min(1306 - (len(wrapped) - 1) * (line_h // 2), 1356 - (len(wrapped) - 1) * line_h)
+        # Cinema v6.2: lift 2-row/3-row subtitles cleanly above credit at y=1418 (>=36px air gap, zero collision!)
+        base_y = min(1278 - (len(wrapped) - 1) * (line_h // 2), 1322 - (len(wrapped) - 1) * line_h)
         cx_mid = float(CHIRI_SAFE_CX)
 
         for idx, ln in enumerate(wrapped):
@@ -2046,8 +2082,6 @@ class ChiriEngine:
 
         is_world_view = (getattr(canvas, "scope", self.scope) == "world" or self.scope == "world")
         frame, to_screen = canvas.crop_view(lon, lat, km)
-        if mspec.get("map_labels") and not is_world_view:
-            frame = draw_basemap_labels(frame, mspec["map_labels"], to_screen, auto_flags=False)
 
         for layer in mspec.get("layers") or ():
             pinfo = self.polygons.get(layer.get("poly", ""))
@@ -2127,8 +2161,8 @@ class ChiriEngine:
                 extrude_3d=use_3d,
             )
 
-        if mspec.get("map_labels") and is_world_view:
-            frame = draw_basemap_labels(frame, mspec["map_labels"], to_screen, auto_flags=True)
+        if mspec.get("map_labels"):
+            frame = draw_basemap_labels(frame, mspec["map_labels"], to_screen, auto_flags=is_world_view)
 
         for route in mspec.get("routes") or ():
             span = route.get("span") or [0.05, 0.80]
@@ -2183,7 +2217,7 @@ class ChiriEngine:
                 frame = draw_frosted_glass_card(
                     frame, gcard, to_screen, u=u, t_sec=t_abs,
                     placed_boxes=placed_boxes,
-                    min_cy=(360 if is_hook_scene else 224) if self.nekosuki else min_badge_y,
+                    min_cy=(415 if is_hook_scene else 224) if self.nekosuki else min_badge_y,
                     auto_flags=is_world_view,
                 )
         return frame
@@ -2325,12 +2359,12 @@ class ChiriEngine:
         return frame.convert("RGB")
 
 
-def _audio_cmd(wav: Path, release, duration: float, out_mp4: Path) -> list[str]:
+def _audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=()) -> list[str]:
     from . import render as R
     R.use_style("chiri")
     R.use_voice(getattr(release, "voice", 2.4) or 2.4)
     music = getattr(release, "music", None)
-    inputs, mapping = R.music_args(music, duration) if music else ([], [])
+    inputs, mapping = R.music_args(music, duration, sfx=sfx) if music else ([], [])
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
@@ -2362,13 +2396,27 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
             starts = [dur * k / max(1, len(beat.lines)) for k in range(len(beat.lines))]
         scene_line_starts.append(starts)
 
-    vis0, cr0 = engine.render_scene_visual(0, min(0.8, intervals[0][1] * 0.25), intervals[0][1], 0.4, scene_line_starts[0])
-    # Cinema v6.0: clean cover WITHOUT mid-sentence narration subtitle OR bottom credit baked in!
-    cover = engine.compose(vis0, "", "", reveal_share=1.0, scene_index=0, local_t=0.8)
+    cover_t = min(intervals[0][1] * 0.68, 2.8)
+    vis0, cr0 = engine.render_scene_visual(0, cover_t, intervals[0][1], cover_t, scene_line_starts[0])
+    # Cinema v6.0/v6.2: clean cover showing completed hook comparison WITHOUT subtitle or bottom credit!
+    cover = engine.compose(vis0, "", "", reveal_share=1.0, scene_index=0, local_t=cover_t)
     cover.save(out / "cover.jpg", quality=92)
 
+    sfx_events = []
+    for idx_s, (s0_s, s1_s) in enumerate(intervals):
+        mspec_s = engine.scene_maps[idx_s] if idx_s < len(engine.scene_maps) else None
+        s_dur_s = max(0.2, s1_s - s0_s)
+        if isinstance(mspec_s, dict):
+            has_drag = any(isinstance(ly, dict) and isinstance(ly.get("drag"), dict) and not ly["drag"].get("locked")
+                           for ly in (mspec_s.get("layers") or ()))
+            if has_drag:
+                sfx_events.append((s0_s + 0.08, "whoosh"))
+                sfx_events.append((s0_s + min(s_dur_s * 0.66, 2.2), "pop"))
+            elif idx_s > 0:
+                sfx_events.append((s0_s + 0.06, "pop"))
+
     duration = intervals[-1][1]
-    cmd = _audio_cmd(wav, release, duration, out / "video.mp4")
+    cmd = _audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     cue = 0
     frame_index = 0
     fade_sec = 0.22

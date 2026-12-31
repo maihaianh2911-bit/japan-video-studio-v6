@@ -1048,22 +1048,23 @@ def build_blind_persona_prompt(
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
             else:
-                end_ms = max(220000, int(round(duration_s * 1000))) if duration_s > 0 else 540000
+                end_ms = max(220000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 540000
                 late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                tail_start_ms = max(210000, end_ms - 20000)
                 media_steps = (
                     "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
                     + cov_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
                     + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
-                    + f"4. `read_file` で後半〜結末 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）も必ず確認し、第4〜5章のTTS誤読・中だるみ・締めくくりまで査定せよ。\n"
-                    + "※ 重要: 上記4つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                    + f"4. `read_file` で後半 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
+                    + f"5. `read_file` で結末20秒 `{video_path}`（{tail_start_ms}〜{end_ms}ms, FPS=1, ContentLayers=['frames', 'audio'], MediaResolution='low'）を必ず確認し、最終文の完走と余韻まで正確に判定せよ（FPS<1による末尾切捨て誤認を防止）。\n"
+                    + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
         else:
-            short_end_ms = max(15000, int(round(duration_s * 1000))) if duration_s > 0 else 78000
+            short_end_ms = max(15000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 78000
             is_critical = p.get("archetype") == "critical_factchecker"
-            base_fps = 0.5 if is_critical else 0.33
-            body_fps = min(base_fps, max(0.1, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
+            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.2, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
             body_res = "medium" if is_critical else "low"
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
@@ -1156,18 +1157,20 @@ def build_blind_director_prompt(
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
             else:
-                end_ms = max(220000, int(round(dur_s * 1000))) if dur_s > 0 else 540000
+                end_ms = max(220000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 540000
                 late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                tail_start_ms = max(210000, end_ms - 20000)
                 watch_spec = (
                     cov_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
                     + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
-                    + f"4. `read_file` で `{video_path}` の後半〜結末210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、第4〜5章のTTS誤読・画像重複・締めの余韻まで100%検品せよ。\n"
-                    + "※ 重要: 上記4回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+                    + f"4. `read_file` で `{video_path}` の後半210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+                    + f"5. `read_file` で `{video_path}` の結末20秒{tail_start_ms}〜{end_ms}ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、最終文の完走と余韻まで正確に検品せよ（FPS<1による末尾切捨て誤認を防止）。\n"
+                    + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
         else:
-            short_end_ms = max(15000, int(round(dur_s * 1000))) if dur_s > 0 else 80000
-            body_fps = min(0.5, max(0.1, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
+            short_end_ms = max(15000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 80000
+            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.2, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
             watch_spec = (
                 cov_step
                 + f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"

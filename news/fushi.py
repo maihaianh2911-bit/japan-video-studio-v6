@@ -490,7 +490,7 @@ def _render_fushi_stat_card(card_spec: dict) -> Image.Image:
     return card
 
 
-def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: float, span: float = 0.0, y_center: int = 1135) -> None:
+def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: float, span: float = 0.0, y_center: int = 1325) -> None:
     """Draw instant 100%-opacity Heavy Mincho subtitle backed by a soft dark contrast pillow (never washes out on gold art)."""
     clean = (text or "").strip()
     if not clean:
@@ -662,7 +662,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
             stat_card = rendered_stat_cards.get(s_idx)
             if stat_card is not None:
                 sc_x = max(144, min(916 - stat_card.width, 540 - stat_card.width // 2))
-                sc_y = max(220, 680 - stat_card.height // 2)
+                sc_y = max(210, 560 - stat_card.height // 2)
                 rgba_sc = frame.convert("RGBA")
                 rgba_sc.alpha_composite(stat_card, (sc_x, sc_y))
                 frame = rgba_sc.convert("RGB")
@@ -670,9 +670,9 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
             if law_val and p_i == 0 and stat_card is None:
                 card = _cached_law_banner(law_val)
                 cx0 = max(144, min(916 - card.width, 540 - card.width // 2))
-                # Cinema v6.0: place section law banner cleanly in upper editorial band (y ~ 310)
-                # so narration subtitles NEVER black out for muted commuter viewers!
-                cy0 = max(210, 310 - card.height // 2)
+                # Cinema v6.2: lift section law banner cleanly to top editorial band (y ~ 215)
+                # so it NEVER covers a character's forehead/eyes while subtitles stay in lower safe zone!
+                cy0 = max(144, 215 - card.height // 2)
                 rgba = frame.convert("RGBA")
                 rgba.alpha_composite(card, (cx0, cy0))
                 frame = rgba.convert("RGB")
@@ -696,7 +696,16 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
     cover = compose_at(0.04, 1, for_cover=True)
     cover.save(out / "cover.jpg", quality=93)
 
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4")
+    sfx_events = []
+    for s_idx_e, (s0_e, _) in enumerate(intervals):
+        if s_idx_e == 0:
+            continue
+        if s_idx_e in rendered_stat_cards or (beats[s_idx_e].value or "").strip():
+            sfx_events.append((s0_e + 0.04, "pop"))
+        else:
+            sfx_events.append((s0_e + 0.04, "whoosh"))
+
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
         try:
@@ -736,7 +745,7 @@ def stills_fushi(beats, release, photos, out: Path) -> None:
                 frame = _render_body_shot_at(ph, 0.5, global_shot)
                 if stat_card is not None and stat_card.width > 10:
                     sc_x = max(144, min(916 - stat_card.width, 540 - stat_card.width // 2))
-                    sc_y = max(220, 680 - stat_card.height // 2)
+                    sc_y = max(210, 560 - stat_card.height // 2)
                     rgba_sc = frame.convert("RGBA")
                     rgba_sc.alpha_composite(stat_card, (sc_x, sc_y))
                     frame = rgba_sc.convert("RGB")
@@ -744,7 +753,7 @@ def stills_fushi(beats, release, photos, out: Path) -> None:
                 if law_val and p_i == 0 and stat_card is None:
                     card = _cached_law_banner(law_val)
                     cx0 = max(144, min(916 - card.width, 540 - card.width // 2))
-                    cy0 = max(210, 310 - card.height // 2)
+                    cy0 = max(144, 215 - card.height // 2)
                     rgba = frame.convert("RGBA")
                     rgba.alpha_composite(card, (cx0, cy0))
                     frame = rgba.convert("RGB")

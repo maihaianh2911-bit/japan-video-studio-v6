@@ -7498,7 +7498,7 @@ def loudness():
         trim = max(-6.0, 12.0 * math.log10(max(0.3, VOICE)))
         if abs(trim) > 0.05:
             chain += f",volume={trim:.1f}dB"
-    chain += ",alimiter=limit=0.84:attack=5:release=50:level=disabled"
+    chain += ",aresample=44100,alimiter=limit=0.80:attack=2:release=50:level=disabled"
     return chain
 
 
@@ -7558,14 +7558,53 @@ def hit_graph(hits):
     return graph
 
 
-def music_args(music, duration, hits=()):
-    """Cinema v5.1 Broadcast Vocal-First Audio Mixer (100% FFmpeg 6.1+ safe):
+UI_POP = (
+    "aevalsrc=exprs='0.18*(0.72*sin(2*PI*(880+440*t/0.07)*t)+0.28*sin(2*PI*1760*t))*exp(-42*t)*min(1,t/0.004)'"
+    ":s=44100:d=0.11,highpass=f=500,aformat=sample_rates=44100:channel_layouts=mono"
+)
+UI_WHOOSH = (
+    "aevalsrc=exprs='0.20*(2*random(0)-1)*sin(PI*t/0.16)*exp(-5*t)'"
+    ":s=44100:d=0.16,bandpass=f=1300:t=q:w=1.5,highpass=f=550,aformat=sample_rates=44100:channel_layouts=mono"
+)
+
+
+def sfx_graph(sfx_events):
+    """Build crisp high-passed (>500 Hz, zero sub-bass) studio UI micro-SFX (`whoosh` / `pop`) ending in `[sfx_bus]`."""
+    cleaned = []
+    last_t = -10.0
+    for item in sorted(sfx_events or (), key=lambda x: float(x[0])):
+        t = max(0.0, float(item[0]))
+        kind = str(item[1] or "pop").strip().lower()
+        if t - last_t < 0.75:
+            continue
+        cleaned.append((t, "whoosh" if kind == "whoosh" else "pop"))
+        last_t = t
+        if len(cleaned) >= 14:
+            break
+    if not cleaned:
+        return "", False
+    parts = []
+    delayed_tags = []
+    for idx, (t, kind) in enumerate(cleaned):
+        src = UI_WHOOSH if kind == "whoosh" else UI_POP
+        ms = round(t * 1000)
+        parts.append(f"{src},adelay={ms}:all=1[sx{idx}];")
+        delayed_tags.append(f"[sx{idx}]")
+    if len(delayed_tags) == 1:
+        parts.append(f"{delayed_tags[0]}anull[sfx_bus];")
+    else:
+        parts.append(f"{''.join(delayed_tags)}amix=inputs={len(delayed_tags)}:duration=longest:normalize=0[sfx_bus];")
+    return "".join(parts), True
+
+
+def music_args(music, duration, hits=(), sfx=()):
+    """Cinema v5.1/v6.2 Broadcast Vocal-First Audio Mixer (100% FFmpeg 6.1+ safe):
     1. Applies NHK Voice EQ + zero-latency vocal compressor (+3 dB makeup at 44.1 kHz) BEFORE asplit/sidechain so
        voice enters amix near -15.5 LUFS with zero sample-rate mismatch or 3s loudnorm lookahead deadlock.
     2. Applies Vocal Pocket EQ (-3.5 dB @ 1.1 kHz, -2.5 dB @ 2.6 kHz, HPF 90 Hz, LPF 9.5 kHz) to BGM.
     3. Keeps BGM cleanly 20-25 dB below voice (-36.5 to -35.0 LUFS, hard-capped <= -32.5 LUFS) with smooth
-       sidechain ducking (ratio 2.6, attack 35 ms, release 320 ms), followed by transparent -14.5 LUFS
-       broadcast polish (~+1 dB trim, zero +13.3 dB brickwall noise pump)."""
+       sidechain ducking (ratio 2.6, attack 35 ms, release 320 ms), optional high-passed studio UI SFX, and
+       aresample=44100 BEFORE alimiter=limit=0.80 so True Peak NEVER clips above -1.2 dBTP."""
     if style.misuteri:
         base_lufs = -36.5
     elif style.kotoba or style.otona or style.fushi:
@@ -7582,6 +7621,7 @@ def music_args(music, duration, hits=()):
     if start_sec <= 0.0 and "kagaku-scifi-tension" in str(getattr(music, "path", "")):
         start_sec = 7.8   # jump straight into the haunting dark piano motif at 0.0s instead of 8s of sub-bass
     voice_in = hit_graph(hits)
+    sfx_chain, has_sfx = sfx_graph(sfx)
     voice_pre_eq = (
         "highpass=f=75,equalizer=f=145:t=q:w=1.1:g=1.8,equalizer=f=4200:t=q:w=1.8:g=-2.4,"
         "acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180:makeup=3dB,"
@@ -7591,24 +7631,25 @@ def music_args(music, duration, hits=()):
         "aformat=channel_layouts=mono,highpass=f=90,lowpass=f=9500,"
         "equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
     )
+    mix_inputs = "[v_main][music][sfx_bus]amix=inputs=3:duration=first:normalize=0," if has_sfx else "[v_main][music]amix=inputs=2:duration=first:normalize=0,"
     graph = (
-        f"{voice_in}[voice]{voice_pre_eq},asplit=2[v_main][sc];"
+        f"{voice_in}{sfx_chain}[voice]{voice_pre_eq},asplit=2[v_main][sc];"
         f"[2:a]{bgm_pocket_eq},"
         f"loudnorm=I={level:.1f}:TP=-8:LRA=9,aresample=44100,aformat=sample_rates=44100:channel_layouts=mono,"
         f"afade=t=in:st=0:d=0.30,afade=t=out:st={fade_out:.2f}:d=2.4,atrim=0:{duration:.2f}[bgm_raw];"
         "[bgm_raw][sc]sidechaincompress=threshold=0.03:ratio=2.6:attack=35:release=320:makeup=1[music];"
-        "[v_main][music]amix=inputs=2:duration=first:normalize=0,"
-        "loudnorm=I=-14.5:TP=-1.5:LRA=6,alimiter=limit=0.84:attack=5:release=50:level=disabled,aresample=44100[mix]"
+        f"{mix_inputs}"
+        "loudnorm=I=-14.5:TP=-1.5:LRA=6,aresample=44100,alimiter=limit=0.80:attack=2:release=50:level=disabled[mix]"
     )
     skip = ["-ss", f"{start_sec:.2f}"] if start_sec > 0 else []
     return [*skip, "-stream_loop", "-1", "-i", music.path], ["-filter_complex", graph, "-map", "0:v", "-map", "[mix]"]
 
 
-def audio_cmd(wav: Path, release, duration: float, out_mp4: Path) -> list[str]:
-    """Shared FFmpeg encode command for custom frame engines (yasei, ura, okane): 30fps H.264 + -9.3 dB loudness."""
+def audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=()) -> list[str]:
+    """Shared FFmpeg encode command for custom frame engines (fushi, etc.): 30fps H.264 + Broadcast -14.5 LUFS."""
     use_voice(getattr(release, "voice", 2.4) or 2.4)
     music = getattr(release, "music", None)
-    inputs, mapping = music_args(music, duration) if music else ([], [])
+    inputs, mapping = music_args(music, duration, sfx=sfx) if music else ([], [])
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",

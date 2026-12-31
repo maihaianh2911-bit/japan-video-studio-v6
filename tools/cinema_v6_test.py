@@ -99,8 +99,8 @@ def main() -> int:
         "elif captions" not in fushi_src
         and "if captions and moment >= cover_end" in fushi_src
         and "elif beat.lines:" not in fushi_stills_src
-        and "310 - card.height // 2" in fushi_src
-        and "310 - card.height // 2" in fushi_stills_src
+        and "215 - card.height // 2" in fushi_src
+        and "215 - card.height // 2" in fushi_stills_src
         and law_im.width > 200 and stat_im.width > 200 and cover_hdr.size == (1080, 1920),
         "K05 fushi.py fixes 25s subtitle blackout in BOTH encode & stills (upper banner + active captions) + crimson cover + Yen card",
     ))
