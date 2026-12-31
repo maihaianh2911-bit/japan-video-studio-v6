@@ -998,6 +998,8 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                             base_spd = min(1.20, speed * 1.06)
                         elif sp_aivis == "凛音エル":
                             base_spd = min(1.18, speed)
+                        elif sp_aivis == "阿井田 茂":
+                            base_spd = min(1.24, speed * 1.04)
                         else:
                             base_spd = min(1.18, speed)
                         q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
