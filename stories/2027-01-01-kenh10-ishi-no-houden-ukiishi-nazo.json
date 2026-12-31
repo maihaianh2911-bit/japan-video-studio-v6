@@ -42,10 +42,11 @@
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_08.jpg",
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_09.jpg",
     "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_10.jpg",
+    "file:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_siebold_pd.jpg",
     "music:file:stories/media/music/owner-flute-1-long.mp3"
   ],
   "music": {
-    "pick": "15-1",
+    "pick": "16-1",
     "volume": 0.18
   },
   "scenes": [
@@ -97,7 +98,7 @@
         },
         {
           "text": "高さ5.7メートル、幅6.4メートルの岩塊が、三方を削り出され池の上に浮かんで見える。",
-          "say": "たかさごうてんななめーとる、はばろくてんよんめーとるのがんかいが、さんぽうをけずりだされいけのうえにうかんでみえる。"
+          "say": "たかさごてんななめーとる、はばろくてんよんめーとるのがんかいが、さんぽうをけずりだされいけのうえにうかんでみえる。"
         }
       ],
       "photo": [
@@ -155,7 +156,7 @@
       "lines": [
         {
           "text": "1826年に訪れた医師シーボルトもこの異様な巨岩に衝撃を受けた。",
-          "say": "せんはっぴゃくにじゅうろくねんにおとずれたしいぼるとも、このいようなきょがんにしょうげきをうけた。"
+          "say": "せんはっぴゃくにじゅうろくねんにおとずれたいししいぼるとも、このいようなきょがんにしょうげきをうけた。"
         },
         {
           "text": "日本三奇のひとつとして3枚の詳しいスケッチを残し、欧州へ伝えたほどだ。",
@@ -164,9 +165,8 @@
       ],
       "photo": [
         {
-          "pick": "1-7",
-          "move": "push-in",
-          "fit": "contain"
+          "pick": "15-1",
+          "move": "push-in"
         },
         {
           "pick": "11-1",
