@@ -181,6 +181,81 @@ def _group_into_scenes(lines: list[str], n_scenes: int) -> list[list[str]]:
     return [g for g in out if g]
 
 
+def _format_chiri_masthead(raw_h: str) -> str:
+    """Guarantee a crisp 2-row masthead (<= 17 chars/row) required by `chiri` v4.1+."""
+    rows = [r.strip() for r in (raw_h or "").splitlines() if r.strip()]
+    if len(rows) == 2 and max(len(r) for r in rows) <= 17:
+        return f"{rows[0]}\n{rows[1]}"
+    flat = re.sub(r"\s+", "", "".join(rows))[:32]
+    if len(flat) <= 4:
+        return f"{flat or '世界の地理'}\n驚きの真実"
+    # Prefer splitting near midpoint on punctuation or particle
+    mid = len(flat) // 2
+    best = mid
+    for off in range(0, min(6, mid)):
+        for pos in (mid - off, mid + off):
+            if 2 <= pos <= len(flat) - 2 and flat[pos - 1] in "、。！？!?・はがをにでとの":
+                best = pos
+                break
+        if best != mid:
+            break
+    r1 = flat[:best][:17]
+    r2 = flat[best:][:17]
+    return f"{r1}\n{r2}" if r2 else f"{r1}\n驚きの真実"
+
+
+def _normalize_compiled_caption(caption_ja: str) -> str:
+    """Normalize Gate 2 caption into clean `news.captions` + Cinema v5.1/v8.2 format:
+    body/LAW-12 blocks -> blank line -> 3..6 unique space-separated half-width #tags -> blank line -> 画像出典."""
+    raw = (caption_ja or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not raw:
+        return ""
+    lines = raw.splitlines()
+    credit_line = ""
+    tags_found: list[str] = []
+    body_lines: list[str] = []
+    for ln in lines:
+        s = ln.strip()
+        if s.startswith("画像出典"):
+            credit_line = s
+            continue
+        # Pure hashtag line
+        toks = s.split()
+        if toks and all(re.match(r"^[#＃][^\s#＃]+$", t) for t in toks):
+            for t in toks:
+                nt = "#" + t.lstrip("#＃")
+                if nt not in tags_found:
+                    tags_found.append(nt)
+            continue
+        # Inline trailing hashtags inside a body line
+        if re.search(r"[#＃][^\s#＃]+", s):
+            for m in re.finditer(r"[#＃][^\s#＃]+", s):
+                nt = "#" + m.group(0).lstrip("#＃")
+                if nt not in tags_found:
+                    tags_found.append(nt)
+            cleaned = re.sub(r"\s*[#＃][^\s#＃]+", "", s).strip()
+            if cleaned:
+                body_lines.append(cleaned)
+        else:
+            body_lines.append(s)
+    # Trim leading/trailing blank lines in body while preserving internal paragraph breaks
+    while body_lines and not body_lines[0]:
+        body_lines.pop(0)
+    while body_lines and not body_lines[-1]:
+        body_lines.pop()
+    # Cap hashtags to 6 (v5.1/v8.2 max) and preserve at least 3 if supplied
+    tags_line = " ".join(tags_found[:6])
+    credit_line = credit_line or "画像出典: 編集部制作・公的資料より作成"
+    body_txt = "\n".join(body_lines)
+    if len(body_lines) == 1 and "。" in body_txt:
+        # Ensure title line + >=1 body sentence line for news.captions
+        parts_b = [p.strip() for p in re.split(r"(?<=[。！？!?])", body_txt, maxsplit=1) if p.strip()]
+        if len(parts_b) == 2:
+            body_txt = f"{parts_b[0]}\n{parts_b[1]}"
+    out_parts = [p for p in (body_txt, tags_line, credit_line) if p]
+    return "\n\n".join(out_parts)
+
+
 def compile_channel_story(
     channel_id: str,
     final_data: dict,
@@ -203,9 +278,7 @@ def compile_channel_story(
         or title
     ).strip()
     script_ja = str(final_data.get("final_script_ja") or final_data.get("script_ja") or "").strip()
-    caption_ja = str(final_data.get("final_caption_ja") or final_data.get("caption_ja") or "").strip()
-    if caption_ja and "画像出典" not in caption_ja:
-        caption_ja = caption_ja.rstrip() + "\n\n画像出典: 編集部制作・公的資料より作成"
+    caption_ja = _normalize_compiled_caption(str(final_data.get("final_caption_ja") or final_data.get("caption_ja") or "").strip())
     reading_map = final_data.get("tts_reading_map") if isinstance(final_data.get("tts_reading_map"), dict) else {}
 
     raw_lines = _split_sentences(script_ja)
@@ -264,6 +337,22 @@ def compile_channel_story(
                 sc_obj["rekishi"] = {"kind": "hook", "hook_layout": "left_stage"}
             scenes.append(sc_obj)
 
+    # K01 magazine auto-metadata: scene 1 `era` badge (>=4 chars) + first 「quote」 marked `"quote": true`
+    if cfg["style"] == "magazine" and scenes:
+        m_era = re.search(r"(?:18|19|20)[0-9]{2}年|(?:明治|大正|昭和|平成|令和)[0-9０-９一二三四五六七八九十]+年", script_ja)
+        scenes[0]["era"] = str(final_data.get("era") or (m_era.group(0) if m_era else "昭和史の記録"))[:14]
+        has_q = any(ln.get("quote") for sc in scenes for ln in sc.get("lines") or [] if isinstance(ln, dict))
+        if not has_q:
+            for sc in scenes:
+                marked = False
+                for ln in sc.get("lines") or []:
+                    if isinstance(ln, dict) and "「" in (ln.get("text") or "") and "」" in (ln.get("text") or ""):
+                        ln["quote"] = True
+                        marked = True
+                        break
+                if marked:
+                    break
+
     bgm_entry = cfg.get("bgm") or ""
     story: dict = {
         "stage": stage,
@@ -279,9 +368,11 @@ def compile_channel_story(
     }
     if bgm_entry:
         story["music"] = {"pick": "1-1", "volume": float(cfg.get("bgm_volume", 0.24))}
-    # K01 magazine requires <=12-char masthead + valid K1_SEALS kicker; all styles enforce <=45-char masthead
+    # Channel-native masthead formatting (K01 <=12 chars; K11/K14 explicit 2-row <=17c/row; others <=44 chars)
     if cfg["style"] == "magazine":
         story["masthead"] = cover_h.replace("\n", "")[:12]
+    elif cfg["style"] == "chiri":
+        story["masthead"] = _format_chiri_masthead(cover_h)
     elif len(cover_h) > 44:
         story["masthead"] = cover_h[:44]
     else:
