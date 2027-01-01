@@ -186,7 +186,7 @@
                                                    ],
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "pan-right"
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "13-3",
@@ -196,7 +196,7 @@
                                                    ],
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "pan-left"
+                                         "move":  "pull-back"
                                      }
                                  ]
                    },
