@@ -515,6 +515,29 @@ def main() -> int:
         "Cinema v8.2.1 Final Convergence Lock: VOICEVOX reading_map, clips 60fps tail lookahead, LAW-12 multi-block captions, 2027-01-02 say-optional & workflow/PS5.1 fixes",
     ))
 
+    # 20. Cinema v8.3 Multi-Thread OpenCV 5.0 YuNet FaceDetectorYN Thread-Safety Lock & 1,500+ TTS Dict Lock
+    from concurrent.futures import ThreadPoolExecutor as _TPE
+    from news import faces as _faces_mod
+    _faces_src = inspect.getsource(_faces_mod.find)
+    _test_imgs = [
+        Image.new("RGB", (1080, 1920), (40 + i * 20, 60 + i * 15, 90 + i * 10))
+        for i in range(6)
+    ]
+    _mt_ok = True
+    try:
+        with _TPE(max_workers=4) as _pool:
+            _mt_res = list(_pool.map(_faces_mod.find, _test_imgs))
+        _mt_ok = len(_mt_res) == 6 and all(r is None or isinstance(r, list) for r in _mt_res)
+    except Exception:
+        _mt_ok = False
+    _dict_count = len(voice._load_tts_user_dict())
+    checks.append((
+        "with _LOCK:" in _faces_src
+        and _mt_ok
+        and _dict_count >= 1500,
+        "Cinema v8.3 Thread-Safe YuNet FaceDetectorYN Lock (fixes OpenCV 5.0 forwardGraph multi-thread crash) & >=1,500 TTS dict entries",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

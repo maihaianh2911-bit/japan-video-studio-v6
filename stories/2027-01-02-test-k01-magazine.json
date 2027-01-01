@@ -32,10 +32,11 @@
     "file:stories/media/library/k01_pm.jpg",
     "file:stories/media/library/k01_kantei.jpg",
     "file:stories/media/library/k01_diet.jpg",
+    "file:stories/media/library/k01_obuchi.jpg",
     "music:file:stories/media/music/owner-flute-1-long.mp3"
   ],
   "music": {
-    "pick": "4-1",
+    "pick": "5-1",
     "volume": 0.21
   },
   "scenes": [
@@ -85,9 +86,8 @@
           "move": "pan-right"
         },
         {
-          "pick": "1-1",
-          "move": "push-in",
-          "focus": [0.5, 0.28]
+          "pick": "4-1",
+          "move": "push-in"
         }
       ]
     }
