@@ -564,6 +564,59 @@ def main() -> int:
             "v7.5 Lock: --panel-mode lean emits 2P+1D (27-agent budget) with expected_personas=2 quorum & injects high-res stills_sheet.jpg for Long 16:9",
         ))
 
+    # 35. v7.6 Lock: Gate 2 lean tournament emits 2W+2J (Director+FactChecker), 7.5/7.8 Hard Floor metadata & 2-Bucket feedback
+    lean_topics = [{"channel_id": ch, "topic_brief": f"テスト {ch}"} for ch in sorted(expected_channels)]
+    t_lean = kit.prepare_tournament_spec(lean_topics, mode="lean")
+    k05_ch = next(c for c in t_lean["channels"] if c["channel_id"] == "K05")
+    k08_ch = next(c for c in t_lean["channels"] if c["channel_id"] == "K08")
+    checks.append((
+        t_lean["mode"] == "lean"
+        and sum(len(c["writers"]) for c in t_lean["channels"]) == 18
+        and sum(len(c["judges"]) for c in t_lean["channels"]) == 18
+        and k05_ch["script_floor"] == 7.5 and k08_ch["script_floor"] == 7.8
+        and "body_spoken_fixes" in k05_ch["judges"][0]["prompt_prefix"]
+        and "caption_footnote_fixes" in k05_ch["judges"][1]["prompt_prefix"],
+        "v7.6 Lock: Gate 2 lean mode builds 2W+2J (18W+18J), 7.5/7.8 Hard Floor, and 2-Bucket Anti-Patch-Overload feedback",
+    ))
+
+    # 36. v7.6 Lock: CALIBRATION-MEMORY holds all 9 channels' pitfall memory & living few-shot anchors injected into Directors/Personas
+    pitfalls = mem.get("channel_pitfall_memory") or {}
+    fewshot = mem.get("channel_viral_anchors_fewshot") or {}
+    brief_k11 = kit._format_channel_memory_brief("K11", mem)
+    with tempfile.TemporaryDirectory() as td:
+        pdir_m = Path(td) / "K11"
+        pdir_m.mkdir()
+        (pdir_m / "cover.jpg").write_bytes(b"")
+        dp_k11 = kit.build_blind_director_prompt(
+            "K11", pdir_m, kit.CHANNEL_ROUTING["K11"]["genre_jp"],
+            kit.CHANNEL_ROUTING["K11"]["viral_anchor_jp"], "テスト", "テスト #世界地図",
+            channel_id="K11", multimodal=False,
+        )
+        pp_k11 = kit.build_blind_persona_prompt(
+            "K11", pdir_m, "k11_fukuda_kenji", kit.CHANNEL_ROUTING["K11"]["genre_jp"],
+            kit.CHANNEL_ROUTING["K11"]["viral_anchor_jp"], "テスト", "テスト #世界地図",
+            multimodal=False,
+        )
+        checks.append((
+            set(pitfalls.keys()) == expected_channels
+            and set(fewshot.keys()) == expected_channels
+            and "9.0点水準" in brief_k11 and "地雷記憶" in brief_k11
+            and "2バスケット修正原則" in dp_k11 and "地雷記憶" in dp_k11 and "地雷記憶" in pp_k11,
+            "v7.6 Lock: All 9 channels have pitfall memory & living few-shot anchors auto-injected into Directors and Personas",
+        ))
+
+    # 37. v7.6 Lock: script_tournament_workflow.py includes Hard Floor Gate + 2-Bucket schema + Phase 4 Final Rewrite & passes AST check
+    stw_src = (ROOT / "tools" / "script_tournament_workflow.py").read_text(encoding="utf-8")
+    compile(stw_src, "script_tournament_workflow.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    checks.append((
+        "FINAL_REWRITE_SCHEMA" in stw_src
+        and "hard_floor_verdict" in stw_src
+        and "body_spoken_fixes" in stw_src
+        and "caption_footnote_fixes" in stw_src
+        and "Phase 4 (v7.5): Final Rewrite & Lock" in stw_src,
+        "v7.6 Lock: script_tournament_workflow.py wires Hard Floor Gate, 2-Bucket schema, and Phase 4 Final Rewrite cleanly",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

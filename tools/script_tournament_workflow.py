@@ -56,8 +56,10 @@ def _make_rank_schema(opt_labels):
         "type": "object",
         "required": [
             "channel_id", "judge_id", "winner_option", "option_scores",
-            "winner_strengths", "winner_mandatory_fixes", "ai_smell_warnings",
-            "tts_homophone_warnings", "predicted_jp_comment",
+            "winner_ai_smell", "binary_checks",
+            "winner_strengths", "winner_mandatory_fixes",
+            "body_spoken_fixes", "caption_footnote_fixes",
+            "ai_smell_warnings", "tts_homophone_warnings", "predicted_jp_comment",
         ],
         "properties": {
             "channel_id": {"type": "string"},
@@ -71,8 +73,21 @@ def _make_rank_schema(opt_labels):
                     for lbl in opt_labels
                 },
             },
+            "winner_ai_smell": {"type": "number", "minimum": 0.0, "maximum": 10.0},
+            "binary_checks": {
+                "type": "object",
+                "required": ["fact_quote_year_ok", "tts_and_subtitle_ok", "spoken_rhythm_ok", "save_comment_ai_ok"],
+                "properties": {
+                    "fact_quote_year_ok": {"type": "boolean"},
+                    "tts_and_subtitle_ok": {"type": "boolean"},
+                    "spoken_rhythm_ok": {"type": "boolean"},
+                    "save_comment_ai_ok": {"type": "boolean"},
+                },
+            },
             "winner_strengths": {"type": "array", "items": {"type": "string"}},
             "winner_mandatory_fixes": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+            "body_spoken_fixes": {"type": "array", "items": {"type": "string"}},
+            "caption_footnote_fixes": {"type": "array", "items": {"type": "string"}},
             "ai_smell_warnings": {"type": "array", "items": {"type": "string"}},
             "tts_homophone_warnings": {"type": "array", "items": {"type": "string"}},
             "predicted_jp_comment": {"type": "string"},
@@ -112,6 +127,23 @@ DEBATE_KANA_SCHEMA = {
         "upgraded_caption_ja": {"type": "string"},
         "kana_homophone_fixes": {"type": "array", "items": {"type": "string"}},
         "fact_check_flags": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+FINAL_REWRITE_SCHEMA = {
+    "type": "object",
+    "required": [
+        "channel_id", "final_title_ja", "final_cover_headline_ja",
+        "final_hook_0s", "final_script_ja", "final_caption_ja", "tts_reading_map",
+    ],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "final_title_ja": {"type": "string", "minLength": 1},
+        "final_cover_headline_ja": {"type": "string", "minLength": 1},
+        "final_hook_0s": {"type": "string", "minLength": 1},
+        "final_script_ja": {"type": "string", "minLength": 50},
+        "final_caption_ja": {"type": "string", "minLength": 1},
+        "tts_reading_map": {"type": "object"},
     },
 }
 
@@ -334,7 +366,8 @@ async def execute_tournament(scope):
             lambda batch: parallel(batch, run_judge) if len(batch) > 1 else run_judge(batch[0]),
         )
 
-    # Compute Champion per channel using weighted mean score (Director x1.35, Niche Personas x1.0)
+    # Compute Champion per channel using weighted mean score (Director x1.35, Niche Personas x1.0) + Hard Floor Gate v7.5
+    ch_cfg_map = {c["channel_id"]: c for c in channels}
     for ch, opt_map in opt_maps.items():
         ranks = state["rankings"].get(ch, [])
         if not ranks:
@@ -346,8 +379,12 @@ async def execute_tournament(scope):
         w_sum = 0.0
         votes = {k: 0 for k in opt_map}
         fixes = []
+        body_fixes = []
+        caption_fixes = []
         tts_warns = []
         comments = []
+        ai_smells = []
+        all_bin_ok = True
         for r in ranks:
             jid = r.get("judge_id", "")
             w = 1.35 if jid.startswith("director_") else 1.0
@@ -358,7 +395,14 @@ async def execute_tournament(scope):
             sc_map = r.get("option_scores") or {}
             for k in opt_map:
                 totals[k] += float(sc_map.get(k, 5.0)) * w
+            if r.get("winner_ai_smell") is not None:
+                ai_smells.append(float(r["winner_ai_smell"]))
+            bchk = r.get("binary_checks") or {}
+            if bchk and not all(bool(bchk.get(bk, False)) for bk in ("fact_quote_year_ok", "tts_and_subtitle_ok", "spoken_rhythm_ok", "save_comment_ai_ok")):
+                all_bin_ok = False
             fixes.extend(r.get("winner_mandatory_fixes") or [])
+            body_fixes.extend(r.get("body_spoken_fixes") or [])
+            caption_fixes.extend(r.get("caption_footnote_fixes") or [])
             tts_warns.extend(r.get("tts_homophone_warnings") or [])
             cmt = (r.get("predicted_jp_comment") or "").strip()
             if cmt:
@@ -366,22 +410,33 @@ async def execute_tournament(scope):
         means = {k: round(totals[k] / max(w_sum, 1e-6), 2) for k in opt_map}
         champ_opt = max(means.items(), key=lambda kv: kv[1])[0]
         champ_wid = opt_map[champ_opt]
+        cm_cfg = ch_cfg_map.get(ch) or {}
+        floor_min = float(cm_cfg.get("script_floor") or (7.8 if cm_cfg.get("format") == "long_16x9" else 7.5))
+        max_ai = float(cm_cfg.get("max_ai_smell") or (3.0 if cm_cfg.get("format") == "long_16x9" else 3.5))
+        avg_ai = round(sum(ai_smells) / len(ai_smells), 2) if ai_smells else 0.0
+        floor_passed = (means[champ_opt] >= floor_min) and (avg_ai <= max_ai) and all_bin_ok
         champ_entry = {
             "champion_option": champ_opt,
             "champion_writer": champ_wid,
             "champion_score": means[champ_opt],
+            "script_floor": floor_min,
+            "avg_ai_smell": avg_ai,
+            "binary_checks_all_ok": all_bin_ok,
+            "hard_floor_verdict": "PASS" if floor_passed else "REWRITE_ROUND_2",
             "option_means": means,
             "option_votes": votes,
             "option_to_writer": opt_map,
             "champion_draft": state["drafts"][ch][champ_wid],
             "mandatory_fixes": fixes[:10],
+            "body_spoken_fixes": body_fixes[:6],
+            "caption_footnote_fixes": caption_fixes[:10],
             "tts_homophone_warnings": tts_warns[:8],
             "predicted_jp_comments": comments,
         }
-        # Preserve already-completed Phase 3 polish for the same champion across resume runs (safe on mid-Phase 3 timeout)
+        # Preserve already-completed Phase 3/4 polish for the same champion across resume runs
         prev_pol = state["polish"].get(ch) or {}
         if prev_pol.get("champion_writer") == champ_wid:
-            for pkey in ("hook_lab", "debate_kana"):
+            for pkey in ("hook_lab", "debate_kana", "final_rewrite"):
                 if pkey in prev_pol:
                     champ_entry[pkey] = prev_pol[pkey]
         state["champions"][ch] = champ_entry
@@ -498,9 +553,56 @@ async def execute_tournament(scope):
     for ch in active_chs:
         pdata = state["polish"].get(ch) or {}
         if pdata.get("champion_writer") == state["champions"][ch]["champion_writer"]:
-            for pkey in ("hook_lab", "debate_kana"):
+            for pkey in ("hook_lab", "debate_kana", "final_rewrite"):
                 if pkey in pdata:
                     state["champions"][ch][pkey] = pdata[pkey]
+
+    # Phase 4 (v7.5): Final Rewrite & Lock — merges Hook Lab + Debate CTA + Bucket A (spoken body) + Bucket B (caption) into locked final_script_ja
+    phase(f"Phase 4 (v7.5): Final Rewrite & Lock (Anti-Patch-Overload 2-Bucket Merge, max_concurrent={max_concurrent})")
+    rewrite_jobs = []
+    for ch in active_chs:
+        champ = state["champions"][ch]
+        champ_wid = champ["champion_writer"]
+        done_p = state["polish"].get(ch) or {}
+        if "final_rewrite" in done_p and done_p.get("champion_writer") == champ_wid:
+            continue
+        dr = champ["champion_draft"]
+        cm = ch_meta[ch]
+        hl = champ.get("hook_lab") or {}
+        dk = champ.get("debate_kana") or {}
+        is_long = cm.get("format") == "long_16x9"
+        char_target = "2,050〜2,320文字（5章構成）" if is_long else "455〜500文字（3〜4の自然な会話ビート）"
+        rewrite_jobs.append({
+            "kind": "final_rewrite",
+            "channel_id": ch,
+            "champion_writer": champ_wid,
+            "role": f"{ch} | Phase 4 Final Rewrite & Lock",
+            "schema": FINAL_REWRITE_SCHEMA,
+            "prompt": (
+                f"あなたは {ch}（{cm.get('genre_jp', '')}）専任の最終仕上げ編集長です。\n"
+                "以下の優勝原稿・Hook Lab・Debate Room・2バスケット修正指示を統合し、レンダリング直前の完全最終稿（final_script_ja）を仕上げてください。\n\n"
+                "【鉄則 — Anti-Patch-Overload（LAW-12）】\n"
+                f"- 読み上げ本文（`final_script_ja`）は **{char_target}** に収め、人間が聴いて気持ちいい話し言葉リズムを維持せよ。\n"
+                "- 【Giỏ A: 読み上げ本文の修正】のみを本文へ自然に反映し、【Giỏ B: 詳細注記・法務例外・寸法レンジ】は必ず `final_caption_ja` へ逃がして電報調・Wikipedia化を防げ。\n"
+                "- 本文は正しい漢字表記（平仮名逃げ厳禁）、読み注意語は `tts_reading_map` に分離せよ。\n\n"
+                f"【元原稿】\nタイトル: {dr.get('title_ja', '')}\n本文:\n{dr.get('script_ja', '')}\n\n"
+                f"【Hook Lab 採用案】\n冒頭フック: {hl.get('winning_hook_0s', dr.get('hook_0s_line', ''))}\nカバー見出し: {hl.get('winning_cover_headline', '')}\n\n"
+                f"【Giỏ A: 読み上げ本文の修正】\n{json.dumps(champ.get('body_spoken_fixes') or champ.get('mandatory_fixes') or [], ensure_ascii=False)}\n\n"
+                f"【Giỏ B: キャプション補足へ逃がす詳細注記】\n{json.dumps(champ.get('caption_footnote_fixes') or [], ensure_ascii=False)}\n\n"
+                f"【Debate CTA / Kana修正】\n締めCTA: {dk.get('upgraded_closing_cta_ja', '')}\nキャプション案: {dk.get('upgraded_caption_ja', dr.get('caption_ja', ''))}\nKana/Fact注意: {json.dumps((dk.get('kana_homophone_fixes') or []) + (dk.get('fact_check_flags') or []), ensure_ascii=False)}\n\n"
+                f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
+            ),
+        })
+    if rewrite_jobs:
+        log(f"Launching {len(rewrite_jobs)} Phase 4 Final Rewrite & Lock jobs at max_concurrent={max_concurrent}...")
+        await pipeline(
+            _chunks(rewrite_jobs, max_concurrent),
+            lambda batch: parallel(batch, run_polish) if len(batch) > 1 else run_polish(batch[0]),
+        )
+    for ch in active_chs:
+        pdata = state["polish"].get(ch) or {}
+        if pdata.get("champion_writer") == state["champions"][ch]["champion_writer"] and "final_rewrite" in pdata:
+            state["champions"][ch]["final_rewrite"] = pdata["final_rewrite"]
 
     log("Total tournament tokens:", tokens_used(scope))
 
@@ -520,8 +622,11 @@ summary = {
     ch: {
         "winner": info["champion_writer"],
         "score": info["champion_score"],
+        "script_floor": info.get("script_floor"),
+        "hard_floor_verdict": info.get("hard_floor_verdict"),
+        "has_final_rewrite": bool(info.get("final_rewrite")),
         "votes": info["option_votes"],
-        "title": info["champion_draft"].get("title_ja", ""),
+        "title": (info.get("final_rewrite") or {}).get("final_title_ja") or info["champion_draft"].get("title_ja", ""),
     }
     for ch, info in sorted(state["champions"].items())
 }

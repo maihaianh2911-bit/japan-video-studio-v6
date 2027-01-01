@@ -1014,6 +1014,30 @@ def _infer_format_kind(
     return "short_9x16"
 
 
+def _format_channel_memory_brief(channel_id: str, memory: dict[str, Any] | None = None) -> str:
+    """Render per-channel living few-shot anchors (9.0 vs 5.0) and empirical pitfall memory from CALIBRATION-MEMORY.json."""
+    ch = _normalize_channel_code(channel_id)
+    if not ch:
+        return ""
+    mem = memory or load_calibration_memory()
+    parts: list[str] = []
+    anchors = (mem.get("channel_viral_anchors_fewshot") or {}).get(ch) or {}
+    if anchors:
+        a9 = str(anchors.get("anchor_9_0") or "").strip()
+        a5 = str(anchors.get("anchor_5_0") or "").strip()
+        if a9 or a5:
+            parts.append(
+                "【このチャンネルの生きた採点ベンチマーク（実測比較基準）】\n"
+                + (f"- 9.0点水準（良作アンカー）: {a9}\n" if a9 else "")
+                + (f"- 5.0点水準（失速・地雷アンカー）: {a5}\n" if a5 else "")
+            )
+    pitfalls = (mem.get("channel_pitfall_memory") or {}).get(ch) or []
+    if pitfalls:
+        bullets = "\n".join(f"- {item}" for item in pitfalls)
+        parts.append(f"【このチャンネル専用の地雷記憶（過去の失敗から学習済み — 必ず検品）】\n{bullets}\n")
+    return "\n" + "\n".join(parts) if parts else ""
+
+
 def build_blind_persona_prompt(
     candidate_id: str,
     packet_dir: Path,
@@ -1088,6 +1112,7 @@ def build_blind_persona_prompt(
             )
 
     cal_block = f"\n【過去の校正メモ】\n{calibration_notes}\n" if calibration_notes else ""
+    ch_mem_block = _format_channel_memory_brief(p.get("channel", ""))
     arch_ja = {
         "core_fan": "このジャンルの熱心なコア視聴者",
         "casual_scroller": "爆速スワイプする一般カジュアル視聴者",
@@ -1115,7 +1140,7 @@ def build_blind_persona_prompt(
 3. **最低2つ以上（推奨3つ）の具体的な致命的／減点ポイント（秒数・画面部位・具体的な日本語フレーズ）を必ず挙げよ**。
 4. **日本語の違和感（翻訳調・ChatGPT臭・漢字読みミス・誤植）**を0〜10で厳格に採点せよ（0=完全ネイティブ、10=不自然なAI）。
 5. **もし本当にコメント欄を開くなら書くであろうリアルな日本語コメント**を1文で書け（書く気が起きなければ `""`）。
-{cal_block}
+{cal_block}{ch_mem_block}
 {media_steps}
 【審査対象データ（完全ブラインド）】
 - 候補ID: `{candidate_id}`
@@ -1233,6 +1258,9 @@ def build_blind_director_prompt(
 
 【ジャンル別9.0点アンカー】
 {viral_anchor_jp}
+{_format_channel_memory_brief(channel_id)}
+【2バスケット修正原則（Anti-Patch-Overload／Wikipedia朗読防止拒否権）】
+- 修正提案（top_3_fixes）は必ず **①読み上げ本文の必須修正（自然な会話リズムを壊さない範囲・3〜4ビート維持）** と **②キャプション・テロップへ逃がす詳細注記（細かい法務例外・寸法レンジ等）** を混同せず区別せよ。
 {obj_block}{watch_section}
 【採点と数値予測の厳格ルール】
 - 少しでも致命的欠陥（TikTokノイズ警告リスクHIGH、TTS誤読、漢字誤植、冒頭文字三重衝突、字幕欠落、1秒以上の静止フリーズ、無関係な地図ハイライト、キャプションコピペ/credits.txt漏れ）があれば `verdict` は必ず `"KILL"` または `"REVISE"` とせよ。{long_hold_rule}
@@ -1840,37 +1868,43 @@ def build_script_tournament_prompts(
     channel_id: str,
     topic_brief: str,
     viral_research_notes: str = "",
+    mode: str = "full",
 ) -> list[dict[str, str]]:
-    """Build 3 divergent Japanese scriptwriter briefs tailored to the channel's dedicated Director & niche."""
+    """Build divergent Japanese scriptwriter briefs (`full`: 3 writers, `lean`: 2 sharply contrasting writers) with Gate 2 v7.5 guardrails."""
     ch = _normalize_channel_code(channel_id)
     if not ch:
         raise ValueError(f"Unknown channel_id for script tournament: {channel_id!r}")
     channel_id = ch
     cfg = CHANNEL_ROUTING[channel_id]
     d = CHANNEL_DIRECTORS[channel_id]
+    is_long = cfg["format"] == "long_16x9"
+    char_budget = "2,050〜2,320文字（5章構成・約6.5〜7.5分）" if is_long else "455〜500文字（60〜67秒・3〜4の自然な会話ビート）"
+    pitfall_block = _format_channel_memory_brief(channel_id)
     angles = [
         ("WRITER_A_PARADOX", "逆説・衝撃数値フック型（0.0秒で常識を覆す数字・矛盾を突きつけ、テンポよく謎解きする構成）"),
         ("WRITER_B_HUMAN_DRAMA", "実話ドラマ・当事者目線フック型（具体的な場面・会話・本音から一気に感情移入させ、余韻で保存させる構成）"),
         ("WRITER_C_COMPARISON_SAVE", "徹底比較・保存版データフック型（比較表・ランキング・対比構図で『後で見返したい』保存欲を最大化する構成）"),
     ]
+    if str(mode or "full").strip().lower() == "lean":
+        angles = angles[:2]
     jobs: list[dict[str, str]] = []
     for wid, angle_desc in angles:
         prompt = f"""あなたは日本のトップTikTok／YouTube構成作家（担当スタイル: {angle_desc}）です。
 対象ジャンル: {cfg['genre_jp']}（フォーマット: {cfg['format']}）
 専任監修基準（{d['name_ja']}・{d['role_ja']}）:
 {cfg['viral_anchor_jp']}
-
+{pitfall_block}
 【企画テーマ】
 {topic_brief}
 
-【調査メモ】
+【検証済み調査メモ（FACT_PACK — ここにある事実・年号・数値以外の捏造厳禁）】
 {viral_research_notes or '（特記なし）'}
 
-【厳守ルール】
-1. 冒頭0.0秒の1文目で親指を止めよ（前置き・挨拶・「実は〇〇なんです」のAIテンプレ厳禁）。
-2. 自然な日本語の話し言葉（翻訳調・ChatGPT臭・誤読しやすい熟語『巨大墓』や『は約』連続厳禁）で書き、具体的な固有名詞・年号・円/％/距離の数値を最低3つ織り込め。
-3. 最後またはキャプションに、日本人が思わずツッコミ／体験談を書きたくなる自然な問いかけを設計せよ。
-4. ナレーション全文、画面構成メモ（秒数配分）、キャプション案（ハッシュタグ4〜6個、credits.txt厳禁）を出力せよ。
+【Gate 2 v7.5 厳守ルール（ネガティブ・ガードレールのみ固定、表現の切り口は自由に勝負せよ）】
+1. **文字数とリズム厳守**: 読み上げ本文は **{char_budget}**。10〜15秒ごとに新しい事実・転換・情景を入れ、同義反復を禁止。
+2. **Anti-Patch-Overload（電報調・Wikipedia朗読禁止）**: 読み上げ本文は人間が聴いて心地よい **3〜4ビートの話し言葉** に絞り、細かい法務例外や寸法レンジの詳細注記はすべてキャプションへ逃がせ。
+3. **一次発言・年号・字幕品格ロック**: 鍵括弧「…」には検証済みの実発言のみを入れ意訳・創作セリフは絶対に入れない。本文に子どもっぽい平仮名逃げを書かず正しい漢字表記とし、TTS誤読リスク語は `tts_reading_map` へ分離せよ。
+4. **自然な保存・議論トリガー**: 最後またはキャプションに、日本人が思わずツッコミ・体験談・保存をしたくなる1点集中の問いかけを設計せよ（ハッシュタグ4〜6個、credits.txt厳禁）。
 """
         jobs.append({"writer_id": wid, "channel_id": channel_id, "angle": angle_desc, "prompt": prompt})
     return jobs
@@ -2089,8 +2123,11 @@ def prepare_image_qc_spec(items: list[dict[str, Any]], *, verify_exists: bool = 
     return {"jobs": jobs}
 
 
-def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
-    """Build a complete Gate 2 multi-channel tournament spec (3 writers + 5 specialist judges + Phase 3 polish metadata)."""
+def prepare_tournament_spec(topics: list[dict[str, str]], mode: str = "full") -> dict[str, Any]:
+    """Build Gate 2 multi-channel tournament spec (`full`: 3W+5J, `lean` v7.5: 2W+2J [Director+FactChecker] + Hard Floor 7.5/7.8)."""
+    eff_mode = "lean" if str(mode or "full").strip().lower() == "lean" else "full"
+    mem = load_calibration_memory()
+    floors_cfg = mem.get("script_gate_floors") or {}
     channels_out: list[dict[str, Any]] = []
     for item in topics:
         ch = _normalize_channel_code(item["channel_id"])
@@ -2098,9 +2135,19 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
             raise ValueError(f"Unknown channel_id in tournament topics: {item.get('channel_id')!r}")
         cfg = CHANNEL_ROUTING[ch]
         d = CHANNEL_DIRECTORS[ch]
-        writers = build_script_tournament_prompts(ch, item["topic_brief"], item.get("research_notes", ""))
+        fmt = cfg["format"]
+        fl = floors_cfg.get(fmt) or {}
+        script_floor = float(fl.get("winner_avg_min", 7.8 if fmt == "long_16x9" else 7.5))
+        max_ai = float(fl.get("max_ai_smell", 3.0 if fmt == "long_16x9" else 3.5))
+        ch_mem_block = _format_channel_memory_brief(ch, mem)
+        writers = build_script_tournament_prompts(ch, item["topic_brief"], item.get("research_notes", ""), mode=eff_mode)
         judges: list[dict[str, str]] = []
-        for pid in cfg["personas"]:
+        persona_ids = (
+            [pid for pid in cfg["personas"] if PERSONAS.get(pid, {}).get("archetype") == "critical_factchecker"][:1]
+            if eff_mode == "lean"
+            else list(cfg["personas"])
+        )
+        for pid in persona_ids:
             p = PERSONAS[pid]
             judges.append({
                 "judge_id": pid,
@@ -2111,7 +2158,8 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
                     f"即スワイプ地雷: {' ／ '.join(p['swipe_triggers'])}\n"
                     f"保存・コメントしたくなるツボ: {' ／ '.join(p['engagement_triggers'])}\n"
                     f"基準（9.0点アンカー）: {cfg['viral_anchor_jp']}\n"
-                    "【厳格比較ルール】提示された全案に甘い点をつけるな。冒頭0.0秒の掴み、翻訳調/AI臭のなさ、TTS誤読リスク（巨大墓/は約等）、保存・コメント誘発力で1〜10点の明確な差をつけよ。\n"
+                    f"{ch_mem_block}"
+                    "【厳格比較＋2バスケット分離ルール】提示された全案に甘い点をつけるな。修正指示は必ず【A: 読み上げ本文の必須修正（body_spoken_fixes・最大4項目、電報調・Wikipedia化厳禁）】と【B: キャプション・テロップへ逃がす詳細注記（caption_footnote_fixes）】に分けて出力せよ。\n"
                 ),
             })
         judges.append({
@@ -2121,21 +2169,27 @@ def prepare_tournament_spec(topics: list[dict[str, str]]) -> dict[str, Any]:
                 f"あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。\n"
                 f"専門チェック基準:\n" + "\n".join(f"- {c}" for c in d["audit_checklist"]) + "\n"
                 f"ジャンル9.0点アンカー: {cfg['viral_anchor_jp']}\n"
-                "【厳格比較ルール】編集長として各案を厳しく採点し、勝者案に対しても必ず2つ以上の具体的な磨き上げ修正指示（秒数・フレーズ・TTS読み注意）を出せ。\n"
+                f"{ch_mem_block}"
+                "【厳格比較＋Anti-Wikipedia拒否権】編集長として各案を厳しく採点し、勝者案に対しても必ず【A: 読み上げ本文の修正（body_spoken_fixes・自然な会話3〜4ビート維持）】と【B: キャプション補足（caption_footnote_fixes）】を明確に分離して指示せよ。\n"
             ),
         })
         channels_out.append({
             "channel_id": ch,
-            "format": cfg["format"],
+            "format": fmt,
             "genre_jp": cfg["genre_jp"],
             "viral_anchor_jp": cfg["viral_anchor_jp"],
             "director_name_ja": d["name_ja"],
             "director_role_ja": d["role_ja"],
             "topic_brief": item["topic_brief"],
+            "research_notes": item.get("research_notes", ""),
+            "script_floor": script_floor,
+            "max_ai_smell": max_ai,
+            "max_rewrite_rounds": int(fl.get("max_rewrite_rounds", 2)),
+            "channel_pitfalls": (mem.get("channel_pitfall_memory") or {}).get(ch) or [],
             "writers": writers,
             "judges": judges,
         })
-    return {"channels": channels_out}
+    return {"mode": eff_mode, "channels": channels_out}
 
 
 def _cmd_prepare_image_qc(args: argparse.Namespace) -> int:
@@ -2153,13 +2207,13 @@ def _cmd_prepare_tournament(args: argparse.Namespace) -> int:
     topics = json.loads(Path(args.topics).read_text(encoding="utf-8"))
     if isinstance(topics, dict):
         topics = topics.get("topics", [])
-    doc = prepare_tournament_spec(topics)
+    doc = prepare_tournament_spec(topics, mode=getattr(args, "mode", "lean"))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
     n_w = sum(len(c["writers"]) for c in doc["channels"])
     n_j = sum(len(c["judges"]) for c in doc["channels"])
-    print(f"Prepared Gate 2 tournament: {len(doc['channels'])} channels ({n_w} writers + {n_j} specialist judges) -> {out}")
+    print(f"Prepared Gate 2 tournament ({doc.get('mode', 'lean')}): {len(doc['channels'])} channels ({n_w} writers + {n_j} specialist judges) -> {out}")
     return 0
 
 
@@ -2281,6 +2335,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pt = sub.add_parser("prepare-tournament")
     p_pt.add_argument("--topics", required=True)
     p_pt.add_argument("--out", required=True)
+    p_pt.add_argument("--mode", choices=["full", "lean"], default="lean")
     p_pt.set_defaults(func=_cmd_prepare_tournament)
 
     p_iq = sub.add_parser("prepare-image-qc")
