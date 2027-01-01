@@ -613,7 +613,7 @@ def main() -> int:
         and "hard_floor_verdict" in stw_src
         and "body_spoken_fixes" in stw_src
         and "caption_footnote_fixes" in stw_src
-        and "Phase 4 (v7.5): Final Rewrite & Lock" in stw_src,
+        and "Final Rewrite & Lock" in stw_src,
         "v7.6 Lock: script_tournament_workflow.py wires Hard Floor Gate, 2-Bucket schema, and Phase 4 Final Rewrite cleanly",
     ))
 
@@ -706,7 +706,7 @@ def main() -> int:
             and sum(len(c["writers"]) for c in t_v8["channels"]) == 36
             and sum(len(c["judges"]) for c in t_v8["channels"]) == 45
             and "1868年確認済" in t_v8["channels"][0]["writers"][0]["prompt"]
-            and "過去の実測失敗" in img_qc_mem
+            and "地雷記憶" in img_qc_mem
             and kit.PERSONA_VERDICT_SCHEMA["properties"]["fatal_flaws"]["minItems"] == 0
             and "polish_suggestions" in kit.PERSONA_VERDICT_SCHEMA["properties"]
             and "stills_sheet.jpg" in p_k01

@@ -1,4 +1,4 @@
-"""Cinema v8.0 — 4-Core Sharded Parallel Video Encoder (`news/sharded.py`).
+"""Cinema v8.0 — 4-Core Sharded Parallel Video Encoder + 2-Pass Linear EBU R128 Mux (`news/sharded.py`).
 
 Unlocks all 4 vCPUs on GitHub Actions `ubuntu-24.04` runners by splitting deterministic frame rendering
 `f(frame_idx)` across forked worker processes (zero-copy CoW on Linux), encoding GOP-aligned video-only
