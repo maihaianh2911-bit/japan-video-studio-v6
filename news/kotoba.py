@@ -28,6 +28,13 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
+from .motion import (
+    capcut_curve,
+    linear_film_dissolve,
+    render_contain_subpixel,
+    short_fps,
+    snap_shot_cuts_to_captions,
+)
 from .skia_text import (
     measure_text,
     optical_whip_slide,
@@ -127,10 +134,9 @@ def ease(v: float) -> float:
     return v * v * (3.0 - 2.0 * v)
 
 
-def _motion_curve(u: float) -> float:
-    """Immediate strong-launch C1 camera curve (de/du = 1.35 at u=0, smooth settle, zero Frame-0 freeze)."""
-    t = clamp(u)
-    return 0.68 * t + 0.32 * (1.0 - ((1.0 - t) ** 2.1))
+def _motion_curve(u: float, variant: str = "kotoba") -> float:
+    """CapCut Speed-Graph camera curve (`kotoba`: momentum, `otona`: refined continuous_drift)."""
+    return capcut_curve(u, "continuous_drift" if variant == "otona" else "momentum")
 
 
 def _pick_font_path(prefer: str) -> str:
@@ -457,7 +463,7 @@ def _render_photo_at(
             src_im, fx_x, fx_y, is_book=is_bk, book_title=book_title if is_bk else "", variant=variant,
         )
         sw, sh = float(over.width), float(over.height)
-        ez = _motion_curve(u)
+        ez = _motion_curve(u, variant)
         if is_bk:
             z_a, z_b = 1.000, 1.245
             ax, ay, bx, by = 0.500, 0.500, 0.508, 0.488
@@ -475,7 +481,7 @@ def _render_photo_at(
                 z_a, z_b = 1.000, 1.195
                 ax, ay, bx, by = 0.500, 0.508, 0.500, 0.468
         elif mv == "punch":
-            ez = 1.0 - ((1.0 - clamp(u)) ** 2.3)
+            ez = capcut_curve(u, "whip_in")
             z_a, z_b = 1.000, 1.245
             ax, ay, bx, by = 0.500, 0.512, 0.500, 0.448
         elif mv == "push":
@@ -517,17 +523,12 @@ def _render_photo_at(
         return over.resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)), True
 
     if (variant == "showa_cinema" and raw_im.width > raw_im.height * 1.25) or getattr(photo, "fit", "cover") == "contain":
-        bg = raw_im.convert("RGB").resize((W, H), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(28))
-        bg = ImageEnhance.Brightness(bg).enhance(0.46)
-        z = 1.0 + 0.06 * ease(u)
-        fg_w = W
-        fg_h = min(1240, max(620, int(round(raw_im.height * (W / max(1, raw_im.width)) * z))))
-        fg_w_z = int(round(raw_im.width * (fg_h / max(1, raw_im.height))))
-        fg = raw_im.convert("RGB").resize((fg_w_z, fg_h), Image.Resampling.BICUBIC)
-        left = (fg_w_z - W) // 2
-        fg = fg.crop((max(0, left), 0, min(fg_w_z, left + W), fg_h))
-        bg.paste(fg, ((W - fg.width) // 2, max(230, min(1210 - fg_h, (1200 - fg_h) // 2 + 115))))
-        return bg, False
+        z = 1.0 + 0.06 * _motion_curve(u, variant)
+        composed = render_contain_subpixel(
+            raw_im, W, H,
+            zoom=z, max_fg_w=W, max_fg_h=1240, y_center=715.0, bg_dim=0.46,
+        )
+        return composed, False
 
     p = ease(u)
     if mv == "punch" and variant == "otona":
@@ -1222,15 +1223,14 @@ def _build_shot_timeline(beats, photos, intervals, captions, kicker: str = ""):
             shots.append((s0, s1, None, s_idx, 0, beat))
             continue
         n_p = len(sc_photos)
-        starts = [s0]
+        explicit_starts: dict[int, float] = {}
         for p_i in range(1, n_p):
-            rem = n_p - p_i
             ln_ref = getattr(sc_photos[p_i], "line", -1)
             if isinstance(ln_ref, int) and 0 < ln_ref < len(line_starts):
-                cand = line_starts[ln_ref]
-            else:
-                cand = starts[-1] + (s1 - starts[-1]) / (rem + 1)
-            starts.append(max(starts[-1] + 0.2, min(s1 - 0.2 * rem, cand)))
+                explicit_starts[p_i] = float(line_starts[ln_ref])
+        starts = snap_shot_cuts_to_captions(
+            s0, s1, n_p, captions or (), explicit_starts=explicit_starts,
+        )
         for p_i, ph in enumerate(sc_photos):
             t_a = starts[p_i]
             t_b = starts[p_i + 1] if p_i + 1 < n_p else s1
@@ -1490,7 +1490,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                         book_title=book_poster_title if prev_is_book else "",
                     )
                     prev_frame = prev_raw.convert("RGB") if prev_is_book else _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre)
-                    frame = Image.blend(prev_frame, frame, ease(clamp((moment - t_a) / book_tr)))
+                    frame = linear_film_dissolve(prev_frame, frame, clamp((moment - t_a) / book_tr))
         else:
             if sh_i > 0:
                 pt_a, pt_b, p_ph, ps_idx, _, p_beat = shots[sh_i - 1]
@@ -1508,7 +1508,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                     elif cut_kind == "slide":
                         frame = optical_whip_slide(prev_frame, frame, tr_u)
                     elif cut_kind != "hard":
-                        frame = Image.blend(prev_frame, frame, ease(tr_u))
+                        frame = linear_film_dissolve(prev_frame, frame, tr_u)
         otona_pill_on = False
         if variant == "showa_cinema":
             sc0_end = intervals[0][1] if intervals else 4.2
@@ -1606,11 +1606,12 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
             is_bk_w = (kotoba_uses_book and idx_sh == 0)
             fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.32 if variant == "kotoba" else 0.38))
             _get_kotoba_oversized(sh[2].image, fx_x, fx_y, is_book=is_bk_w, book_title=book_poster_title if is_bk_w else "", variant=variant)
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
-    total_frames = math.ceil(duration * FPS)
+    eff_fps = short_fps()
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events, fps=eff_fps)
+    total_frames = math.ceil(duration * eff_fps)
     sharded.encode_video(
-        cmd, total_frames, W, H, FPS,
-        lambda f_i: compose_at(f_i / FPS, f_i),
+        cmd, total_frames, W, H, eff_fps,
+        lambda f_i: compose_at(f_i / eff_fps, f_i),
         out / "video.mp4",
         photos=photos,
         on_close=R.close_clips,

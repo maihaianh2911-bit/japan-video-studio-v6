@@ -368,8 +368,9 @@ def check_video_mp4(video_path: Path, story_data: dict | None = None, mode: str 
             problems.append("video.mp4 has no video stream")
         else:
             got = (v_stream.get("width"), v_stream.get("height"), v_stream.get("r_frame_rate"), v_stream.get("codec_name"))
-            if got != (exp_w, exp_h, "30/1", "h264"):
-                problems.append(f"video.mp4 stream mismatch: expected ({exp_w}, {exp_h}, '30/1', 'h264'), got {got!r}")
+            allowed_fps = ("30/1",) if inferred_rekishi else ("60/1", "30/1")
+            if (got[0], got[1], got[3]) != (exp_w, exp_h, "h264") or got[2] not in allowed_fps:
+                problems.append(f"video.mp4 stream mismatch: expected ({exp_w}, {exp_h}, {allowed_fps}, 'h264'), got {got!r}")
         if not a_stream or a_stream.get("codec_name") != "aac":
             problems.append(f"video.mp4 audio stream mismatch: expected 'aac', got {(a_stream or {}).get('codec_name')!r}")
         duration = float((probe.get("format") or {}).get("duration") or 0.0)

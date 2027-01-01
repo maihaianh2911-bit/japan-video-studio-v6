@@ -397,6 +397,67 @@ def main() -> int:
         "Cinema v8.0 Wave B locks TTS user_dict/digit-guard/voiced-tail fade, Stereo M/S pocket, Skia seam-free, Katakana lock, JP watermarks & Gate 4 black/freeze/click shield",
     ))
 
+    # 17. Cinema v8.1 CapCut-Smooth: native 60fps Shorts + 30fps Long, continuous-momentum curves, float32 sub-pixel
+    #     warping/contain/shift=4 polygons, linear-light dissolves & optical transitions, breath-snapped cuts, Closed-GOP
+    from types import SimpleNamespace as _NS
+    from news import motion as _motion
+    from tools import post_render_gate as _prg
+    _v_exit_mom = (_motion.capcut_curve(1.0, "momentum") - _motion.capcut_curve(0.99, "momentum")) / 0.01
+    _v_exit_drift = (_motion.capcut_curve(1.0, "continuous_drift") - _motion.capcut_curve(0.99, "continuous_drift")) / 0.01
+    _m_src = Image.new("RGB", (320, 240), (120, 80, 60))
+    _m_warp = _motion.warp_subpixel_rgb(_m_src, 160, 240, zoom=1.15, fx=0.5, fy=0.5)
+    _m_cont = _motion.render_contain_subpixel(_m_src, 160, 240, zoom=1.05, max_fg_w=160, max_fg_h=180, y_center=120.0, bg_dim=0.45)
+    _m_blk = Image.new("RGB", (64, 64), (0, 0, 0))
+    _m_lit = Image.new("RGB", (64, 64), (200, 200, 200))
+    _m_diss = _motion.linear_film_dissolve(_m_blk, _m_lit, 0.5)
+    _m_tr_z = _motion.apply_capcut_transition(_m_blk, _m_lit, 0.5, kind="zoom_whip")
+    _m_tr_u = _motion.apply_capcut_transition(_m_blk, _m_lit, 0.5, kind="whip_up")
+    _m_tr_f = _motion.apply_capcut_transition(_m_blk, _m_lit, 0.5, kind="light_flash")
+    _snap_cuts = _motion.snap_shot_cuts_to_captions(0.0, 9.0, 3, [_NS(start=0.0), _NS(start=2.8), _NS(start=5.9)])
+    _sh_wk_src = inspect.getsource(_sharded._shard_worker)
+    _ch_card_src = inspect.getsource(chiri._render_inset_photo_card)
+    _prg_mp4_src = inspect.getsource(_prg.check_video_mp4)
+    _fushi_mc_src = inspect.getsource(fushi._motion_curve)
+    _fushi_tl_src = inspect.getsource(fushi._build_shot_timeline)
+    _mis_mc_src = inspect.getsource(misuteri._motion_curve)
+    _mis_sh_src = inspect.getsource(misuteri._render_shot_at)
+    _mis_tl_src = inspect.getsource(misuteri._build_shot_timeline)
+    _kot_mc_src = inspect.getsource(kotoba._motion_curve)
+    _kot_tl_src = inspect.getsource(kotoba._build_shot_timeline)
+    _ren_wp_src = inspect.getsource(render.whole_photo)
+    _ren_tr_src = inspect.getsource(render.transition)
+    _ren_ac_src = inspect.getsource(render.audio_cmd)
+    _rk_drv_src = inspect.getsource(rekishi.cinema_drive)
+    _rk_enc_src = inspect.getsource(rekishi.encode_rekishi)
+    _rk_tl_src = inspect.getsource(rekishi.RekishiEngine.prepare_shot_timelines)
+    checks.append((
+        _motion.short_fps() == 60
+        and len(voice._EXTERNAL_TTS_READINGS) >= 500
+        and _v_exit_mom > 0.45 and _v_exit_drift > 0.45
+        and _m_warp.size == (160, 240) and _m_warp.mode == "RGB"
+        and _m_cont.size == (160, 240) and _m_cont.mode == "RGB"
+        and _m_diss.size == (64, 64) and _m_diss.getpixel((32, 32))[0] > 125
+        and _m_tr_z.size == (64, 64) and _m_tr_u.size == (64, 64) and _m_tr_f.size == (64, 64)
+        and _snap_cuts == [0.0, 2.8, 5.9]
+        and "open-gop=0:scenecut=0" in _sh_wk_src
+        and hasattr(_clips_mod, "probe_fps") and "math.cos" in _clip_src
+        and "shift=4" in _ch_poly_src and "warp_subpixel_rgb" in _ch_card_src
+        and "short_fps()" in enc_ch_src and "apply_capcut_transition" in enc_ch_src
+        and '("30/1",) if inferred_rekishi else ("60/1", "30/1")' in _prg_mp4_src
+        and "short_fps()" in fushi_src and "apply_capcut_transition" in fushi_src
+        and "capcut_curve" in _fushi_mc_src and "snap_shot_cuts_to_captions" in _fushi_tl_src
+        and "short_fps()" in mis_src and "apply_capcut_transition" in mis_src
+        and "capcut_curve" in _mis_mc_src and "render_contain_subpixel" in _mis_sh_src and "snap_shot_cuts_to_captions" in _mis_tl_src
+        and "short_fps()" in kot_enc_src and "linear_film_dissolve" in kot_enc_src
+        and "capcut_curve" in _kot_mc_src and "render_contain_subpixel" in _kot_ren_src and "snap_shot_cuts_to_captions" in _kot_tl_src
+        and "short_fps()" in ren_src and "sharded.encode_video" in ren_src
+        and "render_contain_subpixel" in _ren_wp_src and "linear_film_dissolve" in _ren_tr_src
+        and "fps: int | None = None" in _ren_ac_src and render.FPS == 30
+        and rekishi.FPS == 30 and "capcut_curve" in _rk_drv_src
+        and "linear_film_dissolve" in _rk_enc_src and "snap_shot_cuts_to_captions" in _rk_tl_src,
+        "Cinema v8.1 CapCut-Smooth locks 60fps Shorts/30fps Long, continuous momentum curves, float32 sub-pixel warps & shift=4 polygons, optical transitions, breath-snapped cuts & Closed-GOP",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

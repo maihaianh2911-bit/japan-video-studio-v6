@@ -1,17 +1,19 @@
-# 🗼 QUY TRÌNH CHUẨN CHO 9 KÊNH TỰ XÂY (`CINEMA v8.0 + TOKYO STUDIO v8.0`)
+# 🗼 QUY TRÌNH CHUẨN CHO 9 KÊNH TỰ XÂY (`CINEMA v8.1 + TOKYO STUDIO v8.1`)
 
 > [!IMPORTANT]
-> **NÂNG CẤP TOÀN DIỆN `CINEMA v8.0 + TOKYO STUDIO v8.0` (Tối Ưu Tốc Độ Cloud 3–5×, Chất Lượng Nghe-Nhìn Broadcast & Tận Dụng Tối Đa Hạn Mức AI Không Giới Hạn):**
+> **NÂNG CẤP TOÀN DIỆN `CINEMA v8.1 + TOKYO STUDIO v8.1` (Mượt Chuẩn CapCut 60fps + 568 Từ Điển TTS + Bộ Não Kịch Bản Xương Cứng/Hồn Mềm + Kho 90 Đề Tài + Visual Prompt Bible + Growth/SEO Nhật):**
 > - Giữ nguyên kiến trúc **9 Kênh Content Tự Xây (`7 Short 9:16` + `2 Long 16:9`)** + **100% Cloud-First** (GitHub Actions `ubuntu-24.04` 4 nhân lo 100% render/CI \$0 + Antigravity chạy thẳng Hội đồng Đa phương thức AI \$0 phí API ngoài).
-> - **8 Nâng Cấp Thực Chiến `v8.0` đã khóa cứng bằng 56 bài kiểm thử tự động (`cinema_v6_test 16/16` + `tokyo_studio_test 40/40`):**
->   1. **4-Core Sharded Parallel Encoder (`news/sharded.py`) + Diệt 190 GB Memcpy:** Chia đều render khung hình ra 4 tiến trình `fork()` CoW song song trên runner 4 nhân + ghép không mất chất lượng `ffmpeg -f concat -c copy`; sửa bug K12 vô tình nạp 3 mô hình ONNX `Parallax`; sửa bão spawn FFmpeg ở `clips.py`; thêm hạt phim 35mm + nhịp thở máy quay cho K13 `otona`; vector hóa NumPy bản đồ cầu + `cv2.LINE_AA` + bóng đổ độ cao cho K11/K14 `chiri.py`; chuẩn hóa tương phản địa hình thế giới `percentile(2,98)` cho K06/K08.
->   2. **CI Cache & Storage Chống Phình Kho (`4.53 GB → ~640 MB`):** Sửa lỗi `install_deps.sh` cache FFmpeg tĩnh + Noto CJK độc lập (`~2s` thay vì `27s`), tách cache AivisSpeech theo từng giọng kênh (`~200 MB` thay vì `3.5 GB`), chỉ tải 838 MB ONNX khi `depth=yes`, bỏ double-publish `find/` cho kênh `file:`, dọn `renders` tự động **hằng ngày** (`keep_days=5`) và lưu gương MP4 lên **GitHub Releases `batch-<YYYY-MM-DD>`**.
->   3. **Zero-Misread Japanese TTS & Khớp Phụ Đề DP (`data/tts_user_dict.json` + `news/voice.py`):** Hợp nhất 156 từ khó/lịch sử/bí ẩn nạp thẳng qua `/import_user_dict`, hỗ trợ `tts_reading_map` riêng từng kịch bản, khóa `pitchScale=0.0` + `tempoDynamicsScale` (diệt méo tiếng PyWorld), sửa lỗi tách số `41県` & khoảng `10〜20分`, làm mượt cuối âm hữu thanh diệt 100% tiếng click/pop, cache TTS theo SHA-256 + tổng hợp song song 2 luồng (`--cpu_num_threads 2`), căn phụ đề quy hoạch động DP theo thung lũng im lặng PCM.
->   4. **Mastering Âm Thanh Broadcast Stereo Mid-Side + 2-Pass Linear `-14.5 LUFS`:** Giữ trọn không gian Stereo BGM (chỉ khoét Mid `1.2/2.8 kHz` làm hốc giọng, giữ nguyên Side), EQ theo giới tính giọng đọc + khử xì `de-ess`, sidechain `間` (`3.4:1, 18ms/580ms`), chuẩn hóa 2-pass `linear=true` trong `sharded.py`, tách chuông chuyển chương `doc_chime` & `cut_whoosh` sang `[sfx_bus]` độc lập.
->   5. **Khiên Toán Học Gate 4 (`post_render_gate.py` + `tiktok_preflight.py` + `ocr_guard.py`):** Quét `blackdetect` + `freezedetect` 1 pass, phát hiện `click_count` & `max_dead_air_s` thống nhất giữa Gate 4 & Gate 5, khóa độ phủ SRT & vùng giao diện mép phải TikTok, quét watermark tiếng Nhật (`写真AC`, `アマナ`, `時事通信`, `無断転載禁止`).
->   6. **Gate 1 & Gate 2 v8.0 (`topic_radar.py` + `compile_story.py` + `4W+5J --mode v8`):** Chống trùng đề tài tự động trước Gate 2; chạy giải đấu `4 Biên kịch × 5 Giám khảo` với **xoay vòng thứ tự A/B/C/D theo từng giám khảo** (diệt position bias), ưu tiên lời sửa của Đạo diễn, đấu mù **Anti-`LAW-12` A/B Duel & Auto-Rollback** chống viết lại thành văn Wikipedia, thực thi **Round-2 / `SWAP_TOPIC_TO_GATE_1`** thật, và biên dịch thẳng ra `stories/*.json` + `captions/*.txt` bằng `tools/compile_story.py`.
->   7. **Gate 3 & Gate 5 v8.0 (Two-Tier Director Triage + Full-Res Audit):** Bơm Sổ Bẫy kênh vào Gate 3; sửa `stills-gate.yml` chạy song song 4 luồng cho cả kịch bản `file:` mới; Gate 5 mặc định **`--tier triage` + `--panel-mode full`** (9 Đạo diễn lọc Tầng 1 trước, chỉ bắn đủ 4 Khán giả vào các bản vượt ngưỡng), nâng Long 16:9 lên **`FPS=0.5 / MediaResolution='medium'`**, bơm `stills_sheet.jpg` độ phân giải cao cho **cả 9 kênh**, tách `fatal_flaws (minItems=0)` vs `polish_suggestions` tránh bịa lỗi.
->   8. **Gate 6 Tự Học Đối Xứng `[-1.5, +1.5]` + Cohen's $\kappa$ + Tách Bộ Nhớ Nóng/Lạnh:** Hiệu chuẩn cả giám khảo quá dễ lẫn quá gắt bằng Empirical-Bayes trên đa chỉ số KPI (`watch + 3s hold + full_watch + save/comment`), đo đồng thuận Cohen's $\kappa$ giữa Khán giả và Đạo diễn, tự động lưu trữ đợt cũ sang `CALIBRATION-ARCHIVE.json` giữ bộ nhớ nóng `<= 15 KB`.
+> - **12 Nâng Cấp Thực Chiến `v8.0 → v8.1` đã khóa cứng bằng bộ test tự động (`cinema_v6_test 17/17` + `tokyo_studio_test 44/44`):**
+>   1. **Cinema v8.1 CapCut-Smooth Engine (`news/motion.py` + 6 Renderers):** Nâng mượt **60fps native** trên cả 7 kênh Short 9:16 (giữ **30fps** điện ảnh trên 2 kênh Long 16:9 `rekishi`), đường cong tốc độ `capcut_curve` vận tốc thoát khác 0 (triệt tiêu giật dừng trước mỗi lát cắt), 100% biến đổi ảnh `float32` sub-pixel (`warp_subpixel_rgb`, `render_contain_subpixel`) + đa giác bản đồ OpenCV `shift=4` (`1/16 px`), chuyển cảnh quang học linear-light (`zoom_whip`, `whip_pan`, `film_dissolve`), cắt cảnh khớp nhịp thở phụ đề (`snap_shot_cuts_to_captions`), nội suy clip nguồn nguyên gốc (`probe_fps` + xoay vòng cosine), và **Closed-GOP** (`open-gop=0:scenecut=0`) ở bộ tách 4 nhân `news/sharded.py`.
+>   2. **4-Core Sharded Parallel Encoder (`news/sharded.py`) + Diệt 190 GB Memcpy:** Chia đều render khung hình ra 4 tiến trình `fork()` CoW song song trên runner 4 nhân (kể cả `magazine` K01) + ghép không mất chất lượng `ffmpeg -f concat -c copy`; sửa bug K12 vô tình nạp ONNX `Parallax`; hạt phim 35mm + nhịp thở máy quay K13 `otona`; vector hóa NumPy bản đồ cầu + `cv2.LINE_AA` + bóng đổ độ cao K11/K14 `chiri.py`; chuẩn hóa tương phản địa hình `percentile(2,98)` K06/K08.
+>   3. **CI Cache & Storage Chống Phình Kho (`4.53 GB → ~640 MB`):** Cache FFmpeg tĩnh + Noto CJK độc lập (`~2s`), tách cache AivisSpeech theo từng giọng kênh (`~200 MB`), chỉ tải ONNX khi `depth=yes`, bỏ double-publish `find/` cho kênh `file:`, dọn `renders` tự động **hằng ngày** (`keep_days=5`) và lưu gương MP4 lên **GitHub Releases `batch-<YYYY-MM-DD>`**.
+>   4. **Zero-Misread Japanese TTS 568 Từ (`data/tts_user_dict.json` + `news/voice.py`):** Mở rộng từ điển phát âm chuẩn NHK/MHLW/GSI lên **568 từ tên riêng/lịch sử/thuế/địa danh khó** nạp thẳng `/import_user_dict`, khóa ranh giới chữ Hán 2 ký tự chống đè cụm từ, hỗ trợ `tts_reading_map` riêng từng bài, khóa `pitchScale=0.0` + `tempoDynamicsScale`, sửa lỗi tách số `41県` & khoảng `10〜20分`, làm mượt cuối âm hữu thanh diệt 100% click/pop, cache TTS SHA-256 + 2 luồng song song, căn phụ đề DP theo thung lũng im lặng PCM.
+>   5. **Mastering Âm Thanh Broadcast Stereo Mid-Side + 2-Pass Linear `-14.5 LUFS`:** Giữ trọn không gian Stereo BGM (chỉ khoét Mid `1.2/2.8 kHz` làm hốc giọng), EQ theo giới tính + `de-ess`, sidechain `間` (`3.4:1, 18ms/580ms`), chuẩn hóa 2-pass `linear=true` trong `sharded.py`, tách chuông chuyển chương `doc_chime` & `cut_whoosh` sang `[sfx_bus]` độc lập.
+>   6. **Khiên Toán Học Gate 4 (`post_render_gate.py` + `tiktok_preflight.py` + `ocr_guard.py`):** Quét `blackdetect` + `freezedetect` 1 pass, xác thực `60/1 fps` Short & `30/1 fps` Long, phát hiện `click_count` & `max_dead_air_s` thống nhất giữa Gate 4 & Gate 5, khóa độ phủ SRT & vùng giao diện mép phải TikTok, quét watermark tiếng Nhật (`写真AC`, `アマナ`, `時事通信`, `無断転載禁止`).
+>   7. **Bộ Não Kịch Bản v8.1 "Xương Cứng – Hồn Mềm" (`Phase 0.5 Story Blueprint` + `script_lint.py` + `data/viral_topic_bank.json` 90 đề tài):** Chọn ngay đợt 9 bài không trùng từ kho **90 đề tài đã kiểm chứng nguồn thật** (`topic_radar.py --from-bank`); trước khi 4 Biên kịch viết, **Phase 0.5** để Đạo diễn chuyên ngành cắt may **lối kể & nhịp thở riêng cho từng đề tài** (từ 9 phong cách mở, không ép khuôn cứng); `script_lint.py` tự động chặn lỗi ký tự/sáo rỗng/bẫy TTS; giải đấu `4W×5J` xoay vòng vị trí A/B/C/D + đấu mù Anti-`LAW-12` A/B Duel & Auto-Rollback + biên dịch thẳng `compile_story.py`.
+>   8. **Visual Prompt Bible 9 Kênh (`data/visual_prompt_bible.json` + `tools/visual_prompt_kit.py`):** Khóa công thức ánh sáng/chất liệu/Safe Zone/Character Consistency Sheet/Negative Shield (kể cả luật cú máy giấu miệng Ozu/Kore-eda trên K13 & chống sai niên đại K10), tự động bơm quy tắc kiểm ảnh thẳng vào **Gate 3** Đạo diễn & `stills-gate.yml` 4 luồng Cloud.
+>   9. **Gate 5 v8.0 Two-Tier Director Triage + Full-Res Audit:** Mặc định `--tier triage` + `--panel-mode full` (9 Đạo diễn lọc Tầng 1 trước), Long 16:9 `FPS=0.5 / MediaResolution='medium'`, bơm `stills_sheet.jpg` độ phân giải cao cả 9 kênh, tách `fatal_flaws (minItems=0)` vs `polish_suggestions`.
+>   10. **Growth, SEO Nhật & Vòng Lặp Tự Học 48h (`data/growth_seo_playbook.json` + `tools/growth_kit.py` + Gate 6):** Kiểm chuẩn SEO caption & 4–5 hashtag phân tầng (chặn `#fyp/#おすすめ`), sinh **bình luận ghim 2 phút đầu**, xuất lịch đăng chuẩn giờ **JST & giờ Việt Nam (ICT = JST - 2h)** cho cả 9 kênh, tạo biểu mẫu `truth_48h.json` & chẩn đoán tự động điểm nghẽn KPI (`HOOK_DROP / MID_DRAG / NO_COMMENT_CTA / AUDIO_SUPPRESSION`) nối thẳng vào Gate 6 Empirical-Bayes đối xứng `[-1.5, +1.5]` + Cohen's $\kappa$.
 
 ---
 
@@ -44,22 +46,24 @@
 
 ---
 
-## 3. Bộ Lệnh Chuẩn Vận Hành v8.0
+## 3. Bộ Lệnh Chuẩn Vận Hành v8.1
 
 ```powershell
-# Kiểm tra khóa toàn vẹn hệ thống trước mọi lần push (100% PASS: cinema_v6_test 16/16 + tokyo_studio_test 40/40):
+# Kiểm tra khóa toàn vẹn hệ thống trước mọi lần push (100% PASS: cinema_v6_test 17/17 + tokyo_studio_test 44/44):
 python tools/cinema_v6_test.py
 python tools/tokyo_studio_test.py
 
-# Gate 1 — Lọc trùng đề tài với DA-LAM.md & stories/*.json:
-python tools/topic_radar.py --candidates raw_topics.json --out topics.json
+# Gate 1 — Bốc ngay 9 đề tài sạch từ Kho 90 Đề Tài Viral (hoặc lọc danh sách mới chống trùng DA-LAM.md):
+python tools/topic_radar.py --from-bank data/viral_topic_bank.json --pick-batch 1 --out topics.json
 
-# Gate 2 — Đóng gói Giải đấu Kịch bản v8.0 (4W x 5J + Swap Rotation + Anti-LAW-12 Duel) & Biên dịch 9 JSON:
+# Gate 2 — Đóng gói Giải đấu Kịch bản v8.1 (Phase 0.5 Cắt May Riêng + 4W×5J + script_lint + Anti-LAW-12 Duel) & Biên dịch 9 JSON:
 python tools/jp_panel_kit.py prepare-tournament --mode v8 --topics topics.json --out tournament_spec.json
 # -> Chạy run_workflow với tools/script_tournament_workflow.py (max_concurrent=9, resume=True)
 python tools/compile_story.py --tournament tournament_out.json --date 2027-01-02 --out-dir .
+python tools/script_lint.py --story stories/<slug>.json
 
-# Gate 3 — Soi ảnh trước khi bấm render Cloud:
+# Gate 3 — Biên dịch Prompt Ảnh AI 9 kênh (Character Sheet + Safe Zone) & Soi ảnh trước khi bấm render Cloud:
+python tools/visual_prompt_kit.py compile-story --story stories/<slug>.json --out shotlist.json
 python tools/jp_panel_kit.py prepare-image-qc --items image_qc_items.json --out image_qc_spec.json
 # -> Chạy run_workflow với tools/image_qc_workflow.py (max_concurrent=2, resume=True)
 
@@ -69,11 +73,14 @@ python tools/jp_panel_kit.py prepare-blind-jobs --packets-dir <dir>/packets --ou
 python tools/jp_panel_kit.py aggregate --verdicts <dir>/verdicts.json --out <dir>/report.json
 python tools/side_by_side_qc.py --packets-dir <dir>/packets --report <dir>/report.json --out <dir>/qc_board.png
 
-# Giao 9 MP4 hoàn thiện kèm caption + hashtag sẵn trong tên file thẳng vào Downloads (ưu tiên GitHub Release CDN):
+# Giao 9 MP4 hoàn thiện kèm caption + hashtag sẵn trong tên file thẳng vào Downloads + Xuất Lịch Đăng JST/VN & Comment Ghim:
 powershell -ExecutionPolicy Bypass -File tools/deliver_batch.ps1 -DatePrefix 2027-01-02 -BatchName dot2
+python tools/growth_kit.py schedule --date 2027-01-02 --out publish_schedule.md
 
-# Gate 6 — Nạp số liệu thật TikTok Studio sau 48h vào bộ nhớ tự học v8.0:
-python tools/jp_panel_kit.py score-backtest --verdicts <dir>/verdicts.json --truth <dir>/truth_48h.json --out <dir>/backtest.json --update-memory
+# Gate 6 — Tạo mẫu truth_48h.json, Chẩn đoán KPI 48h & Nạp số liệu thật vào bộ nhớ tự học v8.1:
+python tools/growth_kit.py intake-template --batch batch_2 --date 2027-01-04 --out truth_48h.json
+python tools/growth_kit.py diagnose --truth truth_48h.json
+python tools/jp_panel_kit.py score-backtest --verdicts <dir>/verdicts.json --truth truth_48h.json --out <dir>/backtest.json --update-memory
 ```
 
 ---

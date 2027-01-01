@@ -10,6 +10,7 @@ used on a clip (it would wobble from frame to frame).
 If the clip is shorter than the time its picture stays on screen, its last frame is held (a warning says so).
 """
 import json
+import math
 from pathlib import Path
 import subprocess
 
@@ -30,6 +31,32 @@ def probe(path):
     return int(stream["width"]), int(stream["height"]), float(info["format"]["duration"])
 
 
+def probe_fps(path) -> float:
+    """Return the clip's native source framerate (e.g. 23.976, 25.0, 29.97, 30.0, 60.0) to eliminate pulldown judder."""
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+             "stream=avg_frame_rate,r_frame_rate", "-of", "json", str(path)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        st = (json.loads(out).get("streams") or [{}])[0]
+        for key in ("avg_frame_rate", "r_frame_rate"):
+            raw = str(st.get(key) or "")
+            if "/" in raw:
+                num, den = raw.split("/", 1)
+                if float(den) > 0:
+                    val = float(num) / float(den)
+                    if 10.0 <= val <= 120.0:
+                        return val
+            elif raw:
+                val = float(raw)
+                if 10.0 <= val <= 120.0:
+                    return val
+    except Exception:
+        pass
+    return float(FPS)
+
+
 def still(path, seconds, out):
     """Save the frame of the clip at `seconds` as a picture."""
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0.0, seconds):.3f}", "-i", str(path),
@@ -37,11 +64,12 @@ def still(path, seconds, out):
 
 
 class Clip:
-    """Reads the frames of a clip in order (a render goes forward in time); going back starts it again."""
+    """Reads native-rate frames of a clip and synthesizes smooth optical-flow intermediates for 60fps/slow-mo."""
 
     def __init__(self, path, start=0.0):
         self.path, self.start = str(path), float(start)
         _, _, self.seconds = probe(path)
+        self.src_fps = probe_fps(path)
         # the size of a decoded frame (a phone video may be stored turned and shown upright)
         first = subprocess.run(["ffmpeg", "-v", "error", "-i", self.path, "-frames:v", "1", "-pix_fmt", "rgb24",
                                 "-f", "image2pipe", "-vcodec", "ppm", "-"],
@@ -64,35 +92,54 @@ class Clip:
 
     def open(self, number):
         self.close()
+        src_rate = max(12.0, min(60.0, float(self.src_fps)))
         self.process = subprocess.Popen(
-            ["ffmpeg", "-v", "error", "-ss", f"{number / FPS:.4f}", "-i", self.path, "-an",
-             "-vf", f"fps={FPS}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+            ["ffmpeg", "-v", "error", "-ss", f"{number / src_rate:.4f}", "-i", self.path, "-an",
+             "-vf", f"fps={src_rate:.4f}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
             stdout=subprocess.PIPE)
         self.number = number - 1
         if self not in OPEN:
             OPEN.append(self)
 
     def at(self, seconds):
-        """The frame `seconds` after the clip's `start` (smoothly RIFE-interpolated instead of freezing if slowed)."""
+        """The frame `seconds` after the clip's `start`: native-rate decode + optical-flow interpolation for 60fps
+        (zero 24->30/60fps pulldown stutter) and cosine-eased turnaround (zero sharp V-bounce)."""
         eff_sec = max(0.0, float(seconds))
         avail_len = self.length()
         if avail_len > 0.4 and eff_sec > avail_len:
-            # Smoothly Ping-Pong / decelerate within last 0.8s rather than freezing dead on 1 frame
+            # Smooth cosine turnaround instead of abrupt linear V-corner boomerang
             over = eff_sec - avail_len
-            span = min(0.9, avail_len * 0.45)
-            phase = (over % (2.0 * span)) if span > 0.05 else 0.0
-            back = phase if phase <= span else (2.0 * span - phase)
-            eff_sec = max(0.0, avail_len - back)
-        exact_f = (self.start + eff_sec) * FPS
+            span = min(1.1, avail_len * 0.48)
+            if span > 0.05:
+                back = span * 0.5 * (1.0 - math.cos(math.pi * over / span))
+                eff_sec = max(0.0, avail_len - back)
+        src_rate = max(12.0, min(60.0, float(self.src_fps)))
+        exact_f = (self.start + eff_sec) * src_rate
         number = max(0, int(exact_f))
         frac = exact_f - number
-        last = max(0, int(self.seconds * FPS) - 1)
+        last = max(0, int(self.seconds * src_rate) - 1)
         number = min(number, last)
         if self.frame is not None and number == self.number:
+            if self.prev_frame is not None and 0.05 < frac < 0.95:
+                try:
+                    from . import rife
+                    if rife.available():
+                        return rife.interpolate(self.prev_frame, self.frame, frac)
+                except Exception:
+                    pass
             return self.frame
         if number in self._tail_cache:
-            return self._tail_cache[number]
-        if self.process is None or number < self.number or number > self.number + 5 * FPS:
+            base_im = self._tail_cache[number]
+            nxt_im = self._tail_cache.get(min(last, number + 1))
+            if nxt_im is not None and nxt_im is not base_im and 0.05 < frac < 0.95:
+                try:
+                    from . import rife
+                    if rife.available():
+                        return rife.interpolate(base_im, nxt_im, frac)
+                except Exception:
+                    pass
+            return base_im
+        if self.process is None or number < self.number or number > self.number + 5 * src_rate:
             self.open(number)
             self.prev_frame = None
         size = self.width * self.height * 3
@@ -103,17 +150,16 @@ class Clip:
             self.prev_frame = self.frame
             self.frame = Image.frombytes("RGB", (self.width, self.height), data)
             self.number += 1
-            # Cache trailing ~36 frames so reverse ping-pong reads RAM in 0.01ms instead of respawning ffmpeg 30x/sec!
-            if self.number >= max(0, last - 36):
+            if self.number >= max(0, last - 48):
                 self._tail_cache[self.number] = self.frame
-                if len(self._tail_cache) > 48:
+                if len(self._tail_cache) > 64:
                     self._tail_cache.pop(next(iter(self._tail_cache)))
         if self.frame is None:
             self.open(0)
             data = self.process.stdout.read(size)
             self.frame = Image.frombytes("RGB", (self.width, self.height), data)
             self.number = 0
-        if self.prev_frame is not None and 0.08 < frac < 0.92:
+        if self.prev_frame is not None and 0.05 < frac < 0.95:
             try:
                 from . import rife
                 if rife.available():

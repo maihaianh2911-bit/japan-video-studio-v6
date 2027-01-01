@@ -6,6 +6,7 @@ spending Gate 2 tournament compute, and outputs a clean `topics.json` ready for 
 
 Usage:
   python tools/topic_radar.py --candidates raw_topics.json --out topics.json
+  python tools/topic_radar.py --from-bank data/viral_topic_bank.json --pick-batch 1 --out topics.json
   python tools/topic_radar.py --check "沖縄返還 密約 佐藤栄作" --channel K01
 """
 from __future__ import annotations
@@ -121,9 +122,74 @@ def audit_candidates(
     }
 
 
+def pick_batch_from_bank(
+    bank_path: Path,
+    batch_priority: int = 1,
+    *,
+    channels: list[str] | None = None,
+    threshold: float = 0.42,
+    root: Path = ROOT,
+) -> dict:
+    """Pick 1 non-duplicate topic per channel from `data/viral_topic_bank.json` prioritized by `batch_priority`.
+
+    If the primary priority item for a channel collides with `DA-LAM.md` / `stories/*.json`, automatically
+    falls back to the next highest-priority unused topic in that channel!
+    """
+    raw_doc = json.loads(bank_path.read_text(encoding="utf-8"))
+    all_items = raw_doc if isinstance(raw_doc, list) else (raw_doc.get("topics") or [])
+    hist = load_existing_topics(root)
+    target_chs = [c.strip().upper() for c in (channels or ["K01", "K05", "K10", "K11", "K12", "K13", "K14", "K08", "K06"])]
+
+    by_ch: dict[str, list[dict]] = {}
+    for it in all_items:
+        ch = str(it.get("channel_id") or "").strip().upper()
+        if ch:
+            by_ch.setdefault(ch, []).append(it)
+
+    selected: list[dict] = []
+    skipped_dups: list[dict] = []
+    missing_channels: list[str] = []
+    for ch in target_chs:
+        pool = by_ch.get(ch) or []
+        # Sort so exact requested batch_priority comes first, then ascending batch_priority, then highest viral_score_est
+        pool_sorted = sorted(
+            pool,
+            key=lambda x: (
+                0 if int(x.get("batch_priority", 99)) == int(batch_priority) else 1,
+                abs(int(x.get("batch_priority", 99)) - int(batch_priority)),
+                -float(x.get("viral_score_est", 0.0)),
+            ),
+        )
+        picked = None
+        for cand in pool_sorted:
+            probe_txt = f"{cand.get('title_ja', '')} {cand.get('topic_brief', '')}".strip()
+            res = audit_candidates([{"channel_id": ch, "topic_brief": probe_txt}], existing=hist, threshold=threshold, root=root)
+            if res["accepted_count"] == 1:
+                picked = dict(cand)
+                picked["channel_id"] = ch
+                picked["max_historical_similarity"] = res["accepted"][0]["max_historical_similarity"]
+                break
+            skipped_dups.append(res["rejected"][0])
+        if picked is not None:
+            selected.append(picked)
+        else:
+            missing_channels.append(ch)
+    return {
+        "bank_path": str(bank_path),
+        "batch_priority": int(batch_priority),
+        "selected_count": len(selected),
+        "missing_channels": missing_channels,
+        "skipped_duplicates_count": len(skipped_dups),
+        "topics": selected,
+        "skipped_duplicates": skipped_dups,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--candidates", type=Path, help="JSON list of {channel_id, topic_brief, fact_pack?}")
+    ap.add_argument("--from-bank", type=Path, help="Pick 1 clean topic per channel from data/viral_topic_bank.json")
+    ap.add_argument("--pick-batch", type=int, default=1, help="Target batch_priority (1..10) when using --from-bank")
     ap.add_argument("--check", default="", help="Quick single-topic duplicate check string")
     ap.add_argument("--channel", default="", help="Optional channel ID for --check")
     ap.add_argument("--threshold", type=float, default=0.42, help="Duplicate similarity cutoff (default: 0.42)")
@@ -135,8 +201,16 @@ def main() -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 1 if res["rejected_count"] > 0 else 0
 
+    if args.from_bank and args.from_bank.is_file():
+        picked = pick_batch_from_bank(args.from_bank, batch_priority=args.pick_batch, threshold=args.threshold)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(picked["topics"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(picked, ensure_ascii=False, indent=2))
+        return 0 if not picked["missing_channels"] else 1
+
     if not args.candidates or not args.candidates.is_file():
-        ap.error("Provide --candidates <file.json> or --check <topic>")
+        ap.error("Provide --candidates <file.json>, --from-bank <bank.json>, or --check <topic>")
     raw = json.loads(args.candidates.read_text(encoding="utf-8"))
     cand_list = raw if isinstance(raw, list) else (raw.get("topics") or raw.get("candidates") or [])
     res = audit_candidates(cand_list, threshold=args.threshold)

@@ -41,6 +41,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from . import faces
 from .jp_wrap import NO_END, NO_START, atomic_phrases, has_unclosed_quote, split_balanced_rows
+from .motion import capcut_curve, linear_film_dissolve, snap_shot_cuts_to_captions
 
 try:
     import cv2 as _cv2
@@ -192,9 +193,8 @@ def ease_out_cubic(v: float) -> float:
 
 
 def cinema_drive(u: float) -> float:
-    """Bold documentary motion curve: strong immediate velocity from frame 0 (slope ~1.42), zero start lag, zero jitter."""
-    x = clamp(u)
-    return 0.58 * x + 0.42 * (1.0 - (1.0 - x) ** 2.0)
+    """CapCut Continuous-Drift documentary curve: strong launch + silky non-zero exit velocity (zero v=0 braking)."""
+    return capcut_curve(u, "continuous_drift")
 
 
 def hex_rgb(color, default=(214, 56, 38)) -> tuple[int, int, int]:
@@ -2333,6 +2333,23 @@ class RekishiEngine:
         self.scene_rks = extra.get("scene_rekishis") or [{}] * len(beats)
         self.line_rubies = extra.get("line_rubies") or [() for _ in beats]
         self.keywords = tuple(sorted({w for w in (release.keywords or ()) if w}, key=len, reverse=True))
+        self.scene_shot_starts: dict[int, list[float]] = {}
+
+    def prepare_shot_timelines(self, intervals, captions) -> None:
+        """Snap multi-photo archival scene cuts to natural spoken clause/caption starts (breath-snapped editing)."""
+        self.scene_shot_starts = {}
+        for s_idx, (s0, s1) in enumerate(intervals):
+            sphotos = self.photos.get(s_idx) or []
+            if len(sphotos) <= 1:
+                continue
+            chap_dur = self.chapter_lead_seconds(s_idx)
+            body_start = s0 + chap_dur
+            if s1 - body_start < 0.4:
+                continue
+            abs_starts = snap_shot_cuts_to_captions(
+                body_start, s1, len(sphotos), captions or (), min_hold=1.6,
+            )
+            self.scene_shot_starts[s_idx] = [max(0.0, t - body_start) for t in abs_starts]
 
     def scene_cfg(self, s_idx: int) -> dict:
         if 0 <= s_idx < len(self.scene_rks) and isinstance(self.scene_rks[s_idx], dict):
@@ -2386,13 +2403,27 @@ class RekishiEngine:
         # 1. Scene 0 Opening Paradox Hook — strictly ONE unbroken continuous camera move per photo (ZERO double-zoom!)
         if kind == "hook":
             n_hp = len(sphotos)
+            h_snapped = self.scene_shot_starts.get(s_idx)
+            has_h_snap = bool(h_snapped and len(h_snapped) == n_hp)
             # Cinema v6.1: hold opening paradox title cleanly across the first shot (~4.5-7.5s), then dissolve away
             # on multi-photo intro scenes so subsequent archival shots breathe full-screen without stuck left text!
-            hook_hold = min(7.5, max(4.5, s_dur / max(1, n_hp))) if n_hp >= 2 else s_dur + 1.0
+            first_h_dur = h_snapped[1] if (has_h_snap and n_hp >= 2) else (s_dur / max(1, n_hp))
+            hook_hold = min(7.5, max(4.5, first_h_dur)) if n_hp >= 2 else s_dur + 1.0
             if sphotos:
-                h_seg = max(0.2, s_dur) / n_hp
-                hp_i = min(n_hp - 1, int(local_t / h_seg))
-                sub_u = (local_t - hp_i * h_seg) / max(0.1, h_seg)
+                if has_h_snap:
+                    hp_i = 0
+                    for idx_h, st_h in enumerate(h_snapped):
+                        if local_t >= st_h or idx_h == 0:
+                            hp_i = idx_h
+                        else:
+                            break
+                    seg_a = h_snapped[hp_i]
+                    seg_b = h_snapped[hp_i + 1] if hp_i + 1 < n_hp else s_dur
+                    sub_u = (local_t - seg_a) / max(0.1, seg_b - seg_a)
+                else:
+                    h_seg = max(0.2, s_dur) / n_hp
+                    hp_i = min(n_hp - 1, int(local_t / h_seg))
+                    sub_u = (local_t - hp_i * h_seg) / max(0.1, h_seg)
                 use_hook_stage = (local_t < hook_hold + 0.45)
                 base = render_archival_shot(
                     sphotos[hp_i], clamp(sub_u), self.theme,
@@ -2411,7 +2442,7 @@ class RekishiEngine:
                     )
                     if sphotos else base
                 )
-                hook_frame = Image.blend(hook_ov, base_full, ease((local_t - hook_hold) / 0.45))
+                hook_frame = linear_film_dissolve(hook_ov, base_full, (local_t - hook_hold) / 0.45)
             else:
                 hook_frame = base
             return hook_frame, True, False
@@ -2434,9 +2465,22 @@ class RekishiEngine:
             body_rgb = render_3d_relief_map_scene(mspec, sphotos, u_body, t_abs, self.theme, frame_idx=frame_idx)
         elif sphotos:
             n_p = len(sphotos)
-            seg_len = body_dur / n_p
-            p_i = min(n_p - 1, int(body_t / max(0.05, seg_len)))
-            p_local = body_t - p_i * seg_len
+            b_snapped = self.scene_shot_starts.get(s_idx)
+            if b_snapped and len(b_snapped) == n_p:
+                p_i = 0
+                for idx_b, st_b in enumerate(b_snapped):
+                    if body_t >= st_b or idx_b == 0:
+                        p_i = idx_b
+                    else:
+                        break
+                seg_a = b_snapped[p_i]
+                seg_b = b_snapped[p_i + 1] if p_i + 1 < n_p else body_dur
+                seg_len = max(0.1, seg_b - seg_a)
+                p_local = body_t - seg_a
+            else:
+                seg_len = body_dur / n_p
+                p_i = min(n_p - 1, int(body_t / max(0.05, seg_len)))
+                p_local = body_t - p_i * seg_len
             active_photo = sphotos[p_i]
             body_rgb = render_archival_shot(
                 active_photo, clamp(p_local / max(0.1, seg_len)), self.theme,
@@ -2463,8 +2507,8 @@ class RekishiEngine:
 
         if chap_dur > 0.0 and local_t < chap_dur:
             card_rgb = draw_chapter_card(sphotos[0] if sphotos else None, cfg, self.theme, local_t, chap_dur)
-            mix = ease((local_t - (chap_dur - dissolve)) / dissolve)
-            return Image.blend(card_rgb, body_rgb, mix), False, (mix < 0.65)
+            mix = clamp((local_t - (chap_dur - dissolve)) / dissolve)
+            return linear_film_dissolve(card_rgb, body_rgb, mix), False, (mix < 0.65)
 
         return body_rgb, False, False
 
@@ -2514,6 +2558,7 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     engine = RekishiEngine(beats, release, photos)
+    engine.prepare_shot_timelines(intervals, captions)
     ruby_table = engine.build_caption_ruby_table(captions)
 
     # Generate & save both 9:16 TikTok Portrait Cover PNG and 16:9 YouTube Thumbnail PNG (+ cover.jpg)
@@ -2562,13 +2607,13 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
 
         frame, is_hook, is_chap = engine.render_visual_at(s_idx, local_t, s_dur, moment, frame_idx=f_idx)
 
-        # Subtle cross-dissolve between archival scenes (never smear into or out of crisp Chapter Card cuts)
+        # Subtle linear-light archival cross-dissolve between scenes (never smear into or out of crisp Chapter Card cuts)
         if s_idx > 0 and not has_chap and local_t < scene_fade:
             p_start, p_end = intervals[s_idx - 1]
             p_frame, _, _ = engine.render_visual_at(
                 s_idx - 1, moment - p_start, max(0.1, p_end - p_start), moment, frame_idx=f_idx
             )
-            frame = Image.blend(p_frame, frame, ease(local_t / scene_fade))
+            frame = linear_film_dissolve(p_frame, frame, local_t / scene_fade)
 
         # Cinema v6.1: ALWAYS show Furigana subtitles during Opening Hook too; hide only on 1.7s Chapter Cards
         if captions and not is_chap:
@@ -2589,10 +2634,9 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
                     keywords=engine.keywords,
                 )
 
-        # Smooth 0.55s fade-to-dark at final end of documentary
+        # Smooth 0.55s linear-light fade-to-dark at final end of documentary
         if duration - moment < 0.55:
-            edge = ease(max(0.0, (duration - moment) / 0.55))
-            frame = Image.blend(bg_dark_frame, frame, edge)
+            frame = linear_film_dissolve(bg_dark_frame, frame, max(0.0, (duration - moment) / 0.55))
         return frame
 
     from . import sharded

@@ -1,0 +1,844 @@
+{
+  "version": "8.1",
+  "system_name": "Tokyo Studio v8.1 — Japanese TikTok & YouTube Growth, SEO & 48h Self-Learning Analytics Playbook",
+  "updated_at": "2027-01-01",
+  "timezone_reference": {
+    "target_market_tz": "Asia/Tokyo (JST, UTC+9)",
+    "operator_tz": "Asia/Ho_Chi_Minh (ICT, UTC+7)",
+    "vn_offset_from_jst_hours": -2,
+    "pre_window_rule": "Publish 15-30 minutes before peak active surge so initial 200-300 test impressions hit core target viewers, then post the channel's pinned comment within 2 minutes."
+  },
+  "algorithm_principles_2025_2027": {
+    "tiktok_japan": [
+      "3-second hold rate is the primary initial test-pool filter (200-300 views); 0.0-1.5s visual motion + instant text hook are mandatory for muted commuters.",
+      "Full watch rate (completion/re-watch) and Save rate (bookmarks) outrank passive likes for secondary and tertiary For-You feed push.",
+      "Comment velocity and reply threads signal active community value; posting a natural creator pinned comment within 2 minutes breaks the 0-comment ice and doubles comment rate.",
+      "Hashtags act as AI topic-classification signals (optimal 4-5 tiered tags); generic spam tags (#fyp, #おすすめ, #バズりたい) confuse niche targeting and invite spam suppression.",
+      "Audio quality & originality checks actively cap noisy or brickwall mixes (`背景のノイズを減らす`, SNR05 < 13.0 dB) around 150-250 views even when retention is strong (LAW-01)."
+    ],
+    "youtube_shorts_japan": [
+      "Viewed-vs-Swiped-Away rate (first 1-3 seconds) plus Average Percentage Viewed (target >= 80-100% on 60s Shorts via clean loop structure) drive shelf expansion.",
+      "Session satisfaction (saves, comments, follow-up channel views) and creator originality carry heavier weight in 2025-2027 than raw view count.",
+      "Use 3-5 topic-accurate tags including #Shorts on YouTube upload only; align title, spoken audio keywords, and on-screen Japanese telops for YouTube Search SEO."
+    ]
+  },
+  "global_banned_spam_tags": [
+    "#fyp",
+    "#foryou",
+    "#foryoupage",
+    "#おすすめ",
+    "#おすすめにのりたい",
+    "#おすすめに乗りたい",
+    "#バズりたい",
+    "#バズれ",
+    "#運営さん大好き",
+    "#拡散希望",
+    "#伸びろ",
+    "#フォロバ100",
+    "#相互フォロー",
+    "#tiktokjapan"
+  ],
+  "global_caption_rules": {
+    "hashtag_count_range": [4, 5],
+    "deliver_batch_max_hashtags": 5,
+    "deliver_batch_filename_max_chars": 140,
+    "pinned_comment_window_minutes": 2,
+    "global_forbidden_leaks": [
+      "credits.txt",
+      "TODO",
+      "FIXME",
+      "http://",
+      "https://",
+      "ChatGPT",
+      "Gemini",
+      "プロンプト",
+      "AIが作成"
+    ]
+  },
+  "kpi_benchmarks_48h": {
+    "short_9x16": {
+      "duration_target_s": [60, 69],
+      "hold_3s_pct": {
+        "critical_below": 50.0,
+        "target": 62.0,
+        "breakout": 72.0
+      },
+      "avg_watch_s": {
+        "critical_below": 15.0,
+        "target": 22.0,
+        "breakout": 32.0
+      },
+      "full_watch_pct": {
+        "critical_below": 10.0,
+        "target": 18.0,
+        "breakout": 30.0
+      },
+      "like_rate_pct": {
+        "critical_below": 1.5,
+        "target": 3.5,
+        "breakout": 6.0
+      },
+      "save_rate_pct": {
+        "critical_below": 0.5,
+        "target": 1.2,
+        "breakout": 3.0
+      },
+      "comment_rate_pct": {
+        "critical_below": 0.1,
+        "target": 0.3,
+        "breakout": 0.8
+      },
+      "share_rate_pct": {
+        "critical_below": 0.1,
+        "target": 0.3,
+        "breakout": 0.8
+      },
+      "views_suppression_ceiling": 250,
+      "views_breakout_min": 3000
+    },
+    "long_16x9": {
+      "duration_target_s": [360, 510],
+      "hold_3s_pct": {
+        "critical_below": 55.0,
+        "target": 68.0,
+        "breakout": 78.0
+      },
+      "hold_15s_pct": {
+        "critical_below": 45.0,
+        "target": 60.0,
+        "breakout": 72.0
+      },
+      "avg_watch_s": {
+        "critical_below": 90.0,
+        "target": 150.0,
+        "breakout": 240.0
+      },
+      "full_watch_pct": {
+        "critical_below": 12.0,
+        "target": 22.0,
+        "breakout": 35.0
+      },
+      "like_rate_pct": {
+        "critical_below": 2.0,
+        "target": 4.0,
+        "breakout": 7.0
+      },
+      "save_rate_pct": {
+        "critical_below": 0.8,
+        "target": 2.0,
+        "breakout": 4.5
+      },
+      "comment_rate_pct": {
+        "critical_below": 0.15,
+        "target": 0.4,
+        "breakout": 1.0
+      },
+      "share_rate_pct": {
+        "critical_below": 0.15,
+        "target": 0.4,
+        "breakout": 1.0
+      },
+      "views_suppression_ceiling": 250,
+      "views_breakout_min": 2500
+    },
+    "diagnostic_matrix": [
+      {
+        "code": "AUDIO_OR_QUALITY_SUPPRESSION",
+        "severity": "CRITICAL",
+        "pattern": "Explicit platform quality/noise flag (e.g. `背景のノイズを減らす`) OR views < 250 while retention is solid (Short: avg_watch_s >= 14s or full_watch_pct >= 12%; Long: avg_watch_s >= 90s or full_watch_pct >= 12%).",
+        "root_cause": "Platform quality/audio-noise/originality suppression capped distribution inside the initial 200-view test pool (LAW-01 / LAW-11).",
+        "exact_fixes": [
+          "Audit decoded PCM Speech-to-Bed SNR05 >= 13.0 dB, integrated loudness in [-17.5, -12.0] LUFS (linear 2-pass), and True Peak <= -0.5 dBTP.",
+          "Remove drone/hiss/high-frequency flute peaks competing with vocal Mid band (1.2-2.8 kHz); verify clean Stereo Mid-Side ducking.",
+          "Inspect visual originality, AI-artifact glitches, watermarks, and TTS misreadings via Gate 5 multimodal audio listen-back before re-upload."
+        ]
+      },
+      {
+        "code": "HOOK_DROP",
+        "severity": "HIGH",
+        "pattern": "Short hold_3s_pct < 50% (or avg_watch_s < 8s when 3s unavailable); Long hold_3s_pct < 55% (or avg_watch_s < 35s).",
+        "root_cause": "Viewers swiped away during 0.0-3.0s due to weak opening conflict, static Frame-0 freeze, low-contrast 35% mobile cover, or Scene-1 text clutter (LAW-02 / LAW-03 / LAW-04 / LAW-05).",
+        "exact_fixes": [
+          "Replace opening sentence with a <=36-char paradox/number/conflict hook at 0.0s (zero textbook preamble or static book holds > 2.2s).",
+          "Verify Frame-0 pixel motion delta >= 0.85 (t=0.04s->0.60s) and high-contrast 35% mobile cover legibility (>=70px headline, zero white-on-white or dark gloom).",
+          "Eliminate triple-stacked Scene-1 text blocks and confirm instant visual focal subject (real human face, bold Yen figure, or live moving polygon)."
+        ]
+      },
+      {
+        "code": "MID_DRAG",
+        "severity": "HIGH",
+        "pattern": "Initial hook holds (Short hold_3s_pct >= 50%; Long >= 55%) BUT avg_watch_s < 15s (Short) / < 90s (Long) OR full_watch_pct < 12%.",
+        "root_cause": "Mid-body pacing drag, Wikipedia-style fact cramming (LAW-12), repetitive rephrasing, missing muted subtitles (LAW-10), or bloated >70s runtime (LAW-05).",
+        "exact_fixes": [
+          "Enforce Bucket A (3-4 human spoken beats, 60-66s Short pacing) vs Bucket B (move legal/dimension/date footnotes to caption).",
+          "Inject a fresh visual/narrative reversal every 10-15s (Short) or 90s chapter pivot (Long) and cut redundant summary sentences.",
+          "Audit muted commuter readability: continuous subtitles with zero section-banner blackout and crisp TTS cadence."
+        ]
+      },
+      {
+        "code": "NO_COMMENT_CTA",
+        "severity": "MEDIUM",
+        "pattern": "Strong retention (full_watch_pct >= 18% OR Short avg_watch_s >= 18s / Long >= 120s) YET comments == 0 or comment_rate_pct < 0.1% (Short) / < 0.15% (Long).",
+        "root_cause": "Video closed cleanly without a 1-focus debate/empathy prompt, or owner missed posting a pinned seed comment within 2 minutes of publishing.",
+        "exact_fixes": [
+          "End caption with ONE specific, low-friction Japanese question (choice, local comparison, memory recall, or single emoji cue like 🌙 for K12).",
+          "Post a channel-native pinned comment within 2 minutes of publishing to break the 0-comment ice and reply to the first 5 viewer comments.",
+          "Leave a deliberate conversational hook ('あなたならどう判断しますか？' / 'あなたの地元では？') instead of closing every angle with a moralizing lecture."
+        ]
+      },
+      {
+        "code": "BREAKOUT_WINNER",
+        "severity": "POSITIVE",
+        "pattern": "Zero quality flags + views >= breakout threshold (3,000 Short / 2,500 Long) OR exceeds target hold_3s, avg_watch, full_watch, and engagement simultaneously.",
+        "root_cause": "Topic-hook-visual-audio alignment achieved algorithmic secondary push on Japanese FYP/Shorts feeds.",
+        "exact_fixes": [
+          "Promote opening hook and beat rhythm into docs/CALIBRATION-MEMORY.json as a channel 9.0 few-shot anchor.",
+          "Queue a high-affinity Part 2 or sister-angle topic in Gate 1 within 7 days while channel audience cluster is warm.",
+          "Pin a follow-up question or top viewer comment to extend comment-thread velocity for 72h+ tail views."
+        ]
+      }
+    ]
+  },
+  "channels": {
+    "K01": {
+      "channel_id": "K01",
+      "name": "K01 — Hoàng thất & Chính trị gia Nhật (magazine)",
+      "format": "short_9x16",
+      "style": "magazine",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "45〜68歳の政治・昭和平成史に関心のある会社員管理職・シニア男女（通勤電車での無音視聴＋夕食後リビングでのじっくり視聴）＋歴史トリビア好きの20〜30代層。",
+      "default_publish_slot": {
+        "jst_time": "19:45",
+        "vn_time": "17:45",
+        "window_label": "Evening News & Post-Dinner Living Room Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Evening Living Room Prime (Primary)",
+          "jst_range": "19:30-21:00",
+          "vn_range": "17:30-19:00",
+          "recommended_jst": "19:45",
+          "recommended_vn": "17:45",
+          "audience_state_jp": "夕食後〜ニュース視聴前後にスマホ・タブレットで昭和平成史をじっくり見る時間帯"
+        },
+        {
+          "slot_name": "Morning Commute Train (Secondary)",
+          "jst_range": "07:30-08:30",
+          "vn_range": "05:30-06:30",
+          "recommended_jst": "07:45",
+          "recommended_vn": "05:45",
+          "audience_state_jp": "通勤電車内で無音または小音量で政治・時事系ショートをチェックする時間帯"
+        }
+      ],
+      "best_days_of_week": ["Tue", "Thu", "Sat", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#日本史", "#政治"],
+        "tier2_niche": ["#昭和史", "#平成史", "#現代史", "#皇室"],
+        "tier3_topic_specific_guidance": "事件名・内閣名・歴史人物名などの固有名詞タグを1〜2個入れる（例: #五一五事件 #郵政解散 #沖縄返還）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ末尾に #Shorts を1個追加（TikTokでは #Shorts を入れず5枠を日本語SEOに使う）。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#戦国時代", "#織田信長"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [検索SEOフック要約]: 45字以内で事件年号・人物名・逆説的事実を1文提示",
+          "2行目 [Bucket B 史料補足]: 読み上げ本文から分離した年号・条文・一次史料注記を簡潔に1行記載",
+          "3行目 [1点集中議論CTA]: 当時の記憶や現代との比較を尋ねる自然な問いかけ（？で締める）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3固有名詞×1〜2）"
+        ],
+        "max_chars_total": 240,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "戦国",
+          "織田信長",
+          "豊臣秀吉",
+          "徳川家康",
+          "関ヶ原",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "1932年・五・一五事件、現職総理暗殺でなぜ死刑がゼロだったのか。\n※補足：事件は1932年5月、軍法会議の判決は1933年（陸海軍それぞれ禁錮刑）。\n当時の世論と司法の判断、今の時代から見てどう感じますか？\n#日本史 #昭和史 #現代史 #五一五事件 #犬養毅"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}当時のニュースや世間の空気をリアルタイムで覚えていた方はいますか？今の政治と比べてどう感じたか、ぜひ一言教えてください！",
+        "{topic_prefix}もし現代の日本で同じ局面に直面したら、世論はどう動いたと思いますか？率直なご意見をコメント欄でお聞かせください。",
+        "{topic_prefix}動画では尺の都合で割愛した裏話や、次に深掘りしてほしい昭和・平成の政局テーマがあればぜひ教えてください！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 18,
+        "min_font_px": 74,
+        "contrast_rule": "鮮明な実在写真＋深紅の年代バッジ（#C8102E）＋白抜き明朝体＋黒ドロップシャドウ。途中字幕の焼き込み・白紙テンプレ感・AI生成絵は厳禁。",
+        "visual_focus": "実在政治家・歴史人物の強い目線が入った顔クローズアップ（LAW-07実証ベースライン）。",
+        "safe_zone_notes": "右端アイコン列（x>=920px）と下部キャプション帯（y>=1520px）に年代バッジや重要文字を絶対に置かない。"
+      }
+    },
+    "K05": {
+      "channel_id": "K05",
+      "name": "K05 — Kinh tế thực chiến & Thuế Yên (fushi)",
+      "format": "short_9x16",
+      "style": "fushi",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "25〜49歳の日本の会社員・共働き子育て世帯・経理/人事関心層（通勤電車・昼休み・夜の家計チェック時に『保存して見返す』実益層）。",
+      "default_publish_slot": {
+        "jst_time": "12:15",
+        "vn_time": "10:15",
+        "window_label": "Salaryman Lunch Break (VN-Friendly Primary)"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Morning Commute Train",
+          "jst_range": "07:30-08:30",
+          "vn_range": "05:30-06:30",
+          "recommended_jst": "07:45",
+          "recommended_vn": "05:45",
+          "audience_state_jp": "満員電車で無音視聴しつつ、手取り・控除・税金の保存ネタをブックマークする時間帯"
+        },
+        {
+          "slot_name": "Salaryman Lunch Break (Primary)",
+          "jst_range": "12:00-12:45",
+          "vn_range": "10:00-10:45",
+          "recommended_jst": "12:15",
+          "recommended_vn": "10:15",
+          "audience_state_jp": "昼休みにスマホでお金・給与・転職・社保の豆知識を一気見し保存・同僚シェアする時間帯"
+        },
+        {
+          "slot_name": "Evening Budget & Tax Review",
+          "jst_range": "20:30-21:30",
+          "vn_range": "18:30-19:30",
+          "recommended_jst": "20:45",
+          "recommended_vn": "18:45",
+          "audience_state_jp": "夕食後・家計簿チェック時に夫婦で共有・保存されやすいゴールデンタイム"
+        }
+      ],
+      "best_days_of_week": ["Mon", "Wed", "Thu", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#お金の勉強", "#節約"],
+        "tier2_niche": ["#手取り", "#社会保険", "#税金対策", "#会社員"],
+        "tier3_topic_specific_guidance": "制度名・金額ラインの具体検索語を1〜2個入れる（例: #退職日 #ボーナス社保 #年収の壁 #確定申告）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。検索流入のため具体的な円・制度名をタイトル冒頭に置く。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#副業で稼ぐ", "#不労所得"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [円・損得フック要約]: 具体的な金額差（〇万円）と制度名で検索意図を直撃",
+          "2行目 [Bucket B FP詳細注記]: 協会けんぽ率・小の月条件・例外ケースなどの詳細早見メモ（保存価値の核）",
+          "3行目 [保存＋職場共感CTA]: 保存を促しつつ『あなたの職場・実体験では？』と1点集中で問いかける（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3制度語×1〜2）"
+        ],
+        "max_chars_total": 260,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "マインドセット",
+          "稼ぐ力を磨け",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "退職日たった1日差で、賞与の社会保険料が約15万円変わります。\n※保存メモ：月末退職は当月分徴収、月末前日退職は原則翌月喪失（協会けんぽ40歳未満約14.1%／40歳以上約15.0%・国保切替や通常月差に注意）。\nこのルール、転職や退職前に知っていましたか？\n#お金の勉強 #手取り #社会保険 #退職日 #ボーナス"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}※保存した方へ：ご自身の状況（扶養・年齢・健康保険組合の料率）で金額が少し変わるので、給与明細と照らし合わせてみてください！一番びっくりした控除はどれですか？",
+        "{topic_prefix}正直、日本の税金や社会保険のルールって学校でも会社でも教えてくれませんよね…！過去に『知らずに損した』経験があればぜひ教えてください。",
+        "{topic_prefix}次に数字で徹底比較してほしいお金の罠（退職金・医療費控除・扶養の壁・ふるさと納税など）があればコメントでリクエストしてください！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 20,
+        "min_font_px": 76,
+        "contrast_rule": "白背景カバーに76〜82px特大黒ゴシック＋深紅帯（#C8102E）＋白文字強調（LAW-03）。50px小文字浮遊や白地×白文字は即KILL。",
+        "visual_focus": "具体的な『〇〇万円』『〇％』の巨大数字＋皮肉の効いた昭和風刺イラストを35%縮小でも一撃判読できる構図。",
+        "safe_zone_notes": "章見出し表示中も下部発話字幕を絶対に消さない（LAW-10：無音通勤視聴者保護）。"
+      }
+    },
+    "K10": {
+      "channel_id": "K10",
+      "name": "K10 — Bí ẩn lịch sử & Cấm địa Nhật (misuteri)",
+      "format": "short_9x16",
+      "style": "misuteri",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "22〜44歳の都市伝説・日本古代史・禁足地・オーパーツファン（22時以降にイヤホン装着で没入視聴する夜間リピーター層）。",
+      "default_publish_slot": {
+        "jst_time": "22:15",
+        "vn_time": "20:15",
+        "window_label": "Nocturnal Mystery & Earphone Immersion Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Late-Night Mystery Immersion (Primary)",
+          "jst_range": "22:00-23:30",
+          "vn_range": "20:00-21:30",
+          "recommended_jst": "22:15",
+          "recommended_vn": "20:15",
+          "audience_state_jp": "照明を落とした自室でイヤホンを付け、オカルト・禁足地・歴史ミステリーを一気見する最強時間帯"
+        },
+        {
+          "slot_name": "Deep Night Bedtime Scroll (Secondary)",
+          "jst_range": "23:30-00:30",
+          "vn_range": "21:30-22:30",
+          "recommended_jst": "23:45",
+          "recommended_vn": "21:45",
+          "audience_state_jp": "競合投稿が減り、少しゾクッとする濃い歴史の謎にコメント議論が集まりやすい深夜帯"
+        }
+      ],
+      "best_days_of_week": ["Thu", "Fri", "Sat"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#都市伝説", "#ミステリー"],
+        "tier2_niche": ["#日本の謎", "#禁足地", "#古代史", "#歴史ミステリー"],
+        "tier3_topic_specific_guidance": "遺跡名・古墳名・神話固有名詞を1〜2個入れる（例: #与那国島海底遺跡 #仁徳天皇陵 #出雲大社）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。地名・遺跡名を冒頭に明記して検索再生を拾う。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#心霊動画", "#閲覧注意"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [鳥肌フック要約]: 実在場所＋人間サイズ比喩＋未解明の違和感を1文提示",
+          "2行目 [Bucket B 史料・学説補足]: 寸法レンジ・年代・人工説/自然説の出典メモ（Wikipedia朗読回避）",
+          "3行目 [3択または2択の推理CTA]: 視聴者が自説を書きたくなる1問（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3遺跡/場所名×1〜2）"
+        ],
+        "max_chars_total": 240,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "巨大墓",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "与那国島の海底に眠るビル8階分の巨石階段、人工遺跡か自然の造形か。\n※補足：全長約100m・高さ約25m。砂岩の節理とする自然説と、階段・排水溝跡とする人工説が今も対立。\nあなたは①人工遺跡 ②自然地形 ③自然を人が加工、どれだと思いますか？\n#都市伝説 #歴史ミステリー #日本の謎 #与那国島海底遺跡 #古代史"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}あなたは『自然の偶然』派ですか、それとも『記録から消された人工の痕跡』派ですか？理由も一言あればぜひ教えてください！",
+        "{topic_prefix}日本各地にはまだ調査が禁じられた場所や謎の遺跡がいくつもあります。次に調べてほしい禁足地・古代史ミステリーはありますか？",
+        "{topic_prefix}ちなみに現地を訪れたことがある方や、地元の伝承を知っている方がいればぜひコメント欄で教えてください！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 16,
+        "min_font_px": 110,
+        "contrast_rule": "鮮烈な朱赤/紅タイトル（#E61C24）＋白縁取り＋難読語ルビ。中央大見出しは3.0〜3.8秒で潔く解除し、暗部潰れ（平均輝度<45）を避ける。",
+        "visual_focus": "禁足地・古墳・海底巨石など『主役の異物』を0.0秒から鮮明に見せる（兵馬俑など時代考証ミス厳禁）。",
+        "safe_zone_notes": "音声ノイズ警告（LAW-01）対策としてBGMの低域ドローンを抑え、SNR05 >= 13.0 dBを絶対厳守。"
+      }
+    },
+    "K11": {
+      "channel_id": "K11",
+      "name": "K11 — Địa lý Thế giới (chiri / world)",
+      "format": "short_9x16",
+      "style": "chiri",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "18〜47歳の大学生・旅行好き社会人・世界地図/地政学トリビアファン（帰宅電車・夕食前後に高速テンポ雑学を流し見＆ツッコミ投稿する層）。",
+      "default_publish_slot": {
+        "jst_time": "19:15",
+        "vn_time": "17:15",
+        "window_label": "After-Work & Student Evening Discovery Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Evening Commute & Student Prime (Primary)",
+          "jst_range": "18:30-21:00",
+          "vn_range": "16:30-19:00",
+          "recommended_jst": "19:15",
+          "recommended_vn": "17:15",
+          "audience_state_jp": "通学・退勤電車から帰宅後にかけて、視覚的インパクトのある地図雑学が最もシェア・コメントされやすい時間帯"
+        },
+        {
+          "slot_name": "Campus & Office Lunch Break (Secondary)",
+          "jst_range": "12:00-13:00",
+          "vn_range": "10:00-11:00",
+          "recommended_jst": "12:20",
+          "recommended_vn": "10:20",
+          "audience_state_jp": "大学生の講義合間や社会人の昼休みにスマホ地図アプリで検証しながら見られる時間帯"
+        }
+      ],
+      "best_days_of_week": ["Tue", "Thu", "Fri", "Sat"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#雑学", "#豆知識"],
+        "tier2_niche": ["#世界地図", "#世界地理", "#地政学", "#地図雑学"],
+        "tier3_topic_specific_guidance": "比較対象の地域・国名・図法名を1〜2個入れる（例: #メルカトル図法 #南米 #チリ #グリーンランド）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。絶対に日本国内テンプレタグ（#都道府県 等）を混ぜない。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#都道府県", "#日本地理"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [視覚錯覚フック]: 世界地図の常識を覆す比較1文（日本の読者目線の文脈を明確に）",
+          "2行目 [Bucket B GISデータ補足]: 緯度経度・実面積比・スマホ地図での検証手順を1行で記載",
+          "3行目 [地図ツッコミCTA]: 次に重ねて比較してほしい国・大陸や驚いた錯覚を問う1問（？）※国内テンプレ禁止",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3国/図法名×1〜2）"
+        ],
+        "max_chars_total": 220,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "あなたの県では",
+          "あなたの県",
+          "都道府県",
+          "海なし県",
+          "credits.txt"
+        ],
+        "example_ja": "南米の西海岸・チリは、アメリカの東海岸・ニューヨークより東にあります。\n※GIS検証：NY（西経74度）の真南はコロンビア〜ペルー内陸、チリ首都サンティアゴは西経70度。\nスマホの地図アプリで今すぐ確認して驚いた人、次に比べてほしい国はどこですか？\n#雑学 #世界地図 #世界地理 #地政学 #チリ"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}これ、スマホの地図アプリをそのまま真南にスクロールすると本当に一発で分かります！次に『日本と重ねてほしい国・大陸』はどこですか？",
+        "{topic_prefix}学校の壁に貼ってあった世界地図のせいで、ずっと勘違いしていた地理トリビアって他にもありますか？ぜひコメントで教えてください！",
+        "{topic_prefix}地理ガチ勢の方へ：一番『メルカトル図法の罠がエグい』と思う国や海域はどこだと思いますか？"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 18,
+        "min_font_px": 74,
+        "contrast_rule": "高精細衛星マップに鮮明な白/黄ボーダーの等積ポリゴン重ね＋太縁取り太ゴシック。途中字幕の焼き込み禁止。",
+        "visual_focus": "0.0秒から球面ドラッグが即動く等積ポリゴン比較＋250国旗バッジ（Frame-0静止フリーズ禁止・LAW-02）。",
+        "safe_zone_notes": "右アイコン列（x>=920px）に国名ラベルや距離数値を被せない。"
+      }
+    },
+    "K12": {
+      "channel_id": "K12",
+      "name": "K12 — Tâm lý & Chữa lành Anime (kotoba)",
+      "format": "short_9x16",
+      "style": "kotoba",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "25〜56歳の働く女性・共働き子育て中の母親・医療/介護職など（22:30〜23:30の暗い寝室・画面明るさ30%で心を静め保存する高保存率層）。",
+      "default_publish_slot": {
+        "jst_time": "22:45",
+        "vn_time": "20:45",
+        "window_label": "22:30-23:30 Dark Bedroom Healing Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Dark Bedroom Wind-Down (Primary)",
+          "jst_range": "22:30-23:30",
+          "vn_range": "20:30-21:30",
+          "recommended_jst": "22:45",
+          "recommended_vn": "20:45",
+          "audience_state_jp": "家事や仕事を終え、暗い寝室で布団に入りながら心を落ち着ける言葉動画を保存するゴールデン帯"
+        },
+        {
+          "slot_name": "Afternoon Quiet Break (Secondary)",
+          "jst_range": "14:00-15:30",
+          "vn_range": "12:00-13:30",
+          "recommended_jst": "14:30",
+          "recommended_vn": "12:30",
+          "audience_state_jp": "主婦層・シフト勤務者が午後のひと息つく時間に静かに視聴・保存するサブ時間帯"
+        }
+      ],
+      "best_days_of_week": ["Wed", "Thu", "Fri", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#心理学", "#名言"],
+        "tier2_niche": ["#人間関係", "#心の言葉", "#大人の人間関係", "#HSP"],
+        "tier3_topic_specific_guidance": "具体的な感情・場面語を1〜2個入れる（例: #優しい人 #気疲れ #夜のひとりごと #距離感）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。押し付けがましい自己啓発タグ（#成功法則 等）は避ける。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#成功法則", "#メンヘラ"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [静かな共感フック]: 23:30の寝室にそっと届くやさしい『です・ます』1文",
+          "2行目 [Bucket B 心の保存メモ]: 読み返したくなる1行の静かな気づき（AI自己啓発常套句ゼロ）",
+          "3行目 [低負荷絵文字/共感CTA]: 本文と完全一致させた『🌙』合図または優しい問いかけ（？/🌙）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3感情場面×1〜2）"
+        ],
+        "max_chars_total": 210,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?", "🌙"],
+        "forbidden_leaks": [
+          "静かなSOS",
+          "本当の強さとは",
+          "弱さではありません",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "玄関の鍵を回す前、30秒だけ動けなくなる夜、ありませんか。\n周りに笑顔を配り続けた日ほど、ひとりの時間は思ったより静かです。\n今日もお疲れさまでした。同じ気持ちの夜なら、コメント欄に「🌙」だけ置いていってくださいね。\n#心理学 #人間関係 #心の言葉 #気疲れ #優しい人"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}今夜もし少しだけ心が疲れていたら、言葉にしなくても大丈夫です。よかったら「🌙」だけそっと置いていってくださいね。",
+        "{topic_prefix}人に優しくしすぎて自分の気持ちを後回しにしてしまう瞬間、ふと苦しくなりますよね。今の本音を一言だけ吐き出していきませんか？",
+        "{topic_prefix}また同じ気持ちになった夜に見返せるよう、必要なら保存しておいてくださいね。今日一番がんばったこと、ひとつだけ教えてください。"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 18,
+        "min_font_px": 62,
+        "contrast_rule": "明るさ30%の暗いスマホ画面でもスッと読める温かな水彩明度＋62px明朝字幕＋自然なぼかし背景幕（白飛び・薄字幕・点滅フェード禁止・LAW-05）。",
+        "visual_focus": "静かな窓辺・帰り道・水彩アニメの繊細な光と余白（静的な本表紙の3秒超フリーズは禁止、2.2秒以内で感情が動く絵へ入る）。",
+        "safe_zone_notes": "下部安全帯（y約1280）に字幕を固定し、キャラクターの目・口へ絶対に文字を被せない。"
+      }
+    },
+    "K13": {
+      "channel_id": "K13",
+      "name": "K13 — Gia đình & Vợ chồng 35mm (otona)",
+      "format": "short_9x16",
+      "style": "otona",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "34〜58歳の既婚男女・子育て落ち着いた主婦層・結婚20〜30年目の会社員男性（家事終了後の21:00〜22:30に共感いいね・本音コメントが集まる層）。",
+      "default_publish_slot": {
+        "jst_time": "21:30",
+        "vn_time": "19:30",
+        "window_label": "Post-Chores Married-Couple Empathy Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Post-Chores Evening Reflection (Primary)",
+          "jst_range": "21:00-22:30",
+          "vn_range": "19:00-20:30",
+          "recommended_jst": "21:30",
+          "recommended_vn": "19:30",
+          "audience_state_jp": "夕食・洗い物・入浴が終わった既婚層が、夫婦の本音ドラマに深く共感してコメント欄に体験談を書く最強時間帯"
+        },
+        {
+          "slot_name": "Housewife Mid-Morning Pause (Secondary)",
+          "jst_range": "10:00-11:30",
+          "vn_range": "08:00-09:30",
+          "recommended_jst": "10:30",
+          "recommended_vn": "08:30",
+          "audience_state_jp": "朝の家事が一段落した主婦層がゆっくり動画を完走し、共感コメントを残しやすい午前サブ帯"
+        }
+      ],
+      "best_days_of_week": ["Wed", "Fri", "Sat", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#夫婦", "#家族"],
+        "tier2_niche": ["#夫婦の日常", "#夫婦関係", "#大人の人間関係", "#結婚生活"],
+        "tier3_topic_specific_guidance": "共感シーンの具体語を1〜2個入れる（例: #家事分担 #熟年離婚 #名もなき家事 #夫婦の会話）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。過激な煽りタグよりリアルな日常共感ワードを優先。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#スカッと", "#修羅場"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [会話フック要約]: 夫婦のリアルな一言（0.0秒の衝突・すれ違い）をそのまま切り出す",
+          "2行目 [Bucket B 余韻メモ]: どちらか一方を悪者にしない等身大の気づきを1行",
+          "3行目 [本音体験談CTA]: 既婚層が『うちも同じ』と語りたくなる1問（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3日常語×1〜2）"
+        ],
+        "max_chars_total": 220,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "無職だ",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "「皿洗い、手伝おうか？」その一言に、思わず手が止まった夜。\n悪気がないと分かっているからこそ、言葉にするのが一番むずかしい。\nあなたの家でも、悪気ない一言にモヤッとした経験はありますか？\n#夫婦 #夫婦の日常 #夫婦関係 #家事分担 #結婚生活"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}『悪気がないのは分かってるんだけど…』って瞬間、本当にありますよね。ご家庭で思わずハッとした一言があればぜひ教えてください！",
+        "{topic_prefix}妻目線と夫目線で見え方がぜんぜん違いますよね。みなさんはこの会話、どちらの気持ちにより共感しましたか？",
+        "{topic_prefix}結婚〇年目ですか？『うちはこうやって乗り越えた』『まだ言い出せていない』など、みなさんのリアルな声をぜひ聞かせてください。"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 16,
+        "min_font_px": 72,
+        "contrast_rule": "Kodak Portra 35mm調の温かな生活光（平均輝度>=95、陰鬱な暗画面禁止）。Scene 1での上部カード＋重複字幕＋下部ピル三重衝突は即KILL（LAW-04）。",
+        "visual_focus": "小津・是枝調の後ろ姿・肩越し・シンクの手元・湯気など生活感ある実写シネマ（AI口元アップ回避）。",
+        "safe_zone_notes": "下部和紙ピルは結末シーン限定。冒頭でオチをネタバレさせない。"
+      }
+    },
+    "K14": {
+      "channel_id": "K14",
+      "name": "K14 — Địa lý 47 Tỉnh Nhật (chiri / japan)",
+      "format": "short_9x16",
+      "style": "chiri",
+      "platforms": ["TikTok", "YouTube Shorts"],
+      "target_demographic_jp": "20〜50歳の全国47都道府県視聴者・地元愛の強い地方出身者・首都圏通勤SE・地理雑学ファン（コメント率30%超を狙う地元ツッコミ層）。",
+      "default_publish_slot": {
+        "jst_time": "18:45",
+        "vn_time": "16:45",
+        "window_label": "Nationwide Commute Home & Local Pride Prime"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Commute Home & Dinner Scroll (Primary)",
+          "jst_range": "18:30-21:00",
+          "vn_range": "16:30-19:00",
+          "recommended_jst": "18:45",
+          "recommended_vn": "16:45",
+          "audience_state_jp": "全国の学生・社会人が帰宅中に地元比較マップを見て即コメント・地元友達へシェアする最強時間帯"
+        },
+        {
+          "slot_name": "Weekend Noon Discovery (Secondary)",
+          "jst_range": "11:30-13:00",
+          "vn_range": "09:30-11:00",
+          "recommended_jst": "12:00",
+          "recommended_vn": "10:00",
+          "audience_state_jp": "休日の移動・ドライブ前後に都道府県トリビアが伸びやすい日中サブ帯"
+        }
+      ],
+      "best_days_of_week": ["Wed", "Fri", "Sat", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#雑学", "#日本"],
+        "tier2_niche": ["#都道府県", "#日本地理", "#47都道府県", "#地図雑学"],
+        "tier3_topic_specific_guidance": "主役の都道府県名・地方名を1〜2個入れる（例: #北海道 #岩手県 #東北 #首都圏）。",
+        "youtube_shorts_note": "YouTube Shorts投稿時のみ #Shorts を追加。主役県名をタイトル最初に入れて県民検索を取る。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#世界地図", "#海外旅行"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [全国比較フック]: 都道府県の面積・距離・地形の衝撃比較を1文で（形状と面積を正確に区別）",
+          "2行目 [Bucket B 統計・標高補足]: 面積km2・東京/香川換算・最高標高などの保存データ1行",
+          "3行目 [47都道府県地元参加CTA]: 全国の視聴者が地元県名を書きたくなる1点集中質問（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3都道府県名×1〜2）"
+        ],
+        "max_chars_total": 220,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "世界地図",
+          "たった1つの道が",
+          "1国レベル",
+          "人口は約",
+          "credits.txt"
+        ],
+        "example_ja": "北海道を本州にスライドすると、面積なら東北6県が丸ごと入ってお釣りが来ます。\n※データ：北海道約8.34万km²（東京都約38個分・香川県約44個分／オーストリアとほぼ同面積）。\nあなたの地元は何県ですか？隣県との『広さあるある』をぜひ教えてください！\n#雑学 #都道府県 #日本地理 #北海道 #東北"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}あなたの出身・在住は何県ですか？『うちの県も実はこれくらい広い／狭い！』という地元あるあるをぜひ教えてください！",
+        "{topic_prefix}次にサイズ比較・地形断面図で見てみたい都道府県はどこですか？コメントが多い県から優先して作ります！",
+        "{topic_prefix}地元の方へ：実際に車や電車で端から端まで移動すると何時間くらいかかりますか？リアルな体感距離をぜひ教えてください！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 18,
+        "min_font_px": 74,
+        "contrast_rule": "衛星地図の北端切れ目ゼロ＋鮮明な県ポリゴン＋全断面図に『海面0m・山名・標高m』の日本語数値ラベル（LAW-02）。",
+        "visual_focus": "0.0秒から主役県ポリゴンが画面内に収まったまま比較先へ滑らかに重なり始める瞬間。",
+        "safe_zone_notes": "カバーに途中字幕を焼き込まない。全国47都道府県目線で東京偏重にしない。"
+      }
+    },
+    "K08": {
+      "channel_id": "K08",
+      "name": "K08 (Long-01) — 8分でわかる日本史 (rekishi / nihonshi 16:9)",
+      "format": "long_16x9",
+      "style": "rekishi",
+      "platforms": ["TikTok (16:9 + 9:16 cover)", "YouTube"],
+      "target_demographic_jp": "29〜66歳のNHK大河ドラマ・歴史秘話ヒストリア愛好層・ビジネス戦略好きの社会人（週末夜や休日に横画面・タブレットで8分間じっくり完走する層）。",
+      "default_publish_slot": {
+        "jst_time": "20:15",
+        "vn_time": "18:15",
+        "window_label": "Weekend/Evening Lean-Back Documentary Prime (Fri/Sat/Sun)"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Weekend & Evening Lean-Back Prime (Primary)",
+          "jst_range": "19:30-22:00",
+          "vn_range": "17:30-20:00",
+          "recommended_jst": "20:15",
+          "recommended_vn": "18:15",
+          "audience_state_jp": "金・土・日の夜、ソファや書斎で横画面8分の日本史ドキュメンタリーを完走視聴する最強ゴールデン帯"
+        },
+        {
+          "slot_name": "Weekend Afternoon History Session (Secondary)",
+          "jst_range": "13:00-15:30",
+          "vn_range": "11:00-13:30",
+          "recommended_jst": "14:00",
+          "recommended_vn": "12:00",
+          "audience_state_jp": "土日の午後にタブレット・PCで歴史解説をじっくり学び、保存・高評価するサブ帯"
+        }
+      ],
+      "best_days_of_week": ["Fri", "Sat", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#日本史", "#歴史解説"],
+        "tier2_niche": ["#戦国時代", "#幕末", "#歴史ドキュメンタリー", "#日本史の謎"],
+        "tier3_topic_specific_guidance": "合戦名・武将名・時代事件名を1〜2個入れる（例: #関ヶ原の戦い #新選組 #西南戦争 #徳川家康）。",
+        "youtube_shorts_note": "YouTube長尺16:9では #Shorts を絶対に入れない。説明欄に5章タイムスタンプ（00:00〜）を追加して検索SEOを強化。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#Shorts", "#世界史"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [8分逆説フック]: 0.0秒の知的矛盾を1文で（『8分でわかる〇〇』シリーズ識別も自然に含める）",
+          "2行目 [Bucket B 史料・地形見どころ]: 3D戦場地形図・一次史料と後世伝承の切り分けポイントを1行",
+          "3行目 [歴史戦略議論CTA]: もし自分が当時の大将・参謀ならどう動いたかを問う1問（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3合戦/人物名×1〜2）"
+        ],
+        "max_chars_total": 280,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "世界史",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "【8分でわかる日本史】関ヶ原の立体地形図を見ると、徳川家康は三方を山に囲まれた袋小路にいた。\n※見どころ：南宮山周辺の西軍主力約3万が動かなかった構造と、一次史料・後世軍記の違いを3D地形図で検証。\nもしあなたが毛利・吉川の立場なら、この戦いで山を降りましたか？\n#日本史 #歴史解説 #戦国時代 #関ヶ原の戦い #徳川家康"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}8分間最後までご覧いただきありがとうございます！もしあなたが当時の現場指揮官だったら、どの決断を下したと思いますか？ぜひ戦略目線でご意見を聞かせてください。",
+        "{topic_prefix}一次史料の記録と後世の軍記物語のギャップ、奥深いですよね。次に『8分でわかる日本史』＋3D地形図で解説してほしい合戦・人物をコメントで教えてください！",
+        "{topic_prefix}今回の5章の中で一番印象に残った転換点はどこでしたか？難読地名や地形図の分かりやすさについても感想いただけると励みになります！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 16,
+        "min_font_px": 84,
+        "contrast_rule": "縦フィード用 `cover_9x16.png` 必須。墨黒（#0E0E10）×朱赤（#C8102E）×金（#D4AF37）のNetflix/NHK級重厚コントラスト＋難読漢字ルビ。",
+        "visual_focus": "歴史人物の鮮烈な肖像/古写真クローズアップ＋戦場3D地形バッジで『8分見る価値』を一瞬で伝える。",
+        "safe_zone_notes": "横16:9本編の単純トリミング厳禁（必ず専用9:16縦カバーを使用）。"
+      }
+    },
+    "K06": {
+      "channel_id": "K06",
+      "name": "K06 (Long-02) — 8分でわかる世界史 (rekishi / sekaishi 16:9)",
+      "format": "long_16x9",
+      "style": "rekishi",
+      "platforms": ["TikTok (16:9 + 9:16 cover)", "YouTube"],
+      "target_demographic_jp": "26〜55歳の『映像の世紀』ファン・国際政治/地政学に関心のあるビジネスパーソン・大学生（週末夜に横画面8分の現代史・帝国史をじっくり完走＆保存する層）。",
+      "default_publish_slot": {
+        "jst_time": "20:45",
+        "vn_time": "18:45",
+        "window_label": "Weekend/Evening Geopolitics Documentary Prime (Fri/Sat/Sun)"
+      },
+      "prime_windows_jst": [
+        {
+          "slot_name": "Weekend & Evening Documentary Prime (Primary)",
+          "jst_range": "19:30-22:00",
+          "vn_range": "17:30-20:00",
+          "recommended_jst": "20:45",
+          "recommended_vn": "18:45",
+          "audience_state_jp": "金・土・日の夜、書斎やリビングで世界史・地政学ドキュメンタリーを8分間じっくり視聴・保存する最強時間帯"
+        },
+        {
+          "slot_name": "Weekend Late-Morning Learning (Secondary)",
+          "jst_range": "11:00-13:30",
+          "vn_range": "09:00-11:30",
+          "recommended_jst": "11:30",
+          "recommended_vn": "09:30",
+          "audience_state_jp": "休日の午前〜昼に教養コンテンツとして世界史・現代戦の立体地図解説を見るサブ帯"
+        }
+      ],
+      "best_days_of_week": ["Fri", "Sat", "Sun"],
+      "hashtag_architecture": {
+        "total_count": [4, 5],
+        "tier1_broad": ["#世界史", "#歴史解説"],
+        "tier2_niche": ["#現代史", "#地政学", "#歴史ドキュメンタリー", "#映像の世紀"],
+        "tier3_topic_specific_guidance": "歴史事件・帝国・国名を1〜2個入れる（例: #ベルリンの壁 #冷戦 #ローマ帝国 #朝鮮戦争）。",
+        "youtube_shorts_note": "YouTube長尺16:9では #Shorts を絶対に入れない。タイトルに『8分でわかる』と具体的数字・地名を入れて検索流入を取る。",
+        "banned_spam_tags": ["#fyp", "#おすすめ", "#バズりたい", "#foryou", "#運営さん大好き", "#拡散希望", "#Shorts", "#日本史"]
+      },
+      "caption_formula": {
+        "structure_lines": [
+          "1行目 [0.0秒1文逆説疑問フック]: 帝国・戦争・体制崩壊の決定的矛盾を数字対比で提示",
+          "2行目 [Bucket B 一次資料・地政学補足]: 時刻タイムライン・NARA一次資料・3D世界地形図の要点を1行",
+          "3行目 [歴史ジレンマ議論CTA]: 定型AI道徳締めを排し、現場責任や歴史的選択を問う鋭い1問（？）",
+          "4行目 [階層ハッシュタグ]: 計4〜5個（Tier1×1 + Tier2×2 + Tier3事件/国名×1〜2）"
+        ],
+        "max_chars_total": 280,
+        "filename_safe_chars": 140,
+        "required_cta_markers": ["？", "?"],
+        "forbidden_leaks": [
+          "今も残る見えない壁",
+          "あなたの県では",
+          "credits.txt"
+        ],
+        "example_ja": "【8分でわかる世界史】28年間続いた155kmのベルリンの壁は、なぜ1人の官僚の言い間違いから4時間33分で崩れたのか。\n※タイムライン：18:57記者会見→21:20国境検問所殺到→23:30ゲート開放（現場責任者の越権決断）。\nもしあなたが検問所の責任者だったら、命令なしでゲートを開けられましたか？\n#世界史 #現代史 #地政学 #ベルリンの壁 #冷戦"
+      },
+      "pinned_comment_templates": [
+        "{topic_prefix}8分間最後までご視聴ありがとうございます！歴史の分岐点に立った現場責任者の判断、あなたなら同じ決断ができたと思いますか？ぜひ意見を聞かせてください。",
+        "{topic_prefix}地政学と一次資料からたどると、教科書の1行の裏にある人間の誤算が見えてきますよね。次に『8分でわかる世界史』で取り上げてほしい事件・帝国はありますか？",
+        "{topic_prefix}3D世界地形図で見た勢力変化やタイムラインで『ここが一番衝撃だった』という場面があれば、ぜひコメントで教えてください！"
+      ],
+      "cover_ctr_rules": {
+        "max_chars_headline": 16,
+        "min_font_px": 84,
+        "contrast_rule": "縦フィード用 `cover_9x16.png` 必須。映画『映像の世紀』調の高コントラスト歴史写真＋墨黒帯＋朱赤/金の極太明朝見出し。",
+        "visual_focus": "NARA等パブリックドメイン実写資料の決定的瞬間＋国旗付き3D世界地形アクセント。",
+        "safe_zone_notes": "英語・ドイツ語等の生外国語はテロップのみに留め、音声には絶対混ぜない。"
+      }
+    }
+  }
+}

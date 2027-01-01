@@ -722,6 +722,106 @@ def main() -> int:
             "v8.0 Wave C Lock: Gate 2 v8 (4W+5J, swap rotation, anti-LAW-12, SWAP_TOPIC), Gate 3 memory, Gate 5 full-res+stills, Gate 6 symmetric/kappa/hot-cold, compile_story, topic_radar & Release archive",
         ))
 
+    # 41. v8.1 Script Brain Lock ("Hard Guardrails + Soft Per-Video Soul"): Phase 0.5 Story Blueprint, script_lint, 9-style palette & anti-spam caption lint
+    from tools import script_lint as slint
+    pb_v81 = slint.load_script_playbooks()
+    lint_bad = slint.lint_script(
+        "K10",
+        "いかがでしたか？巨大墓と米ボストン大学と人口は約115万人。",
+        caption_ja="解説 credits.txt #fyp",
+    )
+    lint_good = slint.lint_script(
+        "K01",
+        "現職総理を射殺した犯人に、なぜ死刑はゼロだったのか。全国から届いたのは、減刑嘆願書と、切り落とされた指でした。"
+        "1932年（昭和7年）5月15日の夕方、海軍青年将校と陸軍士官候補生らが内閣総理大臣官邸を襲撃しました。五・一五事件です。"
+        "満76歳の犬養毅首相は座って「まあ待て、話せばわかる」と対話を求めましたが、三上卓らの「問答無用、撃て！」の声とともに銃撃され、その夜死亡しました。"
+        "事件後、世界恐慌の不景気や農村の疲弊、政党への不信から、世間では「私心がない」「国を思う純真な青年だ」とする同情論が一気に広がりました。全国から膨大な数の減刑嘆願書や血書が殺到し、自らの小指を切って送る者まで現れました。"
+        "翌1933年（昭和8年）11月9日、海軍軍法会議の判決は、死刑求刑に対し死刑ゼロ。情状酌量で首謀者でも最高禁錮15年にとどまり、恩赦などにより短期間で出所する者も相次ぎました。事件を機に政党内閣の時代、「憲政の常道」は終わり、日本は軍部支配へと突き進んでいきました。"
+        "政治への怒りが、法より「同情の空気」を優先させた日。もし現代で同じ世論が起きたら、私たちは暴力を止められるでしょうか。",
+        caption_ja="五・一五事件を振り返ります。あなたはどう思いますか？ #五一五事件 #犬養毅 #日本史 #昭和史",
+        tts_reading_map={"減刑嘆願書": "げんけいたんがんしょ", "犬養毅": "いぬかいつよし"},
+    )
+    cap_spam = kit._lint_caption("テスト動画？ #fyp #おすすめ #歴史 #雑学", genre_jp="歴史")
+    t_v81_sample = kit.build_script_tournament_prompts("K01", "テスト企画", mode="v8")
+    checks.append((
+        len(pb_v81.get("narrative_style_palette") or []) >= 8
+        and set((pb_v81.get("channels") or {}).keys()) == expected_channels
+        and not lint_bad["pass"]
+        and any("BANNED_CLICHE" in e for e in lint_bad["errors"])
+        and any("TTS_HOMOPHONE_TRAP" in e for e in lint_bad["errors"])
+        and lint_good["pass"]
+        and "STORY_BLUEPRINT_SCHEMA" in stw_v8_src and "run_blueprint" in stw_v8_src and "lint_report" in stw_v8_src
+        and "硬いテンプレ厳禁" in t_v81_sample[0]["prompt"]
+        and any("#fyp" in x for x in cap_spam),
+        "v8.1 Script Brain Lock: Phase 0.5 Per-Video Story Blueprint, 9-style palette, deterministic script_lint & spam-hashtag guard",
+    ))
+
+    # 42. v8.1 90-Topic Viral Bank & 1-Command Batch Picker (`data/viral_topic_bank.json` + `topic_radar.pick_batch_from_bank`)
+    bank_p = ROOT / "data" / "viral_topic_bank.json"
+    bank_doc = __import__("json").loads(bank_p.read_text(encoding="utf-8"))
+    bank_topics = bank_doc.get("topics") or []
+    bank_counts: dict[str, int] = {}
+    for bt in bank_topics:
+        bank_counts[bt["channel_id"]] = bank_counts.get(bt["channel_id"], 0) + 1
+    picked_b1 = tradar.pick_batch_from_bank(bank_p, batch_priority=1)
+    checks.append((
+        len(bank_topics) == 90
+        and set(bank_counts.keys()) == expected_channels
+        and all(v == 10 for v in bank_counts.values())
+        and picked_b1["selected_count"] == 9
+        and not picked_b1["missing_channels"],
+        "v8.1 90-Topic Viral Bank: 10 verified zero-duplicate topics/channel (90 total) + topic_radar --from-bank picks all 9 cleanly",
+    ))
+
+    # 43. v8.1 Visual Prompt Bible & Compiler (`data/visual_prompt_bible.json` + `tools/visual_prompt_kit.py` + Gate 3 wiring)
+    from tools import visual_prompt_kit as vpk
+    vbible = vpk.load_visual_bible()
+    k13_cs = vpk.build_character_sheet("K13", [{"role": "wife", "desc": "54yo Japanese woman, bob hair, linen apron"}], setting_en="sunlit Tokyo LDK kitchen")
+    k13_shot = vpk.compile_shot_prompt("K13", "wife pauses while washing dishes", shot_index=1, character_sheet=k13_cs, mouth_avoid=True)
+    bad_k01_p = vpk.audit_prompt_safety("K01", "AI-generated photorealistic portrait of prime minister with bold text overlay")
+    bad_k10_p = vpk.audit_prompt_safety("K10", "Chinese terracotta warriors inside dark pitch-black kofun tomb")
+    bad_k13_p = vpk.audit_prompt_safety("K13", "Married couple arguing face to face in Western granite kitchen island", is_dialogue=True)
+    g3_k13_prompt = kit.build_image_qc_prompt("K13", Path("sheet.jpg"), "夫婦の台所")
+    checks.append((
+        set((vbible.get("channels") or {}).keys()) == expected_channels
+        and k13_shot["aspect_ratio"] == "9:16"
+        and bool(k13_shot["negative_prompt"])
+        and len(bad_k01_p) >= 2
+        and len(bad_k10_p) >= 1
+        and len(bad_k13_p) >= 2
+        and ("Visual Prompt Bible" in g3_k13_prompt or "口元" in g3_k13_prompt or "Kodak Portra" in g3_k13_prompt),
+        "v8.1 Visual Prompt Bible: 9-channel specs, K13 character/mouth-avoidance compiler, safety auditor & Gate 3 Director wiring",
+    ))
+
+    # 44. v8.1 Growth, JP SEO, JST->VN Schedule & 48h KPI Diagnosis (`data/growth_seo_playbook.json` + `tools/growth_kit.py`)
+    from tools import growth_kit as gkit
+    gpb = gkit.load_growth_playbook()
+    cap_ok = gkit.audit_caption_seo("K11", "チリがNYより東？スマホ地図で確認してみて！あなたはどう思いますか？\n#世界地図 #地理 #雑学 #メルカトル図法")
+    cap_ng = gkit.audit_caption_seo("K11", "あなたの県ではどう？ credits.txt #fyp #おすすめ")
+    sched = gkit.build_publish_schedule("2027-01-03")
+    sched_md = gkit.render_publish_schedule_md(sched)
+    t48 = gkit.build_truth_48h_template("batch_2_2027_01_03", "2027-01-03")
+    diag = gkit.diagnose_48h_metrics({
+        "batch_id": "test_diag",
+        "items": [
+            {"cid": "K10", "channel": "K10", "actual": {"views": 160, "avg_watch_s": 16.0, "full_watch_pct": 14.0, "hold_3s_pct": 58.0, "likes": 1, "comments": 0, "saves": 0, "quality_flags": ["背景のノイズを減らす"]}},
+            {"cid": "K05", "channel": "K05", "actual": {"views": 220, "avg_watch_s": 4.2, "full_watch_pct": 2.0, "hold_3s_pct": 32.0, "likes": 2, "comments": 0, "saves": 1, "quality_flags": []}},
+            {"cid": "K01", "channel": "K01", "actual": {"views": 25000, "avg_watch_s": 31.0, "full_watch_pct": 34.0, "hold_3s_pct": 74.0, "likes": 900, "comments": 45, "saves": 350, "quality_flags": []}},
+        ],
+    })
+    diag_codes = {r["channel_id"]: r["bottleneck"] for r in (diag.get("channels") or [])}
+    checks.append((
+        set((gpb.get("channels") or {}).keys()) == expected_channels
+        and cap_ok["pass"] is True and cap_ng["pass"] is False
+        and len(sched.get("entries") or []) == 9
+        and "JST" in sched_md and "VN" in sched_md
+        and len(t48.get("items") or []) == 9
+        and diag_codes.get("K10") == "AUDIO_OR_QUALITY_SUPPRESSION"
+        and diag_codes.get("K05") == "HOOK_DROP"
+        and diag_codes.get("K01") == "BREAKOUT_WINNER",
+        "v8.1 Growth & SEO Kit: 9-channel JST/VN schedule, caption SEO/spam auditor, pinned comments, truth_48h builder & KPI diagnosis",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

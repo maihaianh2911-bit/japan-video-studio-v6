@@ -31,6 +31,14 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
+from .motion import (
+    apply_capcut_transition,
+    linear_film_dissolve,
+    short_fps,
+    smootherstep,
+    warp_subpixel_rgb,
+)
+
 try:
     import cv2 as _cv2
 except Exception:
@@ -192,8 +200,7 @@ def clamp(v: float, lo=0.0, hi=1.0) -> float:
 
 
 def ease_in_out(t: float) -> float:
-    t = clamp(t)
-    return t * t * (3.0 - 2.0 * t)
+    return smootherstep(t)
 
 
 def ease_out_cubic(t: float) -> float:
@@ -965,20 +972,46 @@ def draw_glowing_polygons(frame: Image.Image, rings_lonlat, to_screen, color_rgb
         for pts in visible_pts:
             if len(pts) < 2:
                 continue
-            lpts_i = np.array([[int(round(p[0] - bx0)), int(round(p[1] - by0))] for p in pts], dtype=np.int32)
+            lpts_s = np.array(
+                [[int(round((p[0] - bx0) * 16.0)), int(round((p[1] - by0) * 16.0))] for p in pts],
+                dtype=np.int32,
+            )
             if shadow_arr is not None and fill_alpha > 20:
-                sh_i = lpts_i + np.array([[int(round(sh_dx)), int(round(sh_dy))]], dtype=np.int32)
-                _cv2_poly.fillPoly(shadow_arr, [sh_i], (3, 8, 18, min(204, int(fill_alpha * (1.05 - 0.18 * alt)))), lineType=_cv2_poly.LINE_AA)
-            if fill_alpha > 0 and len(lpts_i) >= 3:
-                _cv2_poly.fillPoly(fill_arr, [lpts_i], (r_c, g_c, b_c, int(fill_alpha)), lineType=_cv2_poly.LINE_AA)
+                sh_s = lpts_s + np.array(
+                    [[int(round(sh_dx * 16.0)), int(round(sh_dy * 16.0))]],
+                    dtype=np.int32,
+                )
+                _cv2_poly.fillPoly(
+                    shadow_arr, [sh_s],
+                    (3, 8, 18, min(204, int(fill_alpha * (1.05 - 0.18 * alt)))),
+                    lineType=_cv2_poly.LINE_AA, shift=4,
+                )
+            if fill_alpha > 0 and len(lpts_s) >= 3:
+                _cv2_poly.fillPoly(
+                    fill_arr, [lpts_s],
+                    (r_c, g_c, b_c, int(fill_alpha)),
+                    lineType=_cv2_poly.LINE_AA, shift=4,
+                )
             if border_alpha > 0:
                 if extrude_3d and white_arr is not None:
-                    _cv2_poly.polylines(white_arr, [lpts_i], True, (255, 255, 255, min(252, int(border_alpha))), thickness=max(3, int(border_w)), lineType=_cv2_poly.LINE_AA)
+                    _cv2_poly.polylines(
+                        white_arr, [lpts_s], True,
+                        (255, 255, 255, min(252, int(border_alpha))),
+                        thickness=max(3, int(border_w)), lineType=_cv2_poly.LINE_AA, shift=4,
+                    )
                 else:
                     if stroke_arr is not None:
-                        _cv2_poly.polylines(stroke_arr, [lpts_i], True, (r_c, g_c, b_c, int(border_alpha)), thickness=max(1, int(border_w)), lineType=_cv2_poly.LINE_AA)
+                        _cv2_poly.polylines(
+                            stroke_arr, [lpts_s], True,
+                            (r_c, g_c, b_c, int(border_alpha)),
+                            thickness=max(1, int(border_w)), lineType=_cv2_poly.LINE_AA, shift=4,
+                        )
                     if white_rim and white_arr is not None:
-                        _cv2_poly.polylines(white_arr, [lpts_i], True, (255, 255, 255, min(245, int(border_alpha * 0.94))), thickness=max(2, int(border_w) // 2), lineType=_cv2_poly.LINE_AA)
+                        _cv2_poly.polylines(
+                            white_arr, [lpts_s], True,
+                            (255, 255, 255, min(245, int(border_alpha * 0.94))),
+                            thickness=max(2, int(border_w) // 2), lineType=_cv2_poly.LINE_AA, shift=4,
+                        )
         shadow_layer = Image.fromarray(shadow_arr, "RGBA") if shadow_arr is not None else None
         fill_layer = Image.fromarray(fill_arr, "RGBA")
         stroke_layer = Image.fromarray(stroke_arr, "RGBA") if stroke_arr is not None else None
@@ -2117,15 +2150,10 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
     if getattr(photo, "fit", "") == "cover_full":
         fx, fy = getattr(photo, "focus", (0.5, 0.48))
         zoom = 1.0 + 0.07 * clamp(progress)
-        scale = max(W / max(1, src.width), H / max(1, src.height)) * zoom
-        sw, sh = max(W, round(src.width * scale)), max(H, round(src.height * scale))
-        resized = src.resize((sw, sh), Image.Resampling.BICUBIC)
-        ox = int(round((sw - W) * clamp(fx)))
-        oy = int(round((sh - H) * clamp(fy)))
-        cropped = resized.crop((ox, oy, ox + W, oy + H)).convert("RGBA")
+        cropped = warp_subpixel_rgb(src, W, H, zoom=zoom, fx=fx, fy=fy).convert("RGBA")
         if getattr(photo, "note", ""):
             cropped = draw_map_badge(cropped, (W / 2, 1184), photo.note, (255, 214, 50), size=36)
-        return Image.blend(base_map, cropped, clamp(pop_alpha)) if pop_alpha < 0.99 else cropped
+        return linear_film_dissolve(base_map, cropped, clamp(pop_alpha)).convert("RGBA") if pop_alpha < 0.99 else cropped
 
     # Dim map slightly so the colored prefecture context stays visible around the framed photo card
     dim_mul = 1.0 - 0.36 * clamp(pop_alpha)
@@ -2151,12 +2179,7 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
 
     fx, fy = getattr(photo, "focus", (0.5, 0.46))
     zoom = 1.0 + 0.065 * clamp(progress)
-    scale = max(cw / max(1, src.width), ch / max(1, src.height)) * zoom
-    sw, sh = max(cw, round(src.width * scale)), max(ch, round(src.height * scale))
-    resized = src.resize((sw, sh), Image.Resampling.BICUBIC)
-    ox = int(round((sw - cw) * clamp(fx)))
-    oy = int(round((sh - ch) * clamp(fy)))
-    card_rgb = resized.crop((ox, oy, ox + cw, oy + ch))
+    card_rgb = warp_subpixel_rgb(src, cw, ch, zoom=zoom, fx=fx, fy=fy)
 
     mask = Image.new("L", (cw, ch), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, cw - 1, ch - 1), radius=24, fill=int(255 * clamp(pop_alpha)))
@@ -2552,15 +2575,16 @@ class ChiriEngine:
         return frame.convert("RGB")
 
 
-def _audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=()) -> list[str]:
+def _audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=(), fps: int | None = None) -> list[str]:
     from . import render as R
+    eff_fps = int(fps) if fps else FPS
     R.use_style("chiri")
     R.use_voice(getattr(release, "voice", 2.4) or 2.4)
     music = getattr(release, "music", None)
     inputs, mapping = R.music_args(music, duration, sfx=sfx) if music else ([], [])
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
+        "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(eff_fps), "-i", "-",
         "-i", str(wav), *inputs, *mapping, *R.codec_args(duration, mixed=bool(music)),
         str(out_mp4),
     ]
@@ -2609,16 +2633,17 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
                 sfx_events.append((s0_s + 0.06, "pop"))
 
     duration = intervals[-1][1]
-    cmd = _audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
+    eff_fps = short_fps()
+    cmd = _audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events, fps=eff_fps)
     fade_sec = 0.22
-    total_frames = math.ceil(duration * FPS)
+    total_frames = math.ceil(duration * eff_fps)
     # Pre-warm _base_u8 on all SatelliteCanvases before fork for zero-copy CoW across 4 workers
     if _cv2 is not None:
         for _cv_obj in engine.canvases.values():
             if getattr(_cv_obj, "_base_u8", None) is None:
                 _cv_obj._base_u8 = np.asarray(_cv_obj.base, dtype=np.uint8)
 
-    sc_ends = [math.ceil(s_end * FPS) for (_, s_end) in intervals]
+    sc_ends = [math.ceil(s_end * eff_fps) for (_, s_end) in intervals]
     cap_ends = [c.end for c in captions] if captions else []
 
     from bisect import bisect_right
@@ -2627,7 +2652,7 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
         s_idx = min(len(intervals) - 1, bisect_right(sc_ends, f_idx))
         s_start, s_end = intervals[s_idx]
         s_dur = max(0.1, s_end - s_start)
-        moment = f_idx / FPS
+        moment = f_idx / eff_fps
         local_t = moment - s_start
 
         cap_txt, share = "", 1.0
@@ -2655,7 +2680,7 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
                 s_idx - 1, min(prev_dur, moment - prev_start), prev_dur, moment,
                 scene_line_starts[s_idx - 1]
             )
-            vis = Image.blend(p_vis, vis, ease_in_out(local_t / eff_fade))
+            vis = apply_capcut_transition(p_vis, vis, local_t / eff_fade, kind="film_dissolve").convert("RGBA")
 
         h_al = 1.0
         if engine.nekosuki:
@@ -2665,7 +2690,7 @@ def encode_chiri(beats, release, photos, demo, intervals, captions, wav, out):
 
     from . import sharded
     sharded.encode_video(
-        cmd, total_frames, W, H, FPS,
+        cmd, total_frames, W, H, eff_fps,
         _render_chiri_frame,
         out / "video.mp4",
         photos=photos,

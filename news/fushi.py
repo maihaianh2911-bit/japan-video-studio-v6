@@ -31,6 +31,12 @@ import subprocess
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
+from .motion import (
+    apply_capcut_transition,
+    capcut_curve,
+    short_fps,
+    snap_shot_cuts_to_captions,
+)
 from .skia_text import measure_text, render_japanese_line_rgba
 
 try:
@@ -73,9 +79,8 @@ def ease(v: float) -> float:
 
 
 def _motion_curve(u: float) -> float:
-    """Immediate strong-launch C1 camera curve (de/du = 1.35 at u=0, smooth settle, zero Frame-0 freeze)."""
-    t = clamp(u)
-    return 0.68 * t + 0.32 * (1.0 - ((1.0 - t) ** 2.1))
+    """CapCut Speed-Graph momentum curve (strong launch, continuous non-zero exit velocity before cuts)."""
+    return capcut_curve(u, "momentum")
 
 
 def _pick_mincho_path() -> str:
@@ -607,7 +612,7 @@ def _match_line_starts_and_red_flags(beats, release, intervals, captions) -> tup
     return scene_line_starts, red_flags
 
 
-def _build_shot_timeline(beats, photos, intervals, scene_line_starts: list[list[float]]):
+def _build_shot_timeline(beats, photos, intervals, scene_line_starts: list[list[float]], captions=None):
     shots = []
     for s_idx, (beat, (s0, s1)) in enumerate(zip(beats, intervals)):
         sc_photos = list((photos or {}).get(s_idx) or [])
@@ -618,15 +623,14 @@ def _build_shot_timeline(beats, photos, intervals, scene_line_starts: list[list[
             shots.append((s0, s1, None, s_idx, 0, beat))
             continue
         n_p = len(sc_photos)
-        starts = [s0]
+        explicit_starts: dict[int, float] = {}
         for p_i in range(1, n_p):
-            rem = n_p - p_i
             ln_ref = getattr(sc_photos[p_i], "line", -1)
             if isinstance(ln_ref, int) and 0 < ln_ref < len(line_starts):
-                cand = line_starts[ln_ref]
-            else:
-                cand = starts[-1] + (s1 - starts[-1]) / (rem + 1)
-            starts.append(max(starts[-1] + 0.2, min(s1 - 0.2 * rem, cand)))
+                explicit_starts[p_i] = float(line_starts[ln_ref])
+        starts = snap_shot_cuts_to_captions(
+            s0, s1, n_p, captions or (), explicit_starts=explicit_starts,
+        )
         for p_i, ph in enumerate(sc_photos):
             t_a = starts[p_i]
             t_b = starts[p_i + 1] if p_i + 1 < n_p else s1
@@ -647,7 +651,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
     raw_masthead = (release.masthead or "").strip()
     raw_kicker = (release.kicker or "").strip()
     scene_line_starts, red_flags = _match_line_starts_and_red_flags(beats, release, intervals, captions)
-    shots = _build_shot_timeline(beats, photos, intervals, scene_line_starts)
+    shots = _build_shot_timeline(beats, photos, intervals, scene_line_starts, captions=captions)
     cover_end = shots[0][1] if shots else 0.0
     scene_fushis = (getattr(release, "extra", None) or {}).get("scene_fushis") or ()
     rendered_stat_cards: dict[int, Image.Image] = {}
@@ -697,8 +701,13 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
                             y_center=1325,
                         )
         else:
-            # Pure 0-frame hard cut between caricature shots (eliminates 1-frame 50/50 double-exposure ghost flash!)
             frame = _render_body_shot_at(ph, u, sh_i)
+            # Cinema v8.1: crisp 0.18s CapCut optical motion-blur transitions (zoom_whip / whip_pan) on body-shot cuts
+            tr_dur = 0.18
+            if sh_i >= 2 and (moment - t_a) < tr_dur and shots[sh_i - 1][2] is not None and ph is not None:
+                prev_frame = _render_body_shot_at(shots[sh_i - 1][2], 1.0, sh_i - 1)
+                tr_kind = "zoom_whip" if (sh_i % 2 == 0) else "whip_pan"
+                frame = apply_capcut_transition(prev_frame, frame, (moment - t_a) / tr_dur, kind=tr_kind)
 
         if not is_cover_shot:
             stat_card = rendered_stat_cards.get(s_idx)
@@ -744,6 +753,13 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
             sfx_events.append((s0_e + 0.04, "pop"))
         else:
             sfx_events.append((s0_e + 0.04, "whoosh"))
+    existing_ts = [t for t, _ in sfx_events]
+    for sh_idx_e, sh_e in enumerate(shots):
+        if sh_idx_e >= 2:
+            cut_t = sh_e[0] + 0.02
+            if all(abs(cut_t - et) >= 0.45 for et in existing_ts):
+                sfx_events.append((cut_t, "whoosh"))
+                existing_ts.append(cut_t)
 
     from . import sharded
     # Pre-warm oversized caches on parent before fork so all 4 workers share CoW numpy buffers
@@ -751,11 +767,12 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
         if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
             fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.36))
             _get_oversized_graded(sh[2].image, int(W * 1.28), int(H * 1.28), fx_x, fx_y)
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
-    total_frames = math.ceil(duration * FPS)
+    eff_fps = short_fps()
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events, fps=eff_fps)
+    total_frames = math.ceil(duration * eff_fps)
     sharded.encode_video(
-        cmd, total_frames, W, H, FPS,
-        lambda f_i: compose_at(f_i / FPS, f_i),
+        cmd, total_frames, W, H, eff_fps,
+        lambda f_i: compose_at(f_i / eff_fps, f_i),
         out / "video.mp4",
         photos=photos,
         on_close=R.close_clips,

@@ -1,8 +1,8 @@
-"""Cinema v6.0 Active-Channel FFmpeg Encode Smoke Test (`tools/encode_test.py`).
+"""Cinema v8.1 Active-Channel FFmpeg Encode Smoke Test (`tools/encode_test.py`).
 
-Encodes 3 seconds of real 1080x1920 (9:16 Short) and 1920x1080 (16:9 Long) video across ALL 7 active
-Cinema v6.0 engine styles powering the 9 self-built Content Channels (`magazine, fushi, misuteri, chiri,
-kotoba, otona, rekishi`) with Broadcast -14.5 LUFS audio mixing and real `cover.jpg` export.
+Encodes 3 seconds of real 1080x1920 @ 60fps (9:16 Short CapCut-Smooth) and 1920x1080 @ 30fps (16:9 Long)
+video across ALL 7 active Cinema engine styles powering the 9 self-built Content Channels (`magazine, fushi,
+misuteri, chiri, kotoba, otona, rekishi`) with Stereo M/S Broadcast -14.5 LUFS audio mixing and `cover.jpg`.
 
 Usage: python tools/encode_test.py stories/mau-boj.json <find folder> <out folder>
 """
@@ -17,12 +17,12 @@ import wave
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from news.custom import Music, load_story  # noqa: E402
+from news.motion import short_fps  # noqa: E402
 from news.render import caption_chunks, encode, use_keywords, use_style  # noqa: E402
 from news.voice import Caption  # noqa: E402
 
 SECONDS, RATE = 3.0, 24000
 
-# Strictly the 7 active Cinema v6.0 engine styles powering ALL 9 Content Channels (7 Short + 2 Long 16:9)
 ALL_STYLES = (
     "magazine",   # K01
     "fushi",      # K05
@@ -112,11 +112,12 @@ def _encode_one(args: tuple[str, str, str, str]) -> str:
     found = (video["width"], video["height"], video["r_frame_rate"], video["codec_name"], audio["codec_name"])
     duration = float(probe["format"]["duration"])
     exp_dims = (1920, 1080) if name == "rekishi" else (1080, 1920)
-    if found != (*exp_dims, "30/1", "h264", "aac") or not SECONDS - 0.3 <= duration <= SECONDS + 0.3:
-        raise RuntimeError(f"error: encode test ({name}): unexpected video {found}, {duration:.2f} s")
+    exp_fps = "30/1" if name == "rekishi" else f"{short_fps()}/1"
+    if found != (*exp_dims, exp_fps, "h264", "aac") or not SECONDS - 0.3 <= duration <= SECONDS + 0.3:
+        raise RuntimeError(f"error: encode test ({name}): unexpected video {found} (expected {exp_fps}), {duration:.2f} s")
     if not (folder / "cover.jpg").is_file() and name != "rekishi":
         raise RuntimeError(f"error: encode test ({name}): missing cover.jpg")
-    return f"encode test ({name}): OK, {duration:.2f} s, {(folder / 'video.mp4').stat().st_size // 1000} kB"
+    return f"encode test ({name}): OK ({exp_fps}), {duration:.2f} s, {(folder / 'video.mp4').stat().st_size // 1000} kB"
 
 
 def main():

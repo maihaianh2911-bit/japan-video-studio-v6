@@ -1,0 +1,762 @@
+{
+  "version": "8.1",
+  "system_name": "Tokyo Studio v8.1 — 9-Channel Visual Prompt & Consistency Bible",
+  "grounded_in": [
+    "docs/CALIBRATION-MEMORY.json",
+    "news/render.py",
+    "news/fushi.py",
+    "news/misuteri.py",
+    "news/kotoba.py",
+    "news/chiri.py",
+    "news/rekishi.py",
+    "news/edits.py",
+    "news/find.py"
+  ],
+  "global_safe_zones": {
+    "short_9x16": {
+      "canvas": [1080, 1920],
+      "aspect_ratio": "9:16",
+      "tiktok_top_tabs_y": 180,
+      "tiktok_right_rail_x": 920,
+      "tiktok_bottom_ui_y": 1480,
+      "safe_x_range": [124, 916]
+    },
+    "long_16x9": {
+      "canvas": [1920, 1080],
+      "aspect_ratio": "16:9",
+      "cover_9x16_canvas": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "tiktok_right_rail_x": 920,
+      "subtitle_bar_y_range": [830, 1054],
+      "top_right_stamp_box": {"x": [1480, 1864], "y": [40, 120]}
+    }
+  },
+  "global_negative_prompt_shield": [
+    "no text overlays inside generated images",
+    "no garbled pseudo-Japanese or fake Chinese kanji text on signs, labels, screens, or papers",
+    "no watermarks, stock agency logos, Getty/Pixta/Aflo/Shutterstock/Alamy stamps, or artist signatures",
+    "no UI borders, black letterbox bars, or split-screen collage frames",
+    "no extra fingers, fused hands, mutated anatomy, or distorted eyes",
+    "no blurry low-resolution artifacts or waxy over-smoothed plastic skin"
+  ],
+  "channels": {
+    "K01": {
+      "channel_id": "K01",
+      "name": "K01 — Hoàng thất & Chính trị gia Nhật",
+      "style_engine": "magazine",
+      "format": "short_9x16",
+      "genre_jp": "日本現代史・政治・皇室ドキュメンタリー",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "archival_real_only",
+      "target_luma_range": [75, 165],
+      "recommended_moves": ["push-in", "pull-back", "pan-right", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "photo_stage": {
+          "x": [0, 1080],
+          "y": [0, 1120],
+          "note": "Upper 58% archival photograph stage (MAG_HEIGHT=1120) above the y=1120..1129 crimson divider."
+        },
+        "title_band": {
+          "x": [48, 912],
+          "y": [190, 250],
+          "cover_editorial_band_y": [1129, 1488],
+          "note": "Top-left crimson kicker badge at (48, 190); cover.jpg jumbo 78px headline and crimson era pill render cleanly on warm newsprint band y=1129..1488."
+        },
+        "subtitle_band": {
+          "x": [172, 908],
+          "y": [1200, 1480],
+          "y_center": 1336,
+          "era_kicker_y": [1146, 1182],
+          "footer_dark_y": [1492, 1920],
+          "note": "Warm paper card y=1129..1488 with crimson era line at y=1146..1182 and 62px centered Mincho live subtitles at cx=540, y_center=1336; dark archival charcoal footer y=1492..1920."
+        },
+        "subject_focus_zone": {
+          "x": [140, 880],
+          "y": [220, 1020],
+          "note": "Keep historical politician/imperial face and eyes inside y=260..720 so neither the top-left (48, 190) kicker badge nor the y=1120 crimson divider clips the face."
+        }
+      },
+      "master_style_prefix": "Authentic public-domain or verified press archival real photograph from Japanese modern political/imperial history (Showa, Heisei, or Reiwa era), sharp photojournalistic focus on real human facial expression, genuine silver-halide monochrome or period news broadcast color grade, natural film grain, balanced midtone exposure (mean luma 75-165), zero synthetic painting or AI facial reconstruction",
+      "framing_rules": [
+        "LAW-07 proven retention baseline: Shot 0 (0.0s & cover.jpg) MUST open on a crisp close-up real photograph of the primary historical politician or imperial figure facing conflict, with eyes framed clearly in y=260..720.",
+        "100% real archival photography only — NEVER substitute AI-generated faces, anime portraits, or Sengoku samurai art into modern Japanese political stories.",
+        "Prefer near-square or 4:3/portrait press photos (aspect 0.75-1.60) that fit the 1080x1120 upper magazine stage cleanly without slicing chins or foreheads.",
+        "Use fit='contain' for primary-source newspapers, treaty pages, or Diet vote sheets so headlines remain legible; alternate close-up faces with National Diet floor wide shots for editorial rhythm."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Verified real historical Japanese prime minister, cabinet minister, or imperial figure matched strictly to the exact event year and age",
+        "co_lead_anchor": "Real period counterparts (rival lawmakers, foreign summit leaders, Diet press corps, or public crowds from the exact historical year)",
+        "wardrobe_lock": "Authentic period formal Japanese political suits, Diet lapel pins, morning coats, or imperial ceremonial attire from primary press archives",
+        "interior_lock": "National Diet Building plenary hall, Prime Minister's Official Residence (Kantei) lectern, Imperial Palace grounds, or period press conference rooms",
+        "lighting_lock": "Authentic photojournalistic press flash, natural daylight, or archival Showa/Heisei monochrome silver-halide tonal balance (never dark horror vignette)"
+      },
+      "negative_prompt_shield": [
+        "no AI-generated human faces or synthetic digital portraits",
+        "no anime, comic, oil-painting fantasy, or Sengoku samurai imagery",
+        "no waxy AI-upscaled plastic skin or hallucinated facial features",
+        "no modern stock photos or wrong-decade politician photos mismatched to event year",
+        "no Getty, Pixta, Aflo, Mainichi/Asahi watermark stamps, or burned-in TV news tickers over faces",
+        "no tiny group shots where the primary subject face is unrecognizable at 35% mobile scale"
+      ],
+      "gate3_visual_red_flags": [
+        "AI生成人物・イラスト・戦国時代素材の混入（K01は100%実在の報道・アーカイブ写真のみ許可）",
+        "事件年号（例: 1932年/1972年/2005年）と写真内の人物年齢・服装・時代背景の不一致",
+        "冒頭0.0秒＆cover.jpgの主役人物の顔が小さく不鮮明、またはy=190バッジ・y=1120赤線で顔が切れている",
+        "Getty/Pixta/Aflo等の透かし・報道テロップ焼き込み・極端な低解像度（短辺<720px）の混入",
+        "歴史的当事者や皇室への品格を損なう雑なトリミング・不自然なフィルター加工"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<実在政治家名・事件名・議事堂名> => <English CLIP wish describing face/lectern/event>",
+        "japan_search_ndl": "jps:<昭和・平成政治史キーワード・内閣・条約・国会>",
+        "commons_english": "<Prime Minister / Event English Name> <Year> Japan => sharp archival press photograph close-up portrait or Diet lectern",
+        "preferred_aspect_ratio": [0.75, 1.60],
+        "min_short_side_px": 720,
+        "notes": "Verify Wikimedia/NDL license (Public Domain, CC0, CC BY, CC BY-SA) and confirm exact year in caption metadata before locking render picks."
+      }
+    },
+    "K05": {
+      "channel_id": "K05",
+      "name": "K05 — Kinh tế thực chiến & Thuế Yên",
+      "style_engine": "fushi",
+      "format": "short_9x16",
+      "genre_jp": "日本の税金・お金・会社員風刺",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "ai_caricature",
+      "target_luma_range": [120, 215],
+      "recommended_moves": ["push-in", "pull-back", "pan-right", "pan-left", "punch-in"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "cover_title_band": {
+          "x": [124, 918],
+          "y": [200, 752],
+          "note": "Pure white #FFFFFF cover header with 74-82px black Heavy Mincho title and crimson #C8102E highlight pill (LAW-03 mobile 35% legibility)."
+        },
+        "cover_art_box": {
+          "x": [84, 996],
+          "y": [774, 1638],
+          "size": [912, 864],
+          "note": "Framed 912x864 satirical caricature zooming +22.5% during cover.jpg and the 1.15s opening flash; keep main ironic focal motif centered inside inner 80% square-safe zone."
+        },
+        "title_band": {
+          "x": [144, 916],
+          "y": [144, 300],
+          "y_center": 215,
+          "stat_card_y_center": 560,
+          "note": "Cream/crimson editorial law banner lifted to y_center=215 (never collides with character foreheads); optional Yen comparison ledger card sits around y_center=560."
+        },
+        "subtitle_band": {
+          "x": [124, 916],
+          "y": [1210, 1456],
+          "y_center": 1325,
+          "note": "62px white Heavy Mincho (black outline or crimson climax halo) backed by soft dark scrim pillow centered at y_center=1325."
+        },
+        "subject_focus_zone": {
+          "x": [150, 890],
+          "y": [330, 1140],
+          "note": "Caricature character faces, tax shackles, shrinking salary envelopes, and ironic props MUST stay in y=330..1140 so neither the y=215 law banner nor y=1325 subtitle scrim covers them."
+        }
+      },
+      "master_style_prefix": "Japanese editorial satirical picture-book caricature illustration (fushi-ehon style inspired by @makotosan1.3), expressive hand-drawn sumi fountain-pen ink outlines with warm transparent watercolor washes on textured cream paper, sharp witty exaggeration of Japanese salaryman money and tax dilemmas, warm ochre, slate navy, and muted crimson editorial palette, bright crisp paper midtones (mean luma >= 120), high visual contrast readable at 35% mobile thumbnail scale",
+      "framing_rules": [
+        "LAW-03 mobile 35% legibility: Shot 0 cover caricature MUST present ONE bold, unmistakable ironic visual metaphor (e.g. salaryman chained to giant iron tax ball, scissors cutting bonus envelope) centered cleanly for the 912x864 cover frame.",
+        "Keep upper editorial zone (y=140..310) uncluttered pale paper/sky so the y=215 crimson-rimmed law banner reads effortlessly without covering eyes.",
+        "Keep lower third (y=1180..1460) calm in contrast so the y=1325 Heavy Mincho subtitle pillow never clashes with busy details.",
+        "NEVER ask the AI image generator to draw numeric tax tables, yen totals, or speech bubbles inside the artwork — all numbers and comparison ledgers are rendered crisply in code by news/fushi.py.",
+        "Use concrete Japanese office, commuter train, paycheck envelope (kyuyo-meisai), and family kitchen scenes rather than abstract generic Wall Street stock charts."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Japanese male salaryman in late 30s, neat dark hair, tired expressive eyes, sharp fountain-pen caricature proportions, consistent ink line weight across every scene",
+        "co_lead_anchor": "Matching ink-and-watercolor Japanese spouse at home table, smug corporate boss, or faceless suited tax collector silhouette",
+        "wardrobe_lock": "Dark charcoal Japanese business suit, crisp white dress shirt, slightly crooked navy striped tie, hanging office ID lanyard (locked across all office/commute shots)",
+        "interior_lock": "Japanese commuter train straps, fluorescent Tokyo cubicle desk with wooden stamp and envelopes, modest Japanese wooden dining table with calculator",
+        "lighting_lock": "Bright warm editorial watercolor paper daylight and clean desk-lamp highlights, crisp sumi-ink shading, zero gloomy pitch-black horror shadows (mean luma >= 120)"
+      },
+      "negative_prompt_shield": [
+        "no text, fake yen figures, garbled kanji, speech bubbles, or tax charts drawn inside the illustration",
+        "no US dollar bills, dollar signs ($), IRS imagery, or Western Wall Street buildings",
+        "no 3D CGI, Pixar style, glossy anime waifus, or photorealistic stock businesspeople",
+        "no washed-out faint pencil sketches or white-on-white low-contrast compositions",
+        "no dark horror shadows, spooky neon glow, or murky muddy brown backgrounds",
+        "no artist signatures, comic panel borders, or watermarks"
+      ],
+      "gate3_visual_red_flags": [
+        "画像内にAI生成の崩壊漢字・架空の金額数字・吹き出しテキストが焼き込まれている（数値表はfushi.py側で描画）",
+        "風刺絵本（ペン線＋水彩）の統一感が崩れ、3D・実写風・別タッチのアニメ絵が混ざっている",
+        "カバー用イラスト（912x864枠）の構図が細かすぎてスマホ35%縮小で一撃で伝わらない",
+        "人物の顔や主役小道具がy=215法則バナー帯またはy=1325字幕帯と正面衝突している",
+        "ドル紙幣や欧米オフィスなど日本以外の文脈混入、または画面全体が暗く陰気（平均輝度<110）"
+      ],
+      "archival_search_templates": {
+        "mode_note": "Primary mode is ai_caricature (full custom satirical watercolor-and-ink sequence); no Wikimedia archival photos required."
+      }
+    },
+    "K10": {
+      "channel_id": "K10",
+      "name": "K10 — Bí ẩn lịch sử & Cấm địa Nhật",
+      "style_engine": "misuteri",
+      "format": "short_9x16",
+      "genre_jp": "日本の都市伝説・歴史ミステリー・禁足地",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "ai_dark_cinema_plus_real",
+      "target_luma_range": [68, 118],
+      "recommended_moves": ["push-in", "pull-back", "pan-right", "pan-left", "rise", "fall"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [140, 916],
+          "y": [710, 960],
+          "note": "Scene 0 and key reveal giant blood-crimson Shippori Mincho 中央大見出し + white Furigana ruby centered at y=760..910 (clears after 3.0-3.8s)."
+        },
+        "subtitle_band": {
+          "x": [124, 918],
+          "y": [1190, 1454],
+          "y_center": 1286,
+          "note": "58-62px Shippori Mincho ivory/gold/crimson narration subtitles centered at y=1250..1345 over gentle C1 lower readability veil (y=1080..1920)."
+        },
+        "subject_focus_zone": {
+          "x": [150, 890],
+          "y": [240, 1140],
+          "cover_clear_y": [240, 700],
+          "note": "Place primary forbidden shrine, keyhole mound, underwater megalith, or ancient relic in y=240..700 on title-reveal shots (above y=760..910 crimson title) and y=260..1140 on body shots (above y=1250..1345 subtitles)."
+        }
+      },
+      "master_style_prefix": "Atmospheric Japanese nocturnal historical-mystery documentary cinema photography (@yofukashi_misuteri aesthetic), 35mm anamorphic lens, crisp moonlit blue-slate shadows (#1E324A) paired with warm antique-amber lantern/torch rim light (#D9943B), subtle drifting cedar-forest mist, tactile moss, weathered stone, ancient gilt-bronze, and damp wood surfaces, crisp visible midtone detail (target mean luma 68-115, NEVER pitch-black crushed shadows), 100% authentic Japanese archaeological and Shinto architectural accuracy",
+      "framing_rules": [
+        "Subject-First 0.0s hook: open directly on the unmistakable mystery landmark or relic (aerial keyhole kofun, mossy forbidden torii gate, submerged Okinawan stone terrace, gilded Kofun burial armor) framed cleanly above y=700 so the y=760..910 crimson title + ruby frames the mystery without hiding the subject.",
+        "Blend real public-domain Japanese aerial/site/museum photographs with moody 9:16 cinema reconstructions so the video maintains authentic documentary credibility instead of monotonous AI slides.",
+        "Keep visible sculptural rim light and atmospheric mist separation on all stone/forest/chamber textures so dark scenes remain crisp at 30% smartphone screen brightness (remember news/misuteri.py adds a subtle dark grade + lower veil).",
+        "Leave calm dark atmospheric texture in the lower third (y=1180..1460) so gold/crimson/ivory Mincho subtitles pop without visual noise."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Optional lone Japanese Meiji-era surveyor or modern archaeological investigator seen only from behind or distant 3/4 silhouette holding a warm brass lantern or field flashlight (never glossy modern AI portrait faces)",
+        "co_lead_anchor": "Historically authentic Japanese ancient relic or site anchor — e.g. unglazed cylindrical/house-shaped Japanese haniwa, Kofun-period gilt-bronze keiko armor, weathered stone Shinto torii with shimenawa rope, or megalithic horizontal stone chamber (yokoana-shiki sekishitsu)",
+        "wardrobe_lock": "Period-accurate Meiji dark wool coat/lantern for historical discovery flashbacks, or understated dark rain jacket/diving gear for modern investigation beats",
+        "interior_lock": "Ancient cedar-shrouded Japanese chinju-no-mori sacred forest, mossy stone megalith burial chamber, wooden Imperial archives, or deep cobalt-emerald Okinawan underwater bedrock",
+        "lighting_lock": "Crisp moonlit blue-slate ambient key with warm amber lantern/sunbeam contrast, clearly legible midtone stone and foliage detail (NEVER crushed pitch-black shadows below luma 45)"
+      },
+      "negative_prompt_shield": [
+        "no Chinese Terracotta Warriors (Bingmayong), Qin Dynasty statues, Chinese curved palace roofs, or Chinese dragon carvings in Japanese Kofun or Shinto scenes",
+        "no Sengoku-period horned samurai helmets (kabuto) inside 4th-6th century Kofun tombs",
+        "no Western Gothic cathedrals, Egyptian pyramids, Mayan ruins, or glowing sci-fi alien portals/lasers",
+        "no pitch-black underexposed frames or crushed dark shadows where subject detail disappears on mobile",
+        "no garbled pseudo-Japanese kanji on wooden forbidden signs, stone steles, or paper talismans",
+        "no bright cartoon colors, cheerful daytime tourist crowds, watermarks, or baked-in subtitles"
+      ],
+      "gate3_visual_red_flags": [
+        "時代・文化考証ミス（日本の古墳・埴輪なのに中国兵馬俑・中華建築・戦国兜が混入する致命的AI誤描写 — CALIBRATION-MEMORY K10地雷）",
+        "画面全体の暗部潰れ（平均輝度<50でスマホ30%輝度だと真っ黒になり主役が見えない）",
+        "立入禁止看板・石碑・古文書にAI特有の崩壊した謎漢字や文字化けが出ている",
+        "Scene 0の主役被写体が中央大見出し帯（y=760..910）や下部字幕帯（y=1250..1345）に完全に埋もれている",
+        "SFレーザー・異世界ファンタジー光球など安っぽいオカルトCGI臭で実録ミステリーの説得力が崩壊している"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<古墳名・禁足地神社名・遺跡名・博物館収蔵品名> => <English CLIP wish for aerial mound, weathered shrine, or museum artifact>",
+        "geo_site": "geo:<lat>,<lon> 1500 => ancient Japanese shrine forest or megalith aerial view",
+        "japan_search_ndl": "jps:<古墳・出土品・甲冑・埴輪・古地図>",
+        "commons_english": "<Site English Name> Japan aerial OR museum artifact => crisp real documentary photograph of Japanese historical site or relic",
+        "preferred_aspect_ratio": [0.56, 1.60],
+        "min_short_side_px": 720,
+        "notes": "Use real aerials and museum plates wherever available (Wikimedia/Japan Search), reserving AI dark-cinema shots strictly for sealed interiors or Meiji-era historical reconstructions."
+      }
+    },
+    "K11": {
+      "channel_id": "K11",
+      "name": "K11 — Địa lý Thế giới",
+      "style_engine": "chiri",
+      "format": "short_9x16",
+      "genre_jp": "世界地理・世界地図の錯覚雑学",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "map_plus_inset_real",
+      "target_luma_range": [100, 195],
+      "recommended_moves": ["push-in", "pan-right", "pull-back", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [172, 908],
+          "y": [190, 355],
+          "turn_ribbon_y": 402,
+          "note": "2-row 60-62px TV-variety bold headline at y_center=236/308 (cx=540, x=172..908) plus Scene 2..N dynamic turn ribbon pill at y=402."
+        },
+        "inset_photo_card": {
+          "x": [178, 902],
+          "y": [556, 1116],
+          "y_center": 836,
+          "landscape_size": [724, 520],
+          "portrait_size": [668, 652],
+          "badge_max_y": 1184,
+          "note": "chiri.py _render_inset_photo_card displays real landmark photos inside a rounded white-rimmed card at (540, 836) over the dimmed live satellite map."
+        },
+        "subtitle_band": {
+          "x": [172, 908],
+          "y": [1140, 1435],
+          "y_center": 1224,
+          "credit_y": 1418,
+          "note": "56-60px Gothic Bold white/yellow subtitles centered at cx=540 above subtle credit at y=1418 (>=105px clear air gap)."
+        },
+        "subject_focus_zone": {
+          "x": [172, 908],
+          "y": [450, 1140],
+          "note": "Active country polygons, geodesic drag overlays, meridian lines, and inset landmark photos MUST remain centered inside x=172..908, y=450..1140."
+        }
+      },
+      "master_style_prefix": "Crisp daylight real documentary aerial or landscape photograph of the exact narrated world city, coastline, strait, border checkpoint, or geographic landmark, vivid true-to-life natural lighting (mean luma >= 100), razor-sharp horizon and architectural detail suitable for a 3:2/16:9 inset TV card over a deep cobalt-sapphire world satellite map",
+      "framing_rules": [
+        "LAW-02 Frame-0 motion: Scene 0 (0.0s-3.5s) MUST stay on the live moving geodesic map (never cover Frame 0 with an inset photo card).",
+        "Inset ground/aerial photos MUST be real landscape (3:2 or 16:9, aspect 1.20-1.85) daylight photographs so chiri.py's 724x468..560 rounded TV card preserves 100% of the landmark's horizontal context.",
+        "Every highlighted country polygon, ISO-2 flag badge, and inset photo must match the exact narrated country/city 100% — zero stray unrelated country highlights.",
+        "Never use AI-generated maps with distorted coastlines or hallucinated border lines; all cartography is rendered mathematically by news/chiri.py from Natural Earth 50m + ESRI tiles."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Consistent nekosuki deep-cobalt satellite cartography shell (news/chiri.py) with official bundled ISO-2 flag badges and clean high-contrast vector borders",
+        "co_lead_anchor": "Authentic real-world geographic landmarks, ports, canals, mountain borders, and iconic skylines verified to exact narrated coordinates",
+        "wardrobe_lock": "Not applicable (geography and landmark documentary photography channel)",
+        "interior_lock": "Clear outdoor aerial, coastal, border, and cityscape vistas only (never dark indoor studio rooms)",
+        "lighting_lock": "Bright clear daylight documentary photography (mean luma 100-195) so inset cards gleam crisply against the dimmed royal-sapphire map"
+      },
+      "negative_prompt_shield": [
+        "no AI-generated fake world maps, distorted coastlines, or hallucinated map labels",
+        "no mismatched-country photos (e.g. generic European town substituted for Chile or wrong strait)",
+        "no narrow vertical sliver photos that lose horizontal bridge/canal/skyline context inside the landscape inset card",
+        "no stock watermarks, tourist brochure text overlays, or compass-rose clipart",
+        "no Japanese domestic prefecture template phrases (あなたの県では) on world-scope graphics or captions"
+      ],
+      "gate3_visual_red_flags": [
+        "インセット実写写真がナレーション対象の国・都市・海峡と別場所（地理取り違えミス）",
+        "AI生成の歪んだ偽地図や、ナレーションと無関係な国の誤ハイライト（例: 無関係なエジプト緑点灯バグ）",
+        "衛星タイル北端/南端の単色紺帯切れ目シーム、またはFrame 0の地図静止フリーズ（LAW-02）",
+        "世界地理動画に国内テンプレ表記（『あなたの県では』等）や透かし付きストック写真が混入",
+        "横長インセット枠（724x520）に対して不自然な縦長切り抜き・暗すぎる夜景写真"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<English or Japanese Country/City/Strait/Canal Name> => daylight aerial landscape view of <landmark>",
+        "geo_site": "geo:<lat>,<lon> 2500 => clear daytime wide landscape photograph",
+        "commons_english": "<City or Geographic Landmark English Name> aerial OR skyline OR strait => crisp wide daylight documentary photograph",
+        "preferred_aspect_ratio": [1.20, 1.85],
+        "min_short_side_px": 720,
+        "notes": "Landscape 3:2 / 16:9 photos fit chiri.py's 724x468..560 inset card cleanly; verify exact city/country identity before render."
+      }
+    },
+    "K12": {
+      "channel_id": "K12",
+      "name": "K12 — Tâm lý & Chữa lành Anime",
+      "style_engine": "kotoba",
+      "format": "short_9x16",
+      "genre_jp": "心の言葉・人間関係エッセイ",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "ai_watercolor_anime",
+      "target_luma_range": [95, 165],
+      "recommended_moves": ["push-in", "pull-back", "pan-right", "pan-left", "hold"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "book_cover_frame": {
+          "x": [196, 898],
+          "y": [268, 1616],
+          "mascot_cutout": {"x_lt": 338, "y_gt": 1340},
+          "note": "Optional Scene 0 open-book opener (kotoba_book_base.jpg) capped <= 2.2s (LAW-05); modern v5.1/v8.1 prefers direct emotional 9:16 watercolor-anime opener."
+        },
+        "title_band": {
+          "x": [132, 916],
+          "y": [190, 320],
+          "note": "Clean full-bleed watercolor cinema uses ZERO top header bars on body scenes; keep top y=0..190 clear of essential eyes for TikTok tabs."
+        },
+        "subtitle_band": {
+          "x": [124, 916],
+          "y": [1120, 1440],
+          "y_center": 1280,
+          "note": "Cinema v6.0 face-clear lower safe zone: 62px pure snow-white Shippori Mincho + localized feathered dark scrim centered at y=1280 (strictly <1440, NEVER covering eyes/mouth at center y=960)."
+        },
+        "subject_focus_zone": {
+          "x": [150, 880],
+          "y": [260, 1080],
+          "note": "Character eyes, face, hands, and emotional gesture MUST stay strictly above y=1100 (clear of y=1120..1440 subtitle band) and left of x=920 TikTok right rail."
+        }
+      },
+      "master_style_prefix": "Luminous Japanese hand-painted watercolor and gouache anime cinema frame (@shinrinomado emotional still aesthetic, Makoto Shinkai and Naoko Yamada sensitivity), delicate organic ink linework on subtle cold-press watercolor paper texture, warm amber evening interior lamp light (#F4C57A) contrasting softly with quiet Tokyo twilight indigo (#2C3E5A) outside the window, authentic contemporary Japanese apartment and daily-life details, gentle airy luminous midtones (mean luma >= 95, effortlessly readable at 30% phone brightness in a 23:30 dark bedroom)",
+      "framing_rules": [
+        "18+ multi-angle storyboard shots across 60-67s (~2.0-3.2s per shot) locked strictly inside ONE coherent physical setting and time of night (NEVER jump inconsistently between car, train, and apartment genkan — CALIBRATION-MEMORY K12 pitfall!).",
+        "Compose protagonist face and eyes in the upper-middle frame (y=280..980) with serene, uncluttered negative space in the lower third (y=1120..1440) so y=1280 snow-white Mincho subtitles NEVER cover eyes or mouth.",
+        "Alternate medium emotional character frames with intimate tactile cutaways (hand pausing on Japanese apartment doorknob/key, face-down glowing smartphone with NO legible text, warm ceramic mug steam, rain droplets on balcony glass, rear-view window silhouette).",
+        "If opening with kotoba_book_base.jpg, hold <= 2.2s max (<= 20 spoken chars); otherwise open directly at 0.0s on the most resonant 9:16 watercolor-anime still.",
+        "Zero animal fables, talking pets, or European fairytale cottages — keep every frame grounded in relatable modern Japanese adult everyday life."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Japanese adult woman in her early 30s, soft shoulder-length dark-brown bob with light side bangs, gentle weary expressive eyes, understated natural anime proportions (identical face & hair in every shot)",
+        "co_lead_anchor": "Optional soft-focus Japanese coworker, spouse, or commuter silhouette rendered in matching delicate watercolor lineart",
+        "wardrobe_lock": "Soft cream knit cardigan layered over a muted navy cotton blouse, simple slender silver necklace (or beige commuter trench coat with tan leather tote — locked identically across all shots)",
+        "interior_lock": "Authentic modern Tokyo 1LDK Japanese apartment: narrow tiled genkan entryway with aligned shoes and key tray, warm light-oak flooring, compact kitchen counter, sliding aluminum glass balcony door with sheer white curtains, warm pendant lamp",
+        "lighting_lock": "Gentle 23:30 Tokyo indigo night sky outside window balanced by warm golden-amber interior lamp light, luminous watercolor paper highlights (mean luma 95-165, never muddy black)"
+      },
+      "negative_prompt_shield": [
+        "no text, speech bubbles, subtitles, or garbled pseudo-Japanese kanji on smartphone screens, notebooks, calendars, or street signs",
+        "no Western suburban houses, giant granite kitchen islands, brick fireplaces, carpeted staircases, or left-hand-drive cars",
+        "no talking animal fables, fairytale bakeries, chibi mascots, or exaggerated shounen action effects",
+        "no character faces or eyes positioned below y=1100 where the y=1280 subtitle band sits",
+        "no harsh glossy 3D CGI, plastic skin shading, or overly dark murky shadows below luma 75",
+        "no extra fingers, warped hands holding keys/mugs, or watermarks"
+      ],
+      "gate3_visual_red_flags": [
+        "主人公の顔・髪型・服装がカット間で別人レベルにドリフトしている（キャラクター一貫性崩壊）",
+        "空間・時間の破綻（玄関・電車・車内が脈絡なく混在、または欧米風キッチン・左ハンドル車の混入）",
+        "人物の目や口が下部字幕帯（y=1120..1440、中心y=1280）や右UI帯（x>=920）に直撃している",
+        "スマホ画面・ノート・看板にAI崩壊した謎漢字やテキストが焼き込まれている（画面は柔らかい光と無地吹き出しのみ）",
+        "動物寓話モチーフの混入、または23:30の暗室スマホ輝度30%で見えない暗い濁り色調（平均輝度<85）"
+      ],
+      "archival_search_templates": {
+        "mode_note": "Primary mode is ai_watercolor_anime; optional local repo asset stories/media/assets/kotoba_book_base.jpg when using open-book hook (<=2.2s)."
+      }
+    },
+    "K13": {
+      "channel_id": "K13",
+      "name": "K13 — Gia đình & Vợ chồng 35mm",
+      "style_engine": "otona",
+      "format": "short_9x16",
+      "genre_jp": "夫婦・家族・大人の人間関係ドラマ",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "ai_35mm_photoreal",
+      "target_luma_range": [105, 175],
+      "recommended_moves": ["push-in", "pull-back", "pan-right", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [128, 912],
+          "y": [194, 370],
+          "note": "Scene 0 & cover.jpg Washi-Ivory editorial top card (y=194..350) that fades cleanly after Scene 0 to prevent Scene-1 triple text clutter (LAW-04)."
+        },
+        "subtitle_band": {
+          "x": [152, 912],
+          "y": [1160, 1472],
+          "y_center_body": 1384,
+          "y_center_closing": 1228,
+          "closing_washi_pill_y": [1374, 1438],
+          "note": "Evening-ink frosted glass subtitle card (with 4px speaker bar: warm amber female / cool slate-blue male) at y_center=1384 on body scenes, lifting to y_center=1228 on closing scene above the Washi takeaway pill (y=1374..1438)."
+        },
+        "subject_focus_zone": {
+          "x": [140, 880],
+          "y": [380, 1120],
+          "note": "Keep couples, hands, tea cups, dining table props, and side-profiles inside y=380..1120 so neither Scene-0 top card (y=194..370) nor lower glass subtitle card (y=1160..1472) ever collides with focal action."
+        }
+      },
+      "master_style_prefix": "Yasujiro Ozu and Hirokazu Kore-eda inspired Japanese domestic cinema still, photographed on 35mm Kodak Portra 400 film with 50mm f/2.0 prime lens, warm sunlit natural Japanese window light and gentle 3200K evening dining-lamp glow, authentic lived-in middle-aged Japanese family home texture, fine organic 35mm film grain, luminous warm readable midtones (mean_luma >= 105, NEVER murky dark shadows or gloomy depression grade), candid unposed emotional realism",
+      "framing_rules": [
+        "LAW-04 warm luminance floor: EVERY shot must maintain bright, warm sunlit or cozy 3200K Kodak Portra 35mm exposure (mean_luma >= 105) — NEVER generate gloomy dark rooms that sink retention.",
+        "MANDATORY MOUTH-AVOIDANCE SHOT GRAMMAR FOR ALL DIALOGUE: Because static photoreal AI stills with visible front-facing closed mouths create an uncanny valley during 2-speaker Japanese dialogue, EVERY spoken/dialogue beat MUST use Ozu/Kore-eda mouth-avoidance framing from the shot library below (over-the-shoulder, hands on dish/cup/key, rising tea steam, window silhouette, or averted side-profile — NEVER straight-on front-facing lips staring at camera!).",
+        "Keep camera motion refined and cinematic (`push-in`, `pull-back`, `pan-right`, `pan-left` only — NEVER aggressive `punch-in` or TikTok whip cuts).",
+        "Ground every shot inside ONE authentic lived-in Japanese home (stainless-steel sink, ceramic bowls, wooden chopsticks, sheer lace curtains over aluminum sliding glass door, beige wallpaper, zero shoes indoors)."
+      ],
+      "mouth_avoidance_shots": [
+        "over-the-shoulder framing from behind the speaker's blurred shoulder focusing on the listener's quiet eyes and posture (speaker's mouth completely out of frame, zero front-facing talking lips)",
+        "intimate 50mm close-up of weathered Japanese hands washing a ceramic dish at a compact stainless-steel kitchen sink with warm soapy water (faces and mouths out of frame)",
+        "Ozu-style domestic pillow shot of warm rising steam curling gently above two ceramic yunomi teacups and wooden chopsticks on a sunlit oak Japanese dining table (no faces or mouths in frame)",
+        "soft sunlit silhouette and rear three-quarter view of husband and wife standing by a sheer-curtained Japanese apartment window looking outside (mouths hidden, quiet emotional distance)",
+        "distant averted side-profile looking gently downward at a folded towel or apartment key tray, lower face softly obscured by foreground porcelain cup or wooden doorframe (mouth obscured, never facing camera)",
+        "tight 50mm detail shot of a hand pausing gently on the brass handle of a warm ceramic teapot or sliding wooden door in golden afternoon Japanese home light (mouth completely out of frame)"
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Japanese wife in her early 50s, natural unretouched middle-aged warmth, dark hair tied loosely in a low ponytail with subtle silver strands, dignified understated expression (identical identity across every shot)",
+        "co_lead_anchor": "Japanese husband in his early 50s, ordinary unglamorous Japanese salaryman build, short salt-and-pepper hair, slight tired shoulder posture (identical identity across every shot)",
+        "wardrobe_lock": "Wife wearing a soft oatmeal linen apron over a muted sage-gray cotton blouse; husband wearing a lightly wrinkled pale-blue dress shirt with sleeves rolled to forearms or a soft heather-gray knit home cardigan (locked verbatim across all scenes)",
+        "interior_lock": "Authentic lived-in Showa/Heisei Japanese family LDK apartment: compact stainless-steel kitchen sink with dish drying rack, warm oak dining table with ceramic rice bowls, miso soup bowls, and yunomi teacups, sheer white lace curtains over aluminum sliding balcony window, beige textured wallpaper, house slippers on warm wood floor",
+        "lighting_lock": "Warm sunlit Kodak Portra 400 35mm daylight streaming through lace curtains or cozy 3200K warm dining ceiling pendant, open lifted shadows with mean_luma >= 105 (never murky or blue-black)"
+      },
+      "negative_prompt_shield": [
+        "no front-facing close-up of static closed or open lips talking directly to camera during dialogue",
+        "no murky dark underexposed rooms, gloomy horror shadows, or cold blue-black depressed lighting (enforce mean_luma >= 105)",
+        "no Western granite kitchen islands, giant US double-door refrigerators, built-in American ovens, brick fireplaces, carpeted bedrooms, or shoes worn indoors",
+        "no left-hand-drive cars or Western suburban houses",
+        "no glossy Instagram-model 20-year-old actors playing 50-year-old Japanese married couples",
+        "no garbled Japanese kanji on dish-soap bottles, wall calendars, newspapers, or envelopes (keep labels blank or softly out of focus)",
+        "no extra fingers, warped chopsticks, plastic AI skin, watermarks, or baked-in text overlays"
+      ],
+      "gate3_visual_red_flags": [
+        "口元回避違反（会話・セリフシーンで正面カメラ目線の静止した口元アップが出てしまい不気味の谷が発生 — CALIBRATION-MEMORY K13最重要地雷）",
+        "画面が暗く陰鬱（平均輝度<95の濁った暗室トーン — LAW-04違反。温かいKodak Portra 35mm生活光 mean_luma>=105必須）",
+        "日本の家庭設定なのに欧米風アイランドキッチン・大型オーブン・土足・左ハンドル車が混入",
+        "夫婦2人の年齢感（50代等身大）・髪型・服装（エプロン・シャツ色）がカット間で別人レベルに変化",
+        "洗剤ボトル・カレンダー・封筒にAI崩壊した謎漢字が出ている、または人物が上部カード帯(y=194..370)・下部字幕帯(y=1160..1472)と衝突"
+      ],
+      "archival_search_templates": {
+        "mode_note": "Primary mode is ai_35mm_photoreal (Ozu/Kore-eda Kodak Portra 400 domestic cinema stills); no Wikimedia archival photos required."
+      }
+    },
+    "K14": {
+      "channel_id": "K14",
+      "name": "K14 — Địa lý 47 Tỉnh Nhật",
+      "style_engine": "chiri",
+      "format": "short_9x16",
+      "genre_jp": "日本地理・都道府県雑学",
+      "aspect_ratio": "9:16",
+      "resolution": [1080, 1920],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "map_plus_inset_real",
+      "target_luma_range": [105, 195],
+      "recommended_moves": ["push-in", "pan-right", "pull-back", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [172, 908],
+          "y": [190, 355],
+          "turn_ribbon_y": 402,
+          "note": "2-row 60-62px TV-variety bold headline at y_center=236/308 (cx=540) plus Scene 2..N chapter/turn ribbon pill at y=402."
+        },
+        "inset_photo_card": {
+          "x": [178, 902],
+          "y": [556, 1116],
+          "y_center": 836,
+          "landscape_size": [724, 520],
+          "portrait_size": [668, 652],
+          "badge_max_y": 1184,
+          "note": "Rounded white-rimmed TV inset card centered at (540, 836) over the dimmed live GSI prefecture map; badge stays at y<=1184."
+        },
+        "subtitle_band": {
+          "x": [172, 908],
+          "y": [1140, 1435],
+          "y_center": 1224,
+          "credit_y": 1418,
+          "note": "56-60px Gothic Bold white/yellow subtitles centered at cx=540 above subtle credit line at y=1418."
+        },
+        "subject_focus_zone": {
+          "x": [172, 908],
+          "y": [450, 1140],
+          "note": "Prefecture comparison polygons, labeled elevation cross-sections (海面0m + peak height in m), and inset regional landmark photos MUST sit inside x=172..908, y=450..1140 with zero edge clipping."
+        }
+      },
+      "master_style_prefix": "Crisp clear-weather daytime Japanese regional documentary landscape or aerial photograph of the exact narrated Japanese prefecture, mountain range, strait, bridge, highway, or Shinkansen corridor, bright natural daylight colors (mean luma >= 105), sharp geographical readability tailored for a 3:2/16:9 inset TV card over a live GSI Japan satellite map",
+      "framing_rules": [
+        "LAW-02 Frame-0 motion & labeled charts: Scene 0 prefecture drag MUST start moving immediately at t=0.0s (never static freeze until 0.16), keeping the entire hero prefecture cleanly inside x=172..908, y=450..1140 with zero off-screen clipping.",
+        "Every elevation cross-section or terrain diagram MUST display native Japanese unit/peak labels (e.g. 海面 0m, 岩手山 2,038m) — bare unlabeled triangles are an automatic CRITICAL REJECT.",
+        "Inset ground/aerial photographs MUST come from the EXACT narrated Japanese prefecture (never generic Tokyo/Mt. Fuji filler) and prefer landscape 3:2/16:9 aspect (1.20-1.85) for chiri.py's 724x468..560 card.",
+        "Ensure GSI satellite canvas boxes include ample north/south tile margin so solid-navy tile cutoff seams never appear at the top or bottom of the 9:16 frame."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Consistent Japanese 47-prefecture satellite map shell (news/chiri.py GSI seamless aerial + vivid candy prefecture polygon fills and white inner boundaries)",
+        "co_lead_anchor": "Authentic real photographs of the exact target prefecture's mountains, coastlines, bridges, stations, or enclave borders",
+        "wardrobe_lock": "Not applicable (47-prefecture geographic documentary photography channel)",
+        "interior_lock": "Outdoor clear-daylight Japanese regional vistas and aerial geography views only",
+        "lighting_lock": "Bright crisp daylight outdoor photography (mean luma 105-195) with vibrant natural coastal blues and mountain greens"
+      },
+      "negative_prompt_shield": [
+        "no wrong-prefecture photos (e.g. Mt. Fuji or Shibuya crossing when narrating Hokkaido, Iwate, or Kyushu)",
+        "no AI-generated fake Japan maps with warped prefecture borders or gibberish kanji labels",
+        "no bare unlabeled elevation cross-section triangles lacking 海面0m and peak height labels",
+        "no stock watermarks, tourist poster text banners, or dark blurry night street shots",
+        "no coastal vs landlocked caption/badge contradictions (e.g. 海なし県 copy-pasted onto Iwate or Hokkaido)"
+      ],
+      "gate3_visual_red_flags": [
+        "断面図に『海面 0m』・山名・標高数値ラベルがない無地の三角線画（LAW-02 重大リジェクト）",
+        "冒頭0〜2秒で主役の都道府県ポリゴンが画面外に見切れている、または0.0秒が静止フリーズしている",
+        "衛星地図の上端・下端にタイル切れ目（単色紺の水平直線帯）が露出している",
+        "インセット実写写真が対象都道府県と無関係な地域（富士山・東京の使い回し等）または透かし付き",
+        "AI生成の歪んだ日本地図・文字化け県名ラベルが混入している"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<都道府県名・山脈名・海峡名・飛地村名・橋梁名> => clear daytime aerial or landscape view of Japanese geography",
+        "geo_site": "geo:<lat>,<lon> 3000 => wide daytime Japanese regional landscape",
+        "japan_search_ndl": "jps:<都道府県・地形・山岳・街道・鉄道>",
+        "commons_english": "<Japanese Prefecture or Landmark English Name> Japan aerial OR landscape => crisp daylight documentary wide photograph",
+        "preferred_aspect_ratio": [1.20, 1.85],
+        "min_short_side_px": 720,
+        "notes": "Confirm exact prefecture provenance in Wikimedia/GSI metadata; prefer crisp 3:2 / 16:9 landscape views for inset photo cards."
+      }
+    },
+    "K08": {
+      "channel_id": "K08",
+      "name": "K08 (Long-01) — 8分でわかる日本史",
+      "style_engine": "rekishi",
+      "rekishi_theme": "nihonshi",
+      "format": "long_16x9",
+      "genre_jp": "日本史ドキュメンタリー（16:9長尺・8分でわかる日本史）",
+      "aspect_ratio": "16:9",
+      "resolution": [1920, 1080],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "archival_real_only",
+      "target_luma_range": [65, 130],
+      "recommended_moves": ["push-in", "pan-right", "pull-back", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1920, 1080],
+        "cover_9x16_canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [108, 1148],
+          "y": [220, 800],
+          "top_right_stamp": {"x": [1480, 1864], "y": [40, 120]},
+          "note": "16:9 Scene 0 Opening Paradox Hook left_stage occupies x=108..1148 while vertical portrait anchors right at x=1000..1920; top-right chronological stamp & faction flag sit at x=1480..1864, y=40..120."
+        },
+        "subtitle_band": {
+          "x": [112, 1808],
+          "y": [830, 1054],
+          "note": "16:9 Furigana-topped Shippori Mincho frosted Sumi cinema subtitle bar (y=882..1044 for 1 row, y=830..1054 for 2 rows)."
+        },
+        "cover_9x16_portrait_zone": {
+          "x": [0, 1080],
+          "y": [140, 1060],
+          "kicker_y": 1096,
+          "hero_title_y": 1316,
+          "hook_y_range": [1456, 1650],
+          "note": "Netflix-history cover_9x16.png places close-up historical human portrait in y=0..1360 melting into Sumi Black #0B0A0A; keep eyes in y=220..620 so top emblem (y=132) and lower crimson kicker (y=1096) never obstruct the face."
+        },
+        "subject_focus_zone": {
+          "x": [180, 1740],
+          "y": [80, 800],
+          "portrait_museum_plate": {"x": [470, 1450], "y": [40, 836], "size": [980, 796]},
+          "note": "Keep faces, castles, and battle-scroll action strictly in y=80..800 above the y=830 Furigana subtitle bar; vertical portraits (<1.04 aspect) render cleanly inside the 980x796 gold-rimmed museum plate."
+        }
+      },
+      "master_style_prefix": "Authentic Japanese historical primary-source visual plate only (public-domain Bakumatsu/Meiji albumen photography, museum-grade Edo ukiyo-e woodblock print, Sengoku folding battle screen kassen-zu byobu, or historical portrait scroll), museum chiaroscuro framing in Deep Sumi Black (#0B0A0A), Vermilion (#D63826), and Antique Gold (#D8B15B), crisp archival paper/plate detail (mean luma 65-130), zero synthetic AI samurai or modern cosplay",
+      "framing_rules": [
+        "High-CTR cover_9x16.png & Scene 0 Opening Paradox Hook MUST use a dramatic, unmistakable real historical human portrait or authenticated classical portrait painting (eyes framed in y=220..620) — NEVER a cluttered battle map on the cover.",
+        "100% real archival photos, woodblock prints, painted scrolls, or museum portraits paired with rekishi.py's 3D GSI DEM relief maps (with JP/MAKOTO/KINKI historical flags) at strategic chapter turning points.",
+        "Prefer widescreen landscape (1.25-2.20 aspect) battle screens, castles, and period photographs for 1920x1080 body scenes so ONE unbroken +28-32% Ken Burns glide spans the full frame without double-zoom.",
+        "For vertical historical portraits (aspect < 1.04), ensure top of head has >= 8% headroom so rekishi.py's portrait-safe plate (980x796) and right-stage hook never slice forehead or hair."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Authenticated real historical Japanese figure portrait or period museum painting (e.g. Hijikata Toshizo, Tokugawa Ieyasu, Oda Nobunaga, Saigo Takamori) matched strictly to the exact century",
+        "co_lead_anchor": "Period-authentic rival clan commanders, historic castle architecture, Sengoku/Bakumatsu battle folding screens, and primary handwritten letters/edicts",
+        "wardrobe_lock": "Historically verified Sengoku yoroi armor, Edo samurai kamishimo, Bakumatsu Shinsengumi haori, or early Meiji military uniforms strictly matching each chapter's decade",
+        "interior_lock": "Museum-verified Edo castles, Kyoto temples, historical battlefields, and authentic Meiji albumen street/harbor photography",
+        "lighting_lock": "Museum-grade archival monochrome, warm sepia albumen, or rich woodblock mineral pigment fidelity framed inside Deep Sumi #0B0A0A and Antique Gold #D8B15B"
+      },
+      "negative_prompt_shield": [
+        "no AI-generated fantasy samurai, anime warriors, or video-game CGI character renders",
+        "no modern historical reenactment or cosplay photographs showing asphalt roads, tourists, or plastic armor",
+        "no cross-century anachronisms (e.g. Meiji Western uniforms in Sekigahara or WWII gear in Boshin War)",
+        "no museum copyright watermarks, modern museum glass glare, or low-resolution thumbnails below 800px",
+        "no cluttered map used as cover_9x16.png primary hero image"
+      ],
+      "gate3_visual_red_flags": [
+        "AI生成のファンタジー武士・アニメ調イラスト・現代コスプレ祭写真の混入（K08は一次史料・古写真・浮世絵・屏風絵のみ許可）",
+        "時代考証ミス（戦国・幕末・明治の甲冑・軍服・家紋・隊旗が対象年代と不一致）",
+        "cover_9x16.pngがごちゃついた地図サムネになっている、または人物の顔・目が上部エンブレム(y=132)/下部朱赤帯(y=1096)で切れている",
+        "16:9本編の重要被写体・人物顔が下部ルビ字幕バー（y=830..1054）や右上年代スタンプ（x>1480, y<120）に隠れている",
+        "低解像度スキャン（1920x1080でボケる短辺<720px）や透かし付き素材の混入"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<武将・幕末志士・合戦・城郭名> => authentic historical portrait, Edo woodblock print, or Meiji photograph",
+        "japan_search_ndl": "jps:<合戦図屏風・浮世絵・幕末古写真・絵巻・肖像画>",
+        "commons_english": "<Historical Figure or Battle English Name> Japan portrait OR ukiyo-e OR folding screen => high-resolution museum archival plate",
+        "preferred_aspect_ratio": [1.25, 2.20],
+        "cover_portrait_aspect_ratio": [0.65, 1.05],
+        "min_short_side_px": 800,
+        "notes": "Prioritize Wikimedia Commons high-res museum scans (1920px standard width) and Japan Search PD/CC0 plates; keep wide landscape plates for 16:9 scenes and one sharp portrait for Scene 0 + cover_9x16.png."
+      }
+    },
+    "K06": {
+      "channel_id": "K06",
+      "name": "K06 (Long-02) — 8分でわかる世界史",
+      "style_engine": "rekishi",
+      "rekishi_theme": "sekaishi",
+      "format": "long_16x9",
+      "genre_jp": "世界史・現代戦ドキュメンタリー（16:9長尺・8分でわかる世界史）",
+      "aspect_ratio": "16:9",
+      "resolution": [1920, 1080],
+      "cover_aspect_ratio": "9:16",
+      "cover_resolution": [1080, 1920],
+      "media_source_mode": "archival_real_only",
+      "target_luma_range": [65, 135],
+      "recommended_moves": ["push-in", "pan-right", "pull-back", "pan-left"],
+      "cover_move": "push-in",
+      "safe_zones": {
+        "canvas": [1920, 1080],
+        "cover_9x16_canvas": [1080, 1920],
+        "tiktok_right_rail_x": 920,
+        "title_band": {
+          "x": [108, 1148],
+          "y": [220, 800],
+          "top_right_stamp": {"x": [1480, 1864], "y": [40, 120]},
+          "note": "16:9 Scene 0 Opening Paradox Hook left_stage occupies x=108..1148 over Midnight Navy #07101D chiaroscuro; top-right chronological stamp & national flags sit at x=1480..1864, y=40..120."
+        },
+        "subtitle_band": {
+          "x": [112, 1808],
+          "y": [830, 1054],
+          "note": "16:9 Furigana-topped Shippori Mincho frosted Midnight Navy subtitle bar (y=882..1044 for 1 row, y=830..1054 for 2 rows)."
+        },
+        "cover_9x16_portrait_zone": {
+          "x": [0, 1080],
+          "y": [140, 1060],
+          "kicker_y": 1096,
+          "hero_title_y": 1316,
+          "hook_y_range": [1456, 1650],
+          "note": "Netflix-history cover_9x16.png places iconic close-up historical portrait in y=0..1360 melting into Midnight Navy #07101D; Amber-Bronze #DF9B38 kicker at y=1096, giant hero title at y=1316, paradox hook at y=1456..1650."
+        },
+        "subject_focus_zone": {
+          "x": [180, 1740],
+          "y": [80, 800],
+          "portrait_museum_plate": {"x": [470, 1450], "y": [40, 836], "size": [980, 796]},
+          "note": "Keep world leaders, soldiers, civilians, press rooms, and monuments strictly inside y=80..800 above the y=830 Furigana subtitle bar (right half x=1000..1920 on Scene 0 hook)."
+        }
+      },
+      "master_style_prefix": "NHK Century of Images (Eizo no Seiki) archival world-history documentary plate only — 100% real public-domain archival photograph (NARA, US Signal Corps, Bundesarchiv, Imperial War Museum, Library of Congress, Wikimedia Commons) or museum-authenticated classical historical painting for pre-photography eras, graded in Midnight Navy (#07101D), Amber-Bronze (#DF9B38), and Crisp Ice-Silver (#EDF2F7), authentic silver-halide grain and historical gravitas (mean luma 65-135), zero AI-generated battle art or Hollywood movie stills",
+      "framing_rules": [
+        "High-CTR cover_9x16.png & Scene 0 Opening Paradox Hook MUST showcase a gripping real historical human portrait or iconic human-scale press photograph (eyes in y=220..620) — NEVER a cluttered world map cover.",
+        "100% primary-source archival photographs (19th-21st century) or museum-verified classical paintings/engravings (ancient/medieval eras), paired with rekishi.py's 3D world relief maps and exact historical/ISO-2 flags.",
+        "Prefer widescreen landscape (1.25-2.20 aspect) press/military archival photographs for 1920x1080 narrative beats with ONE continuous +28-32% camera move.",
+        "Verify exact theater, war, dynasty, and regime visual details (helmets, tanks, flags, currency, city architecture) so zero cross-era contamination ever enters the timeline."
+      ],
+      "character_consistency_template": {
+        "protagonist_anchor": "Verified real historical world leader, military commander, bureaucrat, or iconic citizen photographed in primary public-domain archives (or museum classical portrait for ancient history)",
+        "co_lead_anchor": "Authentic opposing statesmen, frontline soldiers, diplomats, or crowds documented in NARA, Bundesarchiv, IWM, or Library of Congress collections",
+        "wardrobe_lock": "Exact period-accurate military uniforms, diplomatic dress, or dynastic attire verified to the narrated year and country (zero cross-war mismatch)",
+        "interior_lock": "Authentic historical border checkpoints, war rooms, press halls, besieged cities, warships, or period classical paintings of ancient palaces",
+        "lighting_lock": "Authentic archival monochrome silver-halide contrast or period documentary Kodachrome balanced inside Midnight Navy #07101D and Amber-Bronze #DF9B38"
+      },
+      "negative_prompt_shield": [
+        "no AI-generated war illustrations, synthetic historical portraits, or video-game battle screenshots",
+        "no Hollywood film stills or TV drama screenshots disguised as real archival footage",
+        "no cross-war or cross-dynasty anachronisms (e.g. WWII tanks in WWI, Vietnam helicopters in Korean War, Qing hair queues in Qin Dynasty)",
+        "no Getty, Alamy, Corbis, Reuters, or AP watermarked editorial images",
+        "no low-resolution scans (<800px short side) or modern tourist reenactments"
+      ],
+      "gate3_visual_red_flags": [
+        "AI生成の架空戦争画・創作肖像・ハリウッド映画スチールの混入（K06はNARA/Bundesarchiv/LOC/博物館一次資料のみ許可）",
+        "時代・政権・戦争の取り違え（WW1/WW2/朝鮮戦争/冷戦の軍装・戦車・当時の国旗と現代国旗の誤用）",
+        "cover_9x16.pngが情報過多な地図画像になっている、または人物の目が上部エンブレム/下部アンバー帯に干渉",
+        "Getty/Alamy/AP等の著作権透かし、または16:9再生で潰れる低解像度画像",
+        "重要被写体・人物顔が下部ルビ字幕バー（y=830..1054）や右上年代・国旗スタンプ（x>1480, y<120）に被っている"
+      ],
+      "archival_search_templates": {
+        "wikimedia_wiki": "wiki:<English Historical Event, Battle, Treaty, or Leader Name> => authentic archival documentary photograph or classical museum painting",
+        "nara_commons": "<Historical Event Year> NARA OR US Signal Corps OR Bundesarchiv => crisp public-domain documentary photograph",
+        "loc_commons": "<Historical Event> Library of Congress OR Imperial War Museum => high-resolution public-domain archival photograph",
+        "preferred_aspect_ratio": [1.25, 2.20],
+        "cover_portrait_aspect_ratio": [0.65, 1.05],
+        "min_short_side_px": 800,
+        "notes": "Verify Public Domain / CC BY / CC BY-SA status (NARA US Federal works & Bundesarchiv CC BY-SA 3.0 DE are ideal); always double-check year & location tags."
+      }
+    }
+  }
+}

@@ -1,13 +1,14 @@
-"""Tokyo Studio v7.0 — Gate 2 Multi-Channel Script Tournament + Hook Lab + Debate/Kana Audit (`tools/script_tournament_workflow.py`).
+"""Tokyo Studio v8.1 — Gate 2 Multi-Channel Script Tournament (Phase 0.5 Per-Video Blueprint + 4W×5J + Hook Lab + Debate/Kana + Anti-LAW-12 Duel).
 
 Executed via the Antigravity `run_workflow` tool in high-throughput parallel batches (`max_concurrent=9`,
-`resume=True`) — pure text, 0% video RAM (takes ~7-10 min for all 9 channels at once):
-  - Phase 1 (Divergent Writers): 3 divergent Japanese scriptwriters per channel (Angles A/B/C).
-  - Phase 2 (Blind Niche Judging): Channel-dedicated Specialist Director + 4 Niche Personas pick Champion.
-  - Phase 3 (v7.0 Post-Champion Polish — Hook Lab + Debate Room + Kana/Fact Audit):
-      * Hook Lab: pits 6 competing 0.0-3.0s opening hooks & 35% mobile cover headlines to lock maximum 3s Hold.
-      * Debate Room & Kana/Fact Audit: simulates 6 opposing Japanese commenters to kill `0 comments` and
-        audits 100% TTS homophones (`巨大墓`, `は約`, rare names) + real statistics before Cloud render.
+`resume=True`) — pure text, 0% video RAM:
+  - Phase 0.5 (Per-Video Story Blueprint — Hard Guardrails, Soft Creative Soul): Each channel's Specialist Director
+      custom-tailors a unique storytelling structure, pacing rhythm, and 4 bespoke writer angles for THAT specific
+      topic BEFORE drafting, preventing formulaic "template smell" while keeping negative error shields 100% locked.
+  - Phase 1 (Divergent Writers): 4 divergent Japanese scriptwriters per channel + deterministic `script_lint`.
+  - Phase 2 (Blind Niche Judging): Per-judge swap-augmented rotation across 4 Niche Personas + Specialist Director.
+  - Phase 3 (Hook Lab + Debate Room & Kana/Fact Audit).
+  - Phase 4 & 4.5 (2-Bucket Final Rewrite + Blind Anti-LAW-12 A/B Duel & Auto-Rollback + Hard Floor Enforcement).
 
 Args:
   tournament_spec_path (str, required): JSON file prepared by `jp_panel_kit.py prepare-tournament`
@@ -21,8 +22,17 @@ Args:
 """
 import json
 import os
+import sys
 import time
 from pathlib import Path
+
+_STUDIO_ROOT = Path(__file__).resolve().parents[1]
+if str(_STUDIO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_STUDIO_ROOT))
+try:
+    from tools import script_lint as _script_lint
+except Exception:
+    _script_lint = None
 
 spec_path = Path(args["tournament_spec_path"])
 out_path = Path(args["out_path"])
@@ -35,6 +45,24 @@ WORKFLOW_START = time.monotonic()
 
 spec = json.loads(spec_path.read_text(encoding="utf-8"))
 channels = spec["channels"]
+
+STORY_BLUEPRINT_SCHEMA = {
+    "type": "object",
+    "required": [
+        "channel_id", "emotional_core_ja", "chosen_narrative_mode",
+        "custom_structure_ja", "pacing_rhythm_ja", "avoid_formula_ja",
+        "bespoke_writer_angles",
+    ],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "emotional_core_ja": {"type": "string", "minLength": 4},
+        "chosen_narrative_mode": {"type": "string", "minLength": 3},
+        "custom_structure_ja": {"type": "string", "minLength": 10},
+        "pacing_rhythm_ja": {"type": "string", "minLength": 4},
+        "avoid_formula_ja": {"type": "string", "minLength": 4},
+        "bespoke_writer_angles": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 4},
+    },
+}
 
 WRITER_SCHEMA = {
     "type": "object",
@@ -180,11 +208,11 @@ ROUND2_REJUDGE_SCHEMA = {
     },
 }
 
-state = {"drafts": {}, "opt_maps": {}, "rankings": {}, "champions": {}, "polish": {}, "errors": []}
+state = {"blueprints": {}, "drafts": {}, "opt_maps": {}, "rankings": {}, "champions": {}, "polish": {}, "errors": []}
 if resume and out_path.is_file():
     try:
         prev = json.loads(out_path.read_text(encoding="utf-8"))
-        for k in ("drafts", "opt_maps", "rankings", "champions", "polish", "errors"):
+        for k in ("blueprints", "drafts", "opt_maps", "rankings", "champions", "polish", "errors"):
             if k in prev:
                 state[k] = prev[k]
         log(f"Resumed tournament checkpoint from {out_path}.")
@@ -234,6 +262,16 @@ async def run_writer(wjob):
                 raise ValueError(f"Writer {ch}/{wid} returned empty or truncated script_ja/title_ja")
             res["channel_id"] = ch
             res["writer_id"] = wid
+            if _script_lint is not None:
+                try:
+                    res["lint_report"] = _script_lint.lint_script(
+                        ch,
+                        res.get("script_ja", ""),
+                        caption_ja=res.get("caption_ja", ""),
+                        tts_reading_map=res.get("tts_reading_map"),
+                    )
+                except Exception:
+                    pass
             state["drafts"].setdefault(ch, {})[wid] = res
             state["errors"] = [
                 e for e in state["errors"]
@@ -326,12 +364,85 @@ async def run_judge(jjob):
                 return {"ok": False, "channel_id": ch, "judge_id": jid}
 
 
+async def run_blueprint(ch_cfg):
+    ch = ch_cfg["channel_id"]
+    n_w = len(ch_cfg.get("writers") or [])
+    palette_lines = ""
+    if _script_lint is not None:
+        try:
+            pb = _script_lint.load_script_playbooks()
+            palette_lines = "\n".join(
+                f"- `{p['id']}` ({p['name_ja']}): {p['best_for']}"
+                for p in (pb.get("narrative_style_palette") or [])
+            )
+        except Exception:
+            palette_lines = ""
+    prompt = (
+        f"あなたは {ch} 専任ディレクター「{ch_cfg.get('director_name_ja', '')}（{ch_cfg.get('director_role_ja', '')}）」です。\n"
+        "これから脚本チームが執筆に入る前に、**この1本の企画だけのために最も映える『固有の語り方・構成設計（Story Blueprint）』**をオーダーメイドしてください。\n"
+        "【重要原則 — 硬いテンプレ禁止】毎動画同じ型に当てはめるとAI量産臭が出るため、このネタ固有の素材・感情・スピード感から逆算して独自の語り方を設計せよ。\n\n"
+        f"【企画テーマ】\n{ch_cfg.get('topic_brief', '')}\n\n"
+        f"【検証済み事実メモ】\n{ch_cfg.get('research_notes', '') or '（特記なし）'}\n\n"
+        f"【語り方パレット（自由選択・独自ブレンド歓迎）】\n{palette_lines or '時刻カウントダウン型 / 結末逆算型 / 0.0秒会話直撃型 / 仮説検証反転型 / 一点ズーム型 / 視覚スケール連打型 / 一次証言型 / 常識破壊型 / 深夜の独白型'}\n\n"
+        f"以下を設計し、`channel_id`=\"{ch}\"、`bespoke_writer_angles` に互いに大きく切り口が異なる {max(2, min(4, n_w))} 本の作家アングル案を入れて `finish` を呼べ（外部コマンド不要）。"
+    )
+    for attempt in range(2):
+        try:
+            res = await with_budget(
+                lambda: agent(prompt=prompt, schema=STORY_BLUEPRINT_SCHEMA, role=f"{ch} | Phase 0.5 Story Blueprint", model=judge_model),
+                max_seconds=240,
+            )
+            if isinstance(res, dict) and res.get("custom_structure_ja"):
+                res["channel_id"] = ch
+                state["blueprints"][ch] = res
+                flush()
+                return {"ok": True, "channel_id": ch}
+        except Exception as exc:
+            if attempt == 1:
+                state["errors"].append({"phase": "blueprint", "channel_id": ch, "error": str(exc)})
+                flush()
+                return {"ok": False, "channel_id": ch}
+    return {"ok": False, "channel_id": ch}
+
+
 async def execute_tournament(scope):
-    phase(f"Phase 1: Divergent Japanese Scriptwriters (gentle max_concurrent={max_concurrent})")
-    all_wjobs = [
-        w for ch_cfg in channels for w in ch_cfg["writers"]
-        if not _draft_valid((state["drafts"].get(w["channel_id"]) or {}).get(w["writer_id"]))
-    ]
+    phase(f"Phase 0.5 (v8.1): Per-Video Custom Story Blueprint by Specialist Directors (max_concurrent={max_concurrent})")
+    pending_bp = [c for c in channels if not isinstance(state["blueprints"].get(c["channel_id"]), dict)]
+    if pending_bp:
+        log(f"Crafting bespoke per-video Story Blueprints for {len(pending_bp)} channel(s)...")
+        await pipeline(
+            _chunks(pending_bp, max_concurrent),
+            lambda batch: parallel(batch, run_blueprint) if len(batch) > 1 else run_blueprint(batch[0]),
+        )
+
+    phase(f"Phase 1: Divergent Japanese Scriptwriters with Custom Blueprints (max_concurrent={max_concurrent})")
+    all_wjobs = []
+    for ch_cfg in channels:
+        ch = ch_cfg["channel_id"]
+        bp = state["blueprints"].get(ch)
+        bespoke_angles = list((bp or {}).get("bespoke_writer_angles") or [])
+        bp_block = ""
+        if isinstance(bp, dict) and bp.get("custom_structure_ja"):
+            bp_block = (
+                "\n【Phase 0.5 専任ディレクター発注書（この1本専用の語り方設計 — 硬い共通テンプレより優先せよ）】\n"
+                f"- この動画の感情の核: {bp.get('emotional_core_ja', '')}\n"
+                f"- 採用スタイル: {bp.get('chosen_narrative_mode', '')}\n"
+                f"- このネタ固有の最適構成: {bp.get('custom_structure_ja', '')}\n"
+                f"- 呼吸・リズム指定: {bp.get('pacing_rhythm_ja', '')}\n"
+                f"- このネタで絶対避けるべきマンネリ型: {bp.get('avoid_formula_ja', '')}\n"
+            )
+        for w_idx, w in enumerate(ch_cfg["writers"]):
+            if _draft_valid((state["drafts"].get(ch) or {}).get(w["writer_id"])):
+                continue
+            w_copy = dict(w)
+            if bp_block:
+                extra_angle = (
+                    f"- あなた専用の切り口ミッション: {bespoke_angles[w_idx]}\n"
+                    if w_idx < len(bespoke_angles)
+                    else ""
+                )
+                w_copy["prompt"] = w["prompt"] + bp_block + extra_angle
+            all_wjobs.append(w_copy)
     log(f"Launching {len(all_wjobs)} pending divergent writers across {len(channels)} channels (max_concurrent={max_concurrent})...")
     if all_wjobs:
         await pipeline(
@@ -389,10 +500,19 @@ async def execute_tournament(scope):
                 disp_key = opt_labels[p_i]
                 label_map[disp_key] = canon_key
                 dr = drafts_by_w[wid]
+                lr = dr.get("lint_report") or {}
+                lint_note = ""
+                if lr:
+                    lint_note = (
+                        f"自動リント計測: {lr.get('char_count', 0)}文字(推定{lr.get('est_duration_s', 0)}秒) "
+                        f"| 冒頭1文={lr.get('first_sentence_chars', 0)}文字 | Lint={lr.get('lint_score', 10)}/10 "
+                        f"| 自動検出エラー={lr.get('errors') or 'なし'} | 注意={lr.get('warnings') or 'なし'}\n"
+                    )
                 bundle_parts.append(
                     f"=== {disp_key} ===\n"
                     f"タイトル案: {dr.get('title_ja', '')}\n"
                     f"冒頭0.0秒1文目: {dr.get('hook_0s_line', '')}\n"
+                    f"{lint_note}"
                     f"ナレーション全文:\n{dr.get('script_ja', '')}\n"
                     f"キャプション案:\n{dr.get('caption_ja', '')}\n"
                 )
@@ -568,6 +688,16 @@ async def execute_tournament(scope):
                 if not isinstance(res, dict):
                     raise ValueError(f"Polish {ch}/{kind} returned non-dict result")
                 res["channel_id"] = ch
+                if kind == "final_rewrite" and _script_lint is not None:
+                    try:
+                        res["lint_report"] = _script_lint.lint_script(
+                            ch,
+                            res.get("final_script_ja", ""),
+                            caption_ja=res.get("final_caption_ja", ""),
+                            tts_reading_map=res.get("tts_reading_map"),
+                        )
+                    except Exception:
+                        pass
                 bucket = state["polish"].setdefault(ch, {"champion_writer": champ_wid})
                 bucket["champion_writer"] = champ_wid
                 bucket[kind] = res
@@ -628,6 +758,13 @@ async def execute_tournament(scope):
         cm = ch_meta[ch]
         hl = champ.get("hook_lab") or {}
         dk = champ.get("debate_kana") or {}
+        dr_lint = dr.get("lint_report") or {}
+        lint_fix_note = (
+            f"\n【自動リント必須解消項目（Tokyo Studio v8.1 script_lint）】\n"
+            f"文字数={dr_lint.get('char_count', 0)} / エラー={json.dumps(dr_lint.get('errors') or [], ensure_ascii=False)} / 注意={json.dumps(dr_lint.get('warnings') or [], ensure_ascii=False)}\n"
+            if dr_lint and (dr_lint.get("errors") or dr_lint.get("warnings"))
+            else ""
+        )
         is_long = cm.get("format") == "long_16x9"
         char_target = "2,050〜2,320文字（5章構成）" if is_long else "455〜500文字（3〜4の自然な会話ビート）"
         round2_note = (
@@ -654,7 +791,8 @@ async def execute_tournament(scope):
                 f"【Hook Lab 採用案】\n冒頭フック: {hl.get('winning_hook_0s', dr.get('hook_0s_line', ''))}\nカバー見出し: {hl.get('winning_cover_headline', '')}\n\n"
                 f"【本文修正（話し言葉）】\n{json.dumps(champ.get('body_spoken_fixes') or champ.get('mandatory_fixes') or [], ensure_ascii=False)}\n\n"
                 f"【キャプション補足（注記・詳細）】\n{json.dumps(champ.get('caption_footnote_fixes') or [], ensure_ascii=False)}\n\n"
-                f"【Debate CTA / Kana修正】\n締めCTA: {dk.get('upgraded_closing_cta_ja', '')}\nキャプション案: {dk.get('upgraded_caption_ja', dr.get('caption_ja', ''))}\nKana/Fact注意: {json.dumps((dk.get('kana_homophone_fixes') or []) + (dk.get('fact_check_flags') or []), ensure_ascii=False)}\n\n"
+                f"【Debate CTA / Kana修正】\n締めCTA: {dk.get('upgraded_closing_cta_ja', '')}\nキャプション案: {dk.get('upgraded_caption_ja', dr.get('caption_ja', ''))}\nKana/Fact注意: {json.dumps((dk.get('kana_homophone_fixes') or []) + (dk.get('fact_check_flags') or []), ensure_ascii=False)}\n"
+                f"{lint_fix_note}\n"
                 f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
             ),
         })
@@ -779,6 +917,7 @@ summary = {
         "script_floor": info.get("script_floor"),
         "hard_floor_verdict": info.get("hard_floor_verdict"),
         "has_final_rewrite": bool(info.get("final_rewrite")),
+        "final_lint_pass": bool(((info.get("final_rewrite") or {}).get("lint_report") or {}).get("pass", True)),
         "votes": info["option_votes"],
         "title": (info.get("final_rewrite") or {}).get("final_title_ja") or info["champion_draft"].get("title_ja", ""),
     }

@@ -177,12 +177,21 @@ def _shard_worker(
 ) -> None:
     try:
         v_clean = _strip_threads(v_args)
+        gop = int(fps * 2)
+        closed_gop_args = (
+            [
+                "-g", str(gop), "-keyint_min", str(gop), "-sc_threshold", "0",
+                "-x264-params", f"open-gop=0:scenecut=0:keyint={gop}:min-keyint={gop}",
+            ]
+            if "libx264" in v_clean
+            else ["-g", str(gop)]
+        )
         cmd = [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-f", "rawvideo", "-pixel_format", "rgb24",
             "-video_size", f"{width}x{height}", "-framerate", str(fps), "-i", "-",
             *v_clean,
-            "-g", str(fps * 2), "-threads", "2",
+            *closed_gop_args, "-threads", "2",
             "-an", seg_path,
         ]
         with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:

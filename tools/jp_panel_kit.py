@@ -824,12 +824,15 @@ def _lint_caption(caption_text: str, genre_jp: str = "") -> list[str]:
         issues.append(f"Hashtag quá nhiều ({len(tags)} tags; tối đa 6)")
     if len(tags) < 3:
         issues.append(f"Thiếu hashtag bản xứ ({len(tags)} tags)")
+    spam_tags = [t for t in tags if t.lower() in ("#fyp", "#foryou", "#foryoupage", "#おすすめ", "#バズりたい", "#拡散希望", "#運営さん大好き")]
+    if spam_tags:
+        issues.append(f"Hashtag spam bị TikTok Nhật giảm phân phối: {', '.join(spam_tags)}")
     if any(tok in txt.lower() for tok in ("credits.txt", "wikimedia", "public domain", "voicevox:")):
         issues.append("LỖI NGHIÊM TRỌNG: Lộ chuỗi kỹ thuật/credits trong caption")
     if "世界地理" in genre_jp and ("あなたの県" in txt or "都道府県" in txt):
         issues.append("LỖI NGHIÊM TRỌNG: Copy-paste 'あなたの県では/都道府県' sang kênh Địa lý Thế giới")
-    if "？" not in txt and "?" not in txt:
-        issues.append("Thiếu câu hỏi kích bình luận cuối caption")
+    if "？" not in txt and "?" not in txt and "🌙" not in txt:
+        issues.append("Thiếu câu hỏi hoặc lời mời tương tác cuối caption")
     return issues
 
 
@@ -1988,6 +1991,12 @@ def build_script_tournament_prompts(
     is_long = cfg["format"] == "long_16x9"
     char_budget = "2,050〜2,320文字（5章構成・約6.5〜7.5分）" if is_long else "455〜500文字（60〜67秒・3〜4の自然な会話ビート）"
     pitfall_block = _format_channel_memory_brief(channel_id)
+    playbook_block = ""
+    try:
+        from tools import script_lint as _sl
+        playbook_block = _sl.format_playbook_for_prompt(channel_id)
+    except Exception:
+        playbook_block = ""
     angles = [
         ("WRITER_A_PARADOX", "逆説・衝撃数値フック型（0.0秒で常識を覆す数字・矛盾を突きつけ、テンポよく謎解きする構成）"),
         ("WRITER_B_HUMAN_DRAMA", "実話ドラマ・当事者目線フック型（具体的な場面・会話・本音から一気に感情移入させ、余韻で保存させる構成）"),
@@ -2007,7 +2016,7 @@ def build_script_tournament_prompts(
 対象ジャンル: {cfg['genre_jp']}（フォーマット: {cfg['format']}）
 専任監修基準（{d['name_ja']}・{d['role_ja']}）:
 {cfg['viral_anchor_jp']}
-{pitfall_block}
+{pitfall_block}{playbook_block}
 【企画テーマ】
 {topic_brief}
 
@@ -2189,9 +2198,15 @@ def build_image_qc_prompt(
             + bullets
         )
     ch_mem_block = _format_channel_memory_brief(channel_id)
+    visual_bible_block = ""
+    try:
+        from tools import visual_prompt_kit as _vpk
+        visual_bible_block = _vpk.format_gate3_visual_rules(channel_id)
+    except Exception:
+        visual_bible_block = ""
     return f"""あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。
 本レンダリング（MP4書き出し）に入る前の **Gate 3（画像・素材・時代考証チェック）** を担当します。
-{ch_mem_block}
+{ch_mem_block}{visual_bible_block}
 【必須手順】
 {read_instr}
 2. 以下を厳格査定し、2ターン目で直ちに `finish` ツールにJSONを返せ：

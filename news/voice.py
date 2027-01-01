@@ -647,9 +647,14 @@ _WAVE_RANGE_RE = re.compile(
 )
 _RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
 _DIGIT_LEAD_KEYS = [k for k, _ in REKISHI_AIVIS_RARE_READINGS if k and (k[0].isdigit() or "０" <= k[0] <= "９")]
+_BOUNDARY_GUARD_KEYS = [
+    k for k, _ in REKISHI_AIVIS_RARE_READINGS
+    if k not in _DIGIT_LEAD_KEYS and (k in _SHORT_GEO_BOUNDARY_KEYS or (len(k) <= 2 and k in _EXTERNAL_TTS_READINGS))
+]
+_BOUNDARY_GUARD_SET = frozenset(_BOUNDARY_GUARD_KEYS)
 _LONG_NON_DIGIT_KEYS = [
     k for k, _ in REKISHI_AIVIS_RARE_READINGS
-    if k not in _SHORT_GEO_BOUNDARY_KEYS and k not in _DIGIT_LEAD_KEYS
+    if k not in _BOUNDARY_GUARD_SET and k not in _DIGIT_LEAD_KEYS
 ]
 _RARE_LONG_PAT = re.compile("|".join(re.escape(k) for k in _LONG_NON_DIGIT_KEYS))
 _RARE_DIGIT_PAT = re.compile(
@@ -657,7 +662,7 @@ _RARE_DIGIT_PAT = re.compile(
 ) if _DIGIT_LEAD_KEYS else None
 _RARE_BOUNDARY_PAT = re.compile(
     r"(?<![一-龥々ヶヵ])(?:"
-    + "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k in _SHORT_GEO_BOUNDARY_KEYS)
+    + "|".join(re.escape(k) for k in _BOUNDARY_GUARD_KEYS)
     + r")(?![一-龥々ヶヵ])"
 )
 

@@ -33,6 +33,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .jp_wrap import split_balanced_rows
+from .motion import (
+    apply_capcut_transition,
+    capcut_curve,
+    render_contain_subpixel,
+    short_fps,
+    snap_shot_cuts_to_captions,
+)
 from .skia_text import (
     measure_text,
     render_japanese_line_rgba,
@@ -94,6 +101,7 @@ _MISUTERI_GRAIN = np.clip(
 
 # Strong-reference cache: key -> (raw_im_ref, oversized_uint8_rgb_ndarray)
 _OVERSIZED_CACHE: dict[tuple, tuple[Image.Image, np.ndarray]] = {}
+_CONTAIN_GRADED_CACHE: dict[tuple, tuple[Image.Image, Image.Image]] = {}
 
 # Precomputed deterministic spirit/ember particles: (x0, y0, vy, amp_x, freq, phase, radius, kind, peak_alpha)
 _EMBER_RNG = np.random.default_rng(20261011)
@@ -123,9 +131,8 @@ def ease(v: float) -> float:
 
 
 def _motion_curve(u: float) -> float:
-    """Immediate strong-launch C1 camera curve (de/du = 1.35 at u=0, smooth settle, zero sluggish start)."""
-    t = clamp(u)
-    return 0.68 * t + 0.32 * (1.0 - ((1.0 - t) ** 2.1))
+    """CapCut Speed-Graph momentum curve (strong launch, continuous non-zero exit velocity before cuts)."""
+    return capcut_curve(u, "momentum")
 
 
 @lru_cache(maxsize=1)
@@ -354,23 +361,24 @@ def _render_shot_at(photo, u: float, shot_idx: int, moment: float | None = None)
         raw_im = photo.image
 
     if getattr(photo, "fit", "cover") == "contain":
-        graded = _grade_dark_mystery(raw_im)
-        bg = graded.resize((W, H), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(28))
-        bg = ImageEnhance.Brightness(bg).enhance(0.42)
-        z = 1.0 + 0.07 * _motion_curve(u)
-        base_sc = min(W / max(1, graded.width), 1240 / max(1, graded.height))
-        fg_w = max(1, int(round(graded.width * base_sc * z)))
-        fg_h = max(1, int(round(graded.height * base_sc * z)))
-        fg = graded.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
-        if fg_w > W:
-            left = (fg_w - W) // 2
-            fg = fg.crop((left, 0, left + W, fg_h))
-        if fg_h > 1340:
-            top = (fg_h - 1340) // 2
-            fg = fg.crop((0, top, fg.width, top + 1340))
-        y_pos = max(210, min(1420 - fg.height, (1320 - fg.height) // 2 + 120))
-        bg.paste(fg, ((W - fg.width) // 2, y_pos))
-        warped = np.asarray(bg, dtype=np.uint8)
+        if not is_live:
+            g_key = (id(raw_im), raw_im.size)
+            hit_g = _CONTAIN_GRADED_CACHE.get(g_key)
+            if hit_g is not None and hit_g[0] is raw_im:
+                graded = hit_g[1]
+            else:
+                graded = _grade_dark_mystery(raw_im)
+                if len(_CONTAIN_GRADED_CACHE) >= 24:
+                    _CONTAIN_GRADED_CACHE.pop(next(iter(_CONTAIN_GRADED_CACHE)))
+                _CONTAIN_GRADED_CACHE[g_key] = (raw_im, graded)
+        else:
+            graded = _grade_dark_mystery(raw_im)
+        composed = render_contain_subpixel(
+            graded, W, H,
+            zoom=1.0 + 0.07 * _motion_curve(u),
+            max_fg_w=W, max_fg_h=1280, y_center=760.0, bg_dim=0.42,
+        )
+        warped = np.asarray(composed, dtype=np.uint8)
     else:
         fx_x, fx_y = getattr(photo, "focus", (0.5, 0.48))
         over_arr = _get_oversized_graded(raw_im, fx_x, fx_y, cacheable=not is_live)
@@ -756,16 +764,15 @@ def _build_shot_timeline(beats, photos: dict, intervals: list[tuple[float, float
             continue
 
         n_p = len(sphotos)
-        starts = [s_start]
+        explicit_starts: dict[int, float] = {}
         for p_i in range(1, n_p):
             ph = sphotos[p_i]
             p_line = getattr(ph, "line", -1)
             if isinstance(p_line, int) and 0 < p_line < len(line_starts):
-                cand = line_starts[p_line]
-            else:
-                rem = n_p - p_i
-                cand = starts[-1] + (s_end - starts[-1]) / (rem + 1)
-            starts.append(max(starts[-1] + 0.2, min(s_end - 0.2 * (n_p - p_i), cand)))
+                explicit_starts[p_i] = float(line_starts[p_line])
+        starts = snap_shot_cuts_to_captions(
+            s_start, s_end, n_p, captions or (), explicit_starts=explicit_starts,
+        )
         for p_i, ph in enumerate(sphotos):
             ta = starts[p_i]
             tb = starts[p_i + 1] if p_i + 1 < n_p else s_end
@@ -806,6 +813,13 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
         ta, tb, ph, s_idx, g_idx = shots[sh_i]
         u = clamp((moment - ta) / max(0.08, tb - ta))
         frame = _render_shot_at(ph, u, g_idx, moment=moment)
+        # Cinema v8.1: 0.22s atmospheric optical transitions (linear film_dissolve intra-scene, zoom_whip across scenes)
+        tr_dur = 0.22
+        if sh_i >= 1 and (moment - ta) < tr_dur and shots[sh_i - 1][2] is not None and ph is not None:
+            _, _, prev_ph, prev_s_idx, prev_g_idx = shots[sh_i - 1]
+            prev_frame = _render_shot_at(prev_ph, 1.0, prev_g_idx, moment=moment)
+            tr_kind = "film_dissolve" if prev_s_idx == s_idx else "zoom_whip"
+            frame = apply_capcut_transition(prev_frame, frame, (moment - ta) / tr_dur, kind=tr_kind)
 
         lead, title, ruby_pairs = _resolve_scene_reveal(s_idx, scene_misuteris, release)
         rev_active = False
@@ -863,11 +877,12 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
         if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
             fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.42))
             _get_oversized_graded(sh[2].image, fx_x, fx_y)
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
-    total_frames = math.ceil(duration * FPS)
+    eff_fps = short_fps()
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events, fps=eff_fps)
+    total_frames = math.ceil(duration * eff_fps)
     sharded.encode_video(
-        cmd, total_frames, W, H, FPS,
-        lambda frame_idx: compose_at(frame_idx / FPS),
+        cmd, total_frames, W, H, eff_fps,
+        lambda frame_idx: compose_at(frame_idx / eff_fps),
         out / "video.mp4",
         photos=photos,
         on_close=close_clips,

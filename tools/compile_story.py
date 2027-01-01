@@ -22,6 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from news import captions as captions_mod, custom  # noqa: E402
+from tools import script_lint  # noqa: E402
 
 CHANNEL_DEFAULTS: dict[str, dict] = {
     "K01": {
@@ -187,9 +188,15 @@ def compile_channel_story(
         story["rekishi"] = dict(cfg["rekishi"])
 
     problems: list[str] = []
-    # Run non-destructive validation so callers see exact remaining render-prep checklist
+    # Run non-destructive validation + Tokyo Studio v8.1 deterministic script_lint so callers see exact render-prep checklist
     try:
         problems.extend(custom.tts_homophone_and_typo_problems(story))
+    except Exception:
+        pass
+    try:
+        lint_res = script_lint.lint_script(ch, script_ja, caption_ja=caption_ja, tts_reading_map=story.get("tts_reading_map"))
+        for err in lint_res.get("errors") or []:
+            problems.append(f"script_lint:{err}")
     except Exception:
         pass
     if caption_ja:

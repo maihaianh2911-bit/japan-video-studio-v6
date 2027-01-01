@@ -12,6 +12,7 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFil
 
 from .clips import WARN as CLIP_WARN, close_all as close_clips
 from . import faces
+from . import motion
 from .edits import AUTO_CUT, CUTS, MOVES, edit_list
 from .enhance import SOFT, sharp
 from .story import VOICE_CREDIT, japanese_date
@@ -378,7 +379,7 @@ def draw_host(frame, scene_number, age, speaking, frame_index):
     frame.paste(figure, (x, H - figure.height + round(abs(sway))), figure)
 
 
-def voice_levels(wav, frames):
+def voice_levels(wav, frames, fps=None):
     """For each video frame, whether the voice is speaking (loud enough), from the voice wav."""
     import wave
     import array
@@ -388,7 +389,7 @@ def voice_levels(wav, frames):
     if width != 2:
         return [False] * frames
     samples = array.array("h", data)[::channels]
-    step = rate / FPS
+    step = rate / (fps or FPS)
     levels = []
     for index in range(frames):
         chunk = samples[int(index * step):int((index + 1) * step)]
@@ -1383,16 +1384,11 @@ def whole_photo(image, position, height):
         return meiga_whole(image, position, height)
     if style.uchu and not style.ikimono:
         return uchu_whole(image, position, height)
-    if image.info.get("clip"):   # a frame of a clip: its own backdrop each time (the id of a frame is reused)
-        soft = crop_photo(image, height).resize((W // 8, height // 8)).filter(ImageFilter.GaussianBlur(6))
-        frame = Image.eval(soft.resize((W, height), Image.Resampling.BICUBIC), lambda level: level * 0.45)
-    else:
-        BACKDROPS[id(image)] = image
-        frame = backdrop(id(image), height).copy()
-    scale = min(W / image.width, height / image.height) * (0.86 + 0.14 * position)
-    size = (round(image.width * scale), round(image.height * scale))
-    frame.paste(image.resize(size, Image.Resampling.BICUBIC), ((W - size[0]) // 2, (height - size[1]) // 2))
-    return frame
+    zoom = 0.86 + 0.14 * position
+    return motion.render_contain_subpixel(
+        image, W, height,
+        zoom=zoom, max_fg_w=W, max_fg_h=height, bg_dim=0.45,
+    )
 
 
 def moving_photo(photo, t, kind, height=PHOTO_HEIGHT):
@@ -4900,7 +4896,10 @@ class Scene:
         if number and fade_s > 0 and local * length < fade_s and self.photos[number].move != "punch-in":
             previous = self.framed(number - 1, (moment - starts[number - 1]) / lengths[number - 1],
                                    lengths[number - 1], moment)
-            picture = Image.blend(previous, picture, ease(local * length / fade_s))
+            if style.layout == "magazine":
+                picture = motion.linear_film_dissolve(previous, picture, local * length / fade_s)
+            else:
+                picture = Image.blend(previous, picture, ease(local * length / fade_s))
         return picture, self.photos[number]
 
     def stage_shot(self, number, local, length, stage_h):
@@ -5336,6 +5335,8 @@ def transition(old, new, amount, cut=""):
         page.paste(scene.resize((width, h), Image.Resampling.BILINEAR), ((w - width) // 2, 0))
         return page
     if cut == "fade":
+        if style.layout == "magazine":
+            return motion.linear_film_dissolve(old, new, amount)
         return Image.blend(old, new, amount)
     if cut == "flash":   # a burst of pale light on the cut, then the new scene comes out of it (a blow, a betrayal)
         if style.kagaku:
@@ -7493,9 +7494,9 @@ def frame_at(scenes, number, moment):
         old = scenes[number - 1].render(moment)
         amount = (moment - scenes[number].start) / length
         if style.layout == "magazine":
-            # Cinema v6.1: isolate transition strictly to top photo stage (0..MAG_HEIGHT) for ALL cuts (including dip/flash),
-            # pass linear amount to slide/zoom/flip (no double-easing), and re-paste stationary fixed kicker badge!
-            t_amt = amount if cut in ("dip", "flash", "slide", "zoom", "flip") else ease(amount)
+            # Cinema v6.1/v8.1: isolate transition strictly to top photo stage (0..MAG_HEIGHT) for ALL cuts (including dip/flash),
+            # pass linear amount to slide/zoom/flip/fade (no double-easing), and re-paste stationary fixed kicker badge!
+            t_amt = amount if cut in ("dip", "flash", "slide", "zoom", "flip", "fade", "") else ease(amount)
             top_old = old.crop((0, 0, W, MAG_HEIGHT))
             top_new = frame.crop((0, 0, W, MAG_HEIGHT))
             blended_top = transition(top_old, top_new, t_amt, cut)
@@ -7761,14 +7762,15 @@ def music_args(music, duration, hits=(), sfx=()):
     return [*skip, "-stream_loop", "-1", "-i", music.path], ["-filter_complex", graph, "-map", "0:v", "-map", "[mix]"]
 
 
-def audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=()) -> list[str]:
-    """Shared FFmpeg encode command for custom frame engines (fushi, etc.): 30fps H.264 + Broadcast -14.5 LUFS."""
+def audio_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=(), fps: int | None = None) -> list[str]:
+    """Shared FFmpeg encode command for custom frame engines (fushi, misuteri, kotoba, magazine): H.264 + Broadcast -14.5 LUFS."""
+    eff_fps = int(fps) if fps else FPS
     use_voice(getattr(release, "voice", 2.4) or 2.4)
     music = getattr(release, "music", None)
     inputs, mapping = music_args(music, duration, sfx=sfx) if music else ([], [])
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
+        "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(eff_fps), "-i", "-",
         "-i", str(wav), *inputs, *mapping, *codec_args(duration, mixed=bool(music)),
         str(out_mp4),
     ]
@@ -7910,21 +7912,59 @@ def encode(beats, release, photos, demo, intervals, captions, wav, out):
                 mag_sfx.append((s0_m + 0.04, "chime"))
             elif s_i < len(beats) and (beats[s_i].quotes or s_i in (1, len(intervals) - 2)):
                 mag_sfx.append((s0_m + 0.04, "swell"))
-    inputs, mapping = music_args(music, duration, hits, sfx=mag_sfx) if music else ([], [])
-    cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",
-        "-i", str(wav), *inputs, *mapping, *codec_args(duration, mixed=bool(music)), str(out / "video.mp4"),
-    ]
+    eff_fps = motion.short_fps()
+    cmd = audio_cmd(wav, release, duration, out / "video.mp4", sfx=mag_sfx, fps=eff_fps)
+    held, owners = held_quotes(beats, captions, quotes)
+    total_frames = math.ceil(duration * eff_fps)
+    if style.layout == "magazine" and not HOST and not board and not style.countdown and not style.grain:
+        from bisect import bisect_right
+        from . import sharded
+        scene_ends = [math.ceil(sc.end * eff_fps) for sc in scenes]
+        cap_ends = [c.end for c in captions] if captions else []
+
+        def _render_mag_frame(f_i: int) -> Image.Image:
+            global QUOTE_ON, _SCENE_HAS_RIBBON
+            number = min(len(scenes) - 1, bisect_right(scene_ends, f_i))
+            moment = f_i / eff_fps
+            if captions:
+                cue_i = min(len(captions) - 1, bisect_right(cap_ends, moment))
+                shown = cue_i - 1 if cue_i and moment < captions[cue_i].start else cue_i
+            else:
+                shown = 0
+            kept = held[shown] if (captions and owners[shown] == number) else None
+            q_now = quotes[shown] if captions else None
+            QUOTE_ON = bool(q_now or kept)
+            frame = frame_at(scenes, number, moment)
+            QUOTE_ON = False
+            _SCENE_HAS_RIBBON = False
+            opening = quotes[0][0] if (quotes and quotes[0] and number == 0) else None
+            if kept:
+                draw_quote(frame, kept[0], moment - kept[1], hook=kept[0] is opening)
+            if q_now:
+                draw_quote(frame, q_now[0], moment - q_now[1], hook=q_now[0] is opening)
+            elif captions:
+                draw_captions(frame, captions[shown].text, moment - captions[shown].start,
+                              captions[shown].end - captions[shown].start,
+                              getattr(captions[shown], "marks", ()))
+            return frame
+
+        sharded.encode_video(
+            cmd, total_frames, W, H, eff_fps,
+            _render_mag_frame,
+            out / "video.mp4",
+            photos=photos,
+            on_close=close_clips,
+        )
+        return
+
     cue = 0
     frame_index = 0
-    held, owners = held_quotes(beats, captions, quotes)
-    speaking = voice_levels(wav, math.ceil(duration * FPS) + 2) if HOST else []
+    speaking = voice_levels(wav, total_frames + 2, fps=eff_fps) if HOST else []
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as process:
         try:
             for number, scene in enumerate(scenes):
-                while frame_index < math.ceil(scene.end * FPS):
-                    moment = frame_index / FPS
+                while frame_index < math.ceil(scene.end * eff_fps):
+                    moment = frame_index / eff_fps
                     while cue + 1 < len(captions) and moment >= captions[cue].end:
                         cue += 1
                     # in the silence between two lines the last caption (or quote) stays until the next one starts
