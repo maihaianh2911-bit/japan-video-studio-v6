@@ -679,11 +679,19 @@ def draw_rekishi_subtitle_bar(
     (rx0, ry0, rx1, ry1, bar_x0, bar_y0, bar_x1, bar_y1), tint, bar_mask, chrome, rim_txt = built
     region = frame_rgb.crop((rx0, ry0, rx1, ry1)).convert("RGBA")
     raw_patch = frame_rgb.crop((bar_x0, bar_y0, bar_x1, bar_y1)).convert("RGB")
+    bw_p, bh_p = raw_patch.size
     if _cv2 is not None:
-        b_arr = _cv2.GaussianBlur(np.asarray(raw_patch, dtype=np.uint8), (0, 0), 11.0)
+        arr_p = np.asarray(raw_patch, dtype=np.uint8)
+        sw_p, sh_p = max(16, bw_p // 4), max(8, bh_p // 4)
+        small_p = _cv2.resize(arr_p, (sw_p, sh_p), interpolation=_cv2.INTER_AREA)
+        b_small = _cv2.GaussianBlur(small_p, (0, 0), 2.75)
+        b_arr = _cv2.resize(b_small, (bw_p, bh_p), interpolation=_cv2.INTER_LINEAR)
         patch = Image.fromarray(b_arr, "RGB").convert("RGBA")
     else:
-        patch = raw_patch.filter(ImageFilter.GaussianBlur(radius=11.0)).convert("RGBA")
+        sw_p, sh_p = max(16, bw_p // 4), max(8, bh_p // 4)
+        patch = raw_patch.resize((sw_p, sh_p), Image.Resampling.BILINEAR).filter(
+            ImageFilter.GaussianBlur(radius=2.75)
+        ).resize((bw_p, bh_p), Image.Resampling.BILINEAR).convert("RGBA")
     frosted = Image.alpha_composite(patch, tint)
     region = Image.alpha_composite(region, chrome)
     region.paste(frosted, (bar_x0 - rx0, bar_y0 - ry0), bar_mask)
@@ -1579,7 +1587,14 @@ def _draw_frosted_tactical_callout(
     pd.rounded_rectangle((x0 + 3, y0 + 6, x1 + 3, y1 + 6), radius=14, fill=(0, 0, 0, int(150 * pop)))
     out = Image.alpha_composite(out, pin_lay)
 
-    patch = out.crop((x0, y0, x1, y1)).convert("RGB").filter(ImageFilter.GaussianBlur(radius=11.0)).convert("RGBA")
+    raw_call = out.crop((x0, y0, x1, y1)).convert("RGB")
+    cw_p, ch_p = raw_call.size
+    if _cv2 is not None and cw_p >= 16 and ch_p >= 16:
+        sc_p = _cv2.resize(np.asarray(raw_call, dtype=np.uint8), (max(8, cw_p // 2), max(8, ch_p // 2)), interpolation=_cv2.INTER_AREA)
+        bc_p = _cv2.GaussianBlur(sc_p, (0, 0), 5.5)
+        patch = Image.fromarray(_cv2.resize(bc_p, (cw_p, ch_p), interpolation=_cv2.INTER_LINEAR), "RGB").convert("RGBA")
+    else:
+        patch = raw_call.filter(ImageFilter.GaussianBlur(radius=11.0)).convert("RGBA")
     bg_r, bg_g, bg_b = theme["bg"]
     frosted = Image.alpha_composite(patch, Image.new("RGBA", patch.size, (bg_r, bg_g, bg_b, 194)))
     mask = Image.new("L", patch.size, 0)
@@ -2445,7 +2460,7 @@ def _rekishi_ffmpeg_cmd(wav: Path, release, duration: float, out_mp4: Path) -> l
         v_args = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "20",
                   "-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k", "-pix_fmt", "yuv420p"]
     else:
-        preset = os.environ.get("NEWS_X264_PRESET") or "medium"
+        preset = os.environ.get("NEWS_X264_PRESET") or "faster"
         crf = os.environ.get("NEWS_X264_CRF") or "20"
         v_args = ["-c:v", "libx264", "-preset", preset, "-crf", crf,
                   "-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k", "-pix_fmt", "yuv420p"]

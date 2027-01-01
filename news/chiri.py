@@ -31,6 +31,11 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
+try:
+    import cv2 as _cv2
+except Exception:
+    _cv2 = None
+
 W, H, FPS = 1080, 1920, 30
 CHIRI_SAFE_LEFT = 172
 CHIRI_SAFE_CX = 540
@@ -756,17 +761,36 @@ class SatelliteCanvas:
         ix0, iy0 = int(math.floor(x0)) - 2, int(math.floor(y0)) - 2
         ix1, iy1 = int(math.ceil(x1)) + 2, int(math.ceil(y1)) + 2
         bg_ocean = (7, 31, 64) if self.theme == "nekosuki" else (8, 44, 92)
-        patch = Image.new("RGB", (max(4, ix1 - ix0), max(4, iy1 - iy0)), bg_ocean)
-        sx0, sy0 = max(0, ix0), max(0, iy0)
-        sx1, sy1 = min(self.base.width, ix1), min(self.base.height, iy1)
-        if sx1 > sx0 and sy1 > sy0:
-            patch.paste(self.base.crop((sx0, sy0, sx1, sy1)), (sx0 - ix0, sy0 - iy0))
-
         a = px_wide / W
-        c = x0 - ix0
         e = px_tall / H
-        f = y0 - iy0
-        frame = patch.transform((W, H), Image.Transform.AFFINE, (a, 0, c, 0, e, f), resample=Image.Resampling.BICUBIC)
+
+        if _cv2 is not None:
+            base_u8 = getattr(self, "_base_u8", None)
+            if base_u8 is None:
+                base_u8 = np.asarray(self.base, dtype=np.uint8)
+                self._base_u8 = base_u8
+            mat = np.array(
+                [[a, 0.0, x0 + 0.5 * a - 0.5], [0.0, e, y0 + 0.5 * e - 0.5]],
+                dtype=np.float32,
+            )
+            warped = _cv2.warpAffine(
+                base_u8,
+                mat,
+                (W, H),
+                flags=_cv2.INTER_CUBIC | _cv2.WARP_INVERSE_MAP,
+                borderMode=_cv2.BORDER_CONSTANT,
+                borderValue=bg_ocean,
+            )
+            frame = Image.fromarray(warped, "RGB")
+        else:
+            patch = Image.new("RGB", (max(4, ix1 - ix0), max(4, iy1 - iy0)), bg_ocean)
+            sx0, sy0 = max(0, ix0), max(0, iy0)
+            sx1, sy1 = min(self.base.width, ix1), min(self.base.height, iy1)
+            if sx1 > sx0 and sy1 > sy0:
+                patch.paste(self.base.crop((sx0, sy0, sx1, sy1)), (sx0 - ix0, sy0 - iy0))
+            c = x0 - ix0
+            f = y0 - iy0
+            frame = patch.transform((W, H), Image.Transform.AFFINE, (a, 0, c, 0, e, f), resample=Image.Resampling.BICUBIC)
 
         def to_screen(lon: float, lat: float):
             px, py = self.lonlat_to_px(lon, lat)
@@ -886,55 +910,88 @@ def draw_glowing_polygons(frame: Image.Image, rings_lonlat, to_screen, color_rgb
     """Render high-contrast candy-vivid prefecture/zone blocks with optional `@nekosukizugi` 3D floating extrusion & crisp white border."""
     if (fill_alpha <= 0 and border_alpha <= 0) or not rings_lonlat:
         return frame
-    shadow_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if extrude_3d else None
-    fill_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    stroke_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    white_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    shdraw = ImageDraw.Draw(shadow_layer, "RGBA") if shadow_layer is not None else None
-    fdraw = ImageDraw.Draw(fill_layer, "RGBA")
-    sdraw = ImageDraw.Draw(stroke_layer, "RGBA")
-    wdraw = ImageDraw.Draw(white_layer, "RGBA")
 
-    drawn = False
+    visible_pts = []
+    min_x, min_y = float(W), float(H)
+    max_x, max_y = 0.0, 0.0
     for ring in rings_lonlat:
         pts = [to_screen(pt[0], pt[1]) for pt in ring]
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        if max(xs) < -60 or min(xs) > W + 60 or max(ys) < -60 or min(ys) > H + 60:
+        rx0, rx1 = min(xs), max(xs)
+        ry0, ry1 = min(ys), max(ys)
+        if rx1 < -60 or rx0 > W + 60 or ry1 < -60 or ry0 > H + 60:
             continue
-        drawn = True
+        visible_pts.append(pts)
+        if rx0 < min_x:
+            min_x = rx0
+        if ry0 < min_y:
+            min_y = ry0
+        if rx1 > max_x:
+            max_x = rx1
+        if ry1 > max_y:
+            max_y = ry1
+
+    if not visible_pts:
+        return frame
+
+    pad = max(24, int(border_w * 2 + (glow_r * 3 if glow_r > 0 else 0) + (24 if extrude_3d else 10)))
+    bx0 = max(0, int(math.floor(min_x)) - pad)
+    by0 = max(0, int(math.floor(min_y)) - pad)
+    bx1 = min(W, int(math.ceil(max_x)) + pad)
+    by1 = min(H, int(math.ceil(max_y)) + pad)
+    bw, bh = bx1 - bx0, by1 - by0
+    if bw <= 0 or bh <= 0:
+        return frame
+
+    shadow_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if extrude_3d else None
+    fill_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+    stroke_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if not extrude_3d else None
+    white_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if (white_rim or extrude_3d) else None
+    shdraw = ImageDraw.Draw(shadow_layer, "RGBA") if shadow_layer is not None else None
+    fdraw = ImageDraw.Draw(fill_layer, "RGBA")
+    sdraw = ImageDraw.Draw(stroke_layer, "RGBA") if stroke_layer is not None else None
+    wdraw = ImageDraw.Draw(white_layer, "RGBA") if white_layer is not None else None
+
+    for pts in visible_pts:
+        lpts = [(p[0] - bx0, p[1] - by0) for p in pts]
         if shdraw is not None and fill_alpha > 20:
-            sh_pts = [(p[0] + 7.0, p[1] + 10.0) for p in pts]
+            sh_pts = [(p[0] + 7.0, p[1] + 10.0) for p in lpts]
             shdraw.polygon(sh_pts, fill=(3, 8, 18, min(204, int(fill_alpha * 1.05))))
         if fill_alpha > 0:
-            fdraw.polygon(pts, fill=(*color_rgb, int(fill_alpha)))
+            fdraw.polygon(lpts, fill=(*color_rgb, int(fill_alpha)))
         if border_alpha > 0:
-            if extrude_3d:
-                wdraw.line(pts + [pts[0]], fill=(255, 255, 255, min(252, int(border_alpha))),
+            if extrude_3d and wdraw is not None:
+                wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(252, int(border_alpha))),
                            width=max(3, border_w), joint="curve")
             else:
-                sdraw.line(pts + [pts[0]], fill=(*color_rgb, int(border_alpha)), width=border_w, joint="curve")
-                if white_rim:
-                    wdraw.line(pts + [pts[0]], fill=(255, 255, 255, min(245, int(border_alpha * 0.94))),
+                if sdraw is not None:
+                    sdraw.line(lpts + [lpts[0]], fill=(*color_rgb, int(border_alpha)), width=border_w, joint="curve")
+                if white_rim and wdraw is not None:
+                    wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(245, int(border_alpha * 0.94))),
                                width=max(2, border_w // 2), joint="curve")
 
-    if not drawn:
-        return frame
+    sub = frame.crop((bx0, by0, bx1, by1))
     if shadow_layer is not None:
-        shadow_blur = shadow_layer.filter(ImageFilter.GaussianBlur(radius=4.2))
-        frame = Image.alpha_composite(frame, shadow_blur)
-    if glow_r > 0 and not extrude_3d:
-        sw, sh = W // 3, H // 3
+        sw2, sh2 = max(2, bw // 2), max(2, bh // 2)
+        shadow_blur = shadow_layer.resize((sw2, sh2), Image.Resampling.BILINEAR).filter(
+            ImageFilter.GaussianBlur(radius=2.1)
+        ).resize((bw, bh), Image.Resampling.BILINEAR)
+        sub = Image.alpha_composite(sub, shadow_blur)
+    if glow_r > 0 and not extrude_3d and stroke_layer is not None:
+        sw, sh = max(2, bw // 3), max(2, bh // 3)
         glow = stroke_layer.resize((sw, sh), Image.Resampling.BILINEAR).filter(
             ImageFilter.GaussianBlur(radius=max(1.2, glow_r / 2.8))
-        ).resize((W, H), Image.Resampling.BILINEAR)
-        frame = Image.alpha_composite(frame, glow)
-    frame = Image.alpha_composite(frame, fill_layer)
-    if not extrude_3d:
-        frame = Image.alpha_composite(frame, stroke_layer)
-    if white_rim or extrude_3d:
-        frame = Image.alpha_composite(frame, white_layer)
-    return frame
+        ).resize((bw, bh), Image.Resampling.BILINEAR)
+        sub = Image.alpha_composite(sub, glow)
+    sub = Image.alpha_composite(sub, fill_layer)
+    if stroke_layer is not None:
+        sub = Image.alpha_composite(sub, stroke_layer)
+    if white_layer is not None:
+        sub = Image.alpha_composite(sub, white_layer)
+    out = frame.copy()
+    out.paste(sub, (bx0, by0))
+    return out
 
 
 def draw_frosted_glass_card(frame: Image.Image, spec: dict, to_screen, u: float, t_sec: float,
@@ -1790,6 +1847,9 @@ def _top_header_layer(kicker: str, masthead: str, keywords: tuple = ()) -> Image
     return layer
 
 
+_TURN_RIBBON_CACHE: dict[tuple[str, str], tuple[tuple[int, int, int, int] | None, Image.Image | None]] = {}
+
+
 def draw_scene_turn_ribbon(frame: Image.Image, tag_text: str, headline_text: str, local_t: float) -> Image.Image:
     """Dynamic TV-variety chapter/turn pill at `y=402` on Scene 2..N so the upper screen evolves on every scene cut."""
     tag = _clean_cjk_label((tag_text or "").replace("\n", " "))
@@ -1799,6 +1859,17 @@ def draw_scene_turn_ribbon(frame: Image.Image, tag_text: str, headline_text: str
     pop = ease_out_cubic(clamp(local_t / 0.24))
     if pop <= 0.02:
         return frame
+
+    settled = pop >= 0.999
+    r_key = (tag, head)
+    if settled and r_key in _TURN_RIBBON_CACHE:
+        rbbox, rcrop = _TURN_RIBBON_CACHE[r_key]
+        if not rbbox or rcrop is None:
+            return frame
+        sub = Image.alpha_composite(frame.crop(rbbox), rcrop)
+        out = frame.copy()
+        out.paste(sub, (rbbox[0], rbbox[1]))
+        return out
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer, "RGBA")
@@ -1836,6 +1907,18 @@ def draw_scene_turn_ribbon(frame: Image.Image, tag_text: str, headline_text: str
     else:
         d.text((tx0, ty_base), full, font=f, fill=(255, 242, 130, int(255 * a_mul)), anchor="ls",
                stroke_width=4, stroke_fill=(0, 0, 0, int(230 * a_mul)))
+    if settled:
+        rbbox = layer.getbbox()
+        rcrop = layer.crop(rbbox) if rbbox else None
+        if len(_TURN_RIBBON_CACHE) >= 48:
+            _TURN_RIBBON_CACHE.pop(next(iter(_TURN_RIBBON_CACHE)))
+        _TURN_RIBBON_CACHE[r_key] = (rbbox, rcrop)
+        if not rbbox or rcrop is None:
+            return frame
+        sub = Image.alpha_composite(frame.crop(rbbox), rcrop)
+        out = frame.copy()
+        out.paste(sub, (rbbox[0], rbbox[1]))
+        return out
     return Image.alpha_composite(frame, layer)
 
 
@@ -1850,78 +1933,99 @@ def _bottom_shade() -> Image.Image:
     return layer
 
 
+_CAP_CREDIT_CACHE: dict[tuple[str, tuple, str], tuple[int, Image.Image]] = {}
+
+
 def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, credit: str,
                             reveal_share: float = 1.0) -> Image.Image:
     """Centered (`cx = 540.0`, `x = 178..902 < 920`, `y <= 1465`) crisp TV-broadcast Gothic Bold bottom subtitle
     (zero muddy gray karaoke wipe; trailing `。、，` stripped for clean VREW map-channel punch)."""
-    frame = Image.alpha_composite(frame, _bottom_shade())
-    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer, "RGBA")
-    wrapped = [ln.rstrip("。、，") for ln in _wrap_caption(text) if ln.rstrip("。、，")]
-    if wrapped:
-        size = 60 if max(len(ln) for ln in wrapped) <= 12 else 56
-        while size > 38 and max(d.textlength(ln, font=font_bold(size)) for ln in wrapped) > 700:
-            size -= 2
-        fc = font_bold(size)
-        line_h = round(size * 1.34)
-        # Cinema v7.0: lift 1/2/3-row subtitles cleanly above credit at y=1418 (>=105px air gap, zero collision!)
-        base_y = min(1224 - (len(wrapped) - 1) * (line_h // 2), 1264 - (len(wrapped) - 1) * line_h)
-        cx_mid = float(CHIRI_SAFE_CX)
+    c_key = (text or "", tuple(keywords or ()), str(credit or ""))
+    cached = _CAP_CREDIT_CACHE.get(c_key)
+    if cached is None:
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer, "RGBA")
+        wrapped = [ln.rstrip("。、，") for ln in _wrap_caption(text) if ln.rstrip("。、，")]
+        if wrapped:
+            size = 60 if max(len(ln) for ln in wrapped) <= 12 else 56
+            while size > 38 and max(d.textlength(ln, font=font_bold(size)) for ln in wrapped) > 700:
+                size -= 2
+            fc = font_bold(size)
+            line_h = round(size * 1.34)
+            # Cinema v7.0: lift 1/2/3-row subtitles cleanly above credit at y=1418 (>=105px air gap, zero collision!)
+            base_y = min(1224 - (len(wrapped) - 1) * (line_h // 2), 1264 - (len(wrapped) - 1) * line_h)
+            cx_mid = float(CHIRI_SAFE_CX)
 
-        for idx, ln in enumerate(wrapped):
-            y_center = base_y + idx * line_h
-            y_base = y_center + round(size * 0.36)
-            hl_mask = [0] * len(ln)  # 0=white, 1=yellow
-            for kw in keywords:
-                if not kw:
-                    continue
-                pos = 0
-                while True:
-                    found = ln.find(kw, pos)
-                    if found == -1:
-                        break
-                    for k in range(found, found + len(kw)):
+            for idx, ln in enumerate(wrapped):
+                y_center = base_y + idx * line_h
+                y_base = y_center + round(size * 0.36)
+                hl_mask = [0] * len(ln)  # 0=white, 1=yellow
+                for kw in keywords:
+                    if not kw:
+                        continue
+                    pos = 0
+                    while True:
+                        found = ln.find(kw, pos)
+                        if found == -1:
+                            break
+                        for k in range(found, found + len(kw)):
+                            hl_mask[k] = 1
+                        pos = found + len(kw)
+                for m in re.finditer(r"\d[\d,.]*(?:兆|億|万)?\d*(?:都道府県|道府県|都府県|道県|市町村|平方キロ|メートル|ヘルツ|時間|ミリ|センチ|キロ|気圧|km²|km|m|%|％|Hz|倍|県|国|人|年|分|秒|つ|本|円|度|℃|割|選|位|隻|藩)?", ln):
+                    for k in range(m.start(), m.end()):
                         hl_mask[k] = 1
-                    pos = found + len(kw)
-            for m in re.finditer(r"\d[\d,.]*(?:兆|億|万)?\d*(?:都道府県|道府県|都府県|道県|市町村|平方キロ|メートル|ヘルツ|時間|ミリ|センチ|キロ|気圧|km²|km|m|%|％|Hz|倍|県|国|人|年|分|秒|つ|本|円|度|℃|割|選|位|隻|藩)?", ln):
-                for k in range(m.start(), m.end()):
-                    hl_mask[k] = 1
 
-            line_w = d.textlength(ln, font=fc)
-            x0 = max(float(CHIRI_SAFE_LEFT + 6), cx_mid - line_w / 2.0)
-            glyphs = [(x0 + d.textlength(ln[:i], font=fc), y_base, ch, hl) for i, (ch, hl) in enumerate(zip(ln, hl_mask))]
+                line_w = d.textlength(ln, font=fc)
+                x0 = max(float(CHIRI_SAFE_LEFT + 6), cx_mid - line_w / 2.0)
+                glyphs = [(x0 + d.textlength(ln[:i], font=fc), y_base, ch, hl) for i, (ch, hl) in enumerate(zip(ln, hl_mask))]
 
-            # Pass 1: drop shadow + thick dark outline
-            for xi, yb, ch, _ in glyphs:
-                d.text((xi, yb + 4), ch, font=fc, fill=(0, 0, 0, 208), anchor="ls",
-                       stroke_width=12, stroke_fill=(0, 0, 0, 208))
-                d.text((xi, yb), ch, font=fc, fill=(8, 12, 22, 252), anchor="ls",
-                       stroke_width=9, stroke_fill=(8, 12, 22, 252))
+                # Pass 1: drop shadow + thick dark outline
+                for xi, yb, ch, _ in glyphs:
+                    d.text((xi, yb + 4), ch, font=fc, fill=(0, 0, 0, 208), anchor="ls",
+                           stroke_width=12, stroke_fill=(0, 0, 0, 208))
+                    d.text((xi, yb), ch, font=fc, fill=(8, 12, 22, 252), anchor="ls",
+                           stroke_width=9, stroke_fill=(8, 12, 22, 252))
 
-            # Pass 2: 100% crisp full-contrast White + Electric Yellow from frame 0
-            for xi, yb, ch, hl in glyphs:
-                col = (255, 230, 24, 255) if hl else (255, 255, 255, 255)
-                d.text((xi, yb), ch, font=fc, fill=col, anchor="ls")
+                # Pass 2: 100% crisp full-contrast White + Electric Yellow from frame 0
+                for xi, yb, ch, hl in glyphs:
+                    col = (255, 230, 24, 255) if hl else (255, 255, 255, 255)
+                    d.text((xi, yb), ch, font=fc, fill=col, anchor="ls")
 
-    if credit:
-        max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
-        cr_txt = re.sub(r"[\r\n]+", " ", str(credit)).strip()
-        fcr = font_bold(17)
-        for cr_sz in range(17, 13, -1):
-            fcr = font_bold(cr_sz)
-            if d.textlength(cr_txt, font=fcr) <= max_credit_w:
-                break
-        if d.textlength(cr_txt, font=fcr) > max_credit_w and " / " in cr_txt:
-            head_cr, tail_cr = cr_txt.rsplit(" / ", 1)
-            suffix = f"… / {tail_cr}"
-            while len(head_cr) > 4 and d.textlength(head_cr + suffix, font=fcr) > max_credit_w:
-                head_cr = head_cr[:-1]
-            cr_txt = head_cr + suffix
-        cr_w = d.textlength(cr_txt, font=fcr)
-        cr_x0 = max(float(CHIRI_SAFE_LEFT), CHIRI_SAFE_CX - cr_w / 2.0)
-        d.text((cr_x0, 1418), cr_txt, font=fcr, fill=(214, 224, 238, 142), anchor="ls",
-               stroke_width=2, stroke_fill=(0, 0, 0, 175))
-    return Image.alpha_composite(frame, layer)
+        if credit:
+            max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
+            cr_txt = re.sub(r"[\r\n]+", " ", str(credit)).strip()
+            fcr = font_bold(17)
+            for cr_sz in range(17, 13, -1):
+                fcr = font_bold(cr_sz)
+                if d.textlength(cr_txt, font=fcr) <= max_credit_w:
+                    break
+            if d.textlength(cr_txt, font=fcr) > max_credit_w and " / " in cr_txt:
+                head_cr, tail_cr = cr_txt.rsplit(" / ", 1)
+                suffix = f"… / {tail_cr}"
+                while len(head_cr) > 4 and d.textlength(head_cr + suffix, font=fcr) > max_credit_w:
+                    head_cr = head_cr[:-1]
+                cr_txt = head_cr + suffix
+            cr_w = d.textlength(cr_txt, font=fcr)
+            cr_x0 = max(float(CHIRI_SAFE_LEFT), CHIRI_SAFE_CX - cr_w / 2.0)
+            d.text((cr_x0, 1418), cr_txt, font=fcr, fill=(214, 224, 238, 142), anchor="ls",
+                   stroke_width=2, stroke_fill=(0, 0, 0, 175))
+
+        lbbox = layer.getbbox()
+        y_top = min(1225, lbbox[1]) if lbbox else 1225
+        combined_band = Image.alpha_composite(
+            _bottom_shade().crop((0, y_top, W, H)),
+            layer.crop((0, y_top, W, H)),
+        )
+        if len(_CAP_CREDIT_CACHE) >= 96:
+            _CAP_CREDIT_CACHE.pop(next(iter(_CAP_CREDIT_CACHE)))
+        cached = (y_top, combined_band)
+        _CAP_CREDIT_CACHE[c_key] = cached
+
+    y_top, combined_band = cached
+    sub = Image.alpha_composite(frame.crop((0, y_top, W, H)), combined_band)
+    out = frame.copy()
+    out.paste(sub, (0, y_top))
+    return out
 
 
 def _extract_photo_rgb(photo, progress: float) -> Image.Image:
@@ -1930,7 +2034,17 @@ def _extract_photo_rgb(photo, progress: float) -> Image.Image:
     if getattr(photo, "footage", None) is not None:
         idx = min(len(photo.footage.files) - 1, max(0, int(progress * len(photo.footage.files))))
         return photo.footage.frame(idx).convert("RGB")
-    return photo.image.convert("RGB")
+    im = photo.image
+    if im.mode == "RGB":
+        return im
+    cached_rgb = getattr(photo, "_chiri_rgb", None)
+    if cached_rgb is None or cached_rgb[0] is not im:
+        cached_rgb = (im, im.convert("RGB"))
+        try:
+            photo._chiri_rgb = cached_rgb
+        except Exception:
+            pass
+    return cached_rgb[1]
 
 
 def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_alpha: float = 1.0) -> Image.Image:
@@ -1941,7 +2055,7 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
         zoom = 1.0 + 0.07 * clamp(progress)
         scale = max(W / max(1, src.width), H / max(1, src.height)) * zoom
         sw, sh = max(W, round(src.width * scale)), max(H, round(src.height * scale))
-        resized = src.resize((sw, sh), Image.Resampling.LANCZOS)
+        resized = src.resize((sw, sh), Image.Resampling.BICUBIC)
         ox = int(round((sw - W) * clamp(fx)))
         oy = int(round((sh - H) * clamp(fy)))
         cropped = resized.crop((ox, oy, ox + W, oy + H)).convert("RGBA")
@@ -1950,7 +2064,12 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
         return Image.blend(base_map, cropped, clamp(pop_alpha)) if pop_alpha < 0.99 else cropped
 
     # Dim map slightly so the colored prefecture context stays visible around the framed photo card
-    dimmed = ImageEnhance.Brightness(base_map.convert("RGB")).enhance(1.0 - 0.36 * clamp(pop_alpha)).convert("RGBA")
+    dim_mul = 1.0 - 0.36 * clamp(pop_alpha)
+    if _cv2 is not None:
+        dim_arr = _cv2.convertScaleAbs(np.asarray(base_map.convert("RGB"), dtype=np.uint8), alpha=dim_mul, beta=0.0)
+        dimmed = Image.fromarray(dim_arr, "RGB").convert("RGBA")
+    else:
+        dimmed = ImageEnhance.Brightness(base_map.convert("RGB")).enhance(dim_mul).convert("RGBA")
 
     ar = src.width / max(1.0, float(src.height))
     if ar >= 1.08:
@@ -1970,7 +2089,7 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
     zoom = 1.0 + 0.065 * clamp(progress)
     scale = max(cw / max(1, src.width), ch / max(1, src.height)) * zoom
     sw, sh = max(cw, round(src.width * scale)), max(ch, round(src.height * scale))
-    resized = src.resize((sw, sh), Image.Resampling.LANCZOS)
+    resized = src.resize((sw, sh), Image.Resampling.BICUBIC)
     ox = int(round((sw - cw) * clamp(fx)))
     oy = int(round((sh - ch) * clamp(fy)))
     card_rgb = resized.crop((ox, oy, ox + cw, oy + ch))
@@ -1978,25 +2097,30 @@ def _render_inset_photo_card(base_map: Image.Image, photo, progress: float, pop_
     mask = Image.new("L", (cw, ch), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, cw - 1, ch - 1), radius=24, fill=int(255 * clamp(pop_alpha)))
 
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    od = ImageDraw.Draw(overlay, "RGBA")
+    rx0, ry0 = max(0, x0 - 12), max(0, y0 - 12)
+    rx1, ry1 = min(W, x0 + cw + 16), min(H, y0 + ch + 20)
+    rw, rh = rx1 - rx0, ry1 - ry0
+    lx, ly = x0 - rx0, y0 - ry0
     a_i = clamp(pop_alpha)
-    od.rounded_rectangle((x0 + 4, y0 + 10, x0 + cw + 4, y0 + ch + 10), radius=28, fill=(0, 0, 0, int(175 * a_i)))
-    od.rounded_rectangle((x0 - 6, y0 - 6, x0 + cw + 6, y0 + ch + 6), radius=30, fill=(255, 255, 255, int(248 * a_i)))
-    comp = Image.alpha_composite(dimmed, overlay)
-    comp.paste(card_rgb, (x0, y0), mask)
+    overlay = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay, "RGBA")
+    od.rounded_rectangle((lx + 4, ly + 10, lx + cw + 4, ly + ch + 10), radius=28, fill=(0, 0, 0, int(175 * a_i)))
+    od.rounded_rectangle((lx - 6, ly - 6, lx + cw + 6, ly + ch + 6), radius=30, fill=(255, 255, 255, int(248 * a_i)))
+    sub = Image.alpha_composite(dimmed.crop((rx0, ry0, rx1, ry1)), overlay)
+    sub.paste(card_rgb, (lx, ly), mask)
 
-    border_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    border_layer = Image.new("RGBA", (rw, rh), (0, 0, 0, 0))
     ImageDraw.Draw(border_layer, "RGBA").rounded_rectangle(
-        (x0 - 5, y0 - 5, x0 + cw + 5, y0 + ch + 5), radius=29,
+        (lx - 5, ly - 5, lx + cw + 5, ly + ch + 5), radius=29,
         outline=(255, 255, 255, int(250 * a_i)), width=6,
     )
-    comp = Image.alpha_composite(comp, border_layer)
+    sub = Image.alpha_composite(sub, border_layer)
+    dimmed.paste(sub, (rx0, ry0))
 
     note = getattr(photo, "note", "")
     if note:
-        comp = draw_map_badge(comp, (CHIRI_SAFE_CX, min(1184, y0 + ch + 14)), note, (255, 214, 50), size=32, alpha_mul=a_i)
-    return comp
+        dimmed = draw_map_badge(dimmed, (CHIRI_SAFE_CX, min(1184, y0 + ch + 14)), note, (255, 214, 50), size=32, alpha_mul=a_i)
+    return dimmed
 
 
 class ChiriEngine:

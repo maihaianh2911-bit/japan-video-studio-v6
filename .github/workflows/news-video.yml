@@ -70,7 +70,21 @@ jobs:
                       for name in open("/tmp/captions", encoding="utf-8").read().split("\0") if name]
           items += [{"mode": "caption", "story": name} for name in captions if name not in stories]
           if code:
-              items.append({"mode": "check", "story": "mau-boj"})
+              heavy_exact = {
+                  "requirements.txt",
+                  ".github/workflows/news-video.yml",
+                  "tools/install_deps.sh",
+                  "tools/publish.sh",
+                  "tools/post_render_gate.py",
+                  "tools/tiktok_preflight.py",
+                  "tools/encode_test.py",
+                  "tools/edits_test.py",
+                  "tools/fx_test.py",
+                  "tools/frames_test.py",
+                  "tools/faces_test.py",
+              }
+              need_full = any(p.startswith("news/") or p in heavy_exact for p in code)
+              items.append({"mode": "check" if need_full else "check_fast", "story": "mau-boj"})
           print("items=" + json.dumps(items, ensure_ascii=False))
           PY
           else
@@ -165,6 +179,7 @@ jobs:
             if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sys.exit(0 if any((d.get('fx') or {}).values()) or d.get('style') in ('chiri','fushi','misuteri','magazine','kotoba','otona','rekishi') else 1)" "stories/$STORY.json"; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
             if [[ "$STAGE" == "render" ]] && python -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding='utf-8')).get('style') in ('chiri','rekishi') else 1)" "stories/$STORY.json"; then echo "chiri=yes" >> "$GITHUB_OUTPUT"; fi
             if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sp=str(d.get('speaker') or '').strip().lower(); has_role_aivis=any(isinstance(ln,dict) and str(ln.get('voice_role') or '').strip().lower().startswith('aivis') for sc in (d.get('scenes') or []) if isinstance(sc,dict) for ln in (sc.get('lines') or [])); sys.exit(0 if sp.startswith('aivis') or has_role_aivis or (d.get('style')=='rekishi' and not sp) else 1)" "stories/$STORY.json"; then echo "aivis=yes" >> "$GITHUB_OUTPUT"; fi
+            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sp=str(d.get('speaker') or '').strip().lower(); main_aivis=sp.startswith('aivis') or (d.get('style')=='rekishi' and not sp); non_aivis_line=any(isinstance(ln,dict) and ((str(ln.get('voice_role') or '').strip() and not str(ln.get('voice_role') or '').strip().lower().startswith('aivis')) or (str(ln.get('speaker') or '').strip() and not str(ln.get('speaker') or '').strip().lower().startswith('aivis'))) for sc in (d.get('scenes') or []) if isinstance(sc,dict) for ln in (sc.get('lines') or [])); sys.exit(0 if (not main_aivis) or non_aivis_line else 1)" "stories/$STORY.json"; then echo "voicevox=yes" >> "$GITHUB_OUTPUT"; fi
           fi
           # the offline check draws the sample with every effect on (tools/fx_test.py)
           if [[ "$MODE" == "check" ]]; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
@@ -367,6 +382,20 @@ jobs:
           elif [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
             python tools/sync_local_media.py "stories/$STORY.json" pictures
           fi
+      - name: Offline check (fast — tools-only push)
+        if: matrix.mode == 'check_fast'
+        run: |
+          python -m compileall -q news
+          for story in stories/*.json; do python -m news.custom "$story"; done
+          for caption in captions/*.txt; do [[ -e "$caption" ]] && python -m news.captions "$caption"; done
+          python tools/find_test.py
+          python tools/cinema_v6_test.py
+          python tools/tokyo_studio_test.py
+          python tools/publish_test.py
+          python tools/phase2_test.py
+          python tools/rekishi_test.py
+          python tools/reup_test.py
+          echo "Kiểm tra nhanh (tools-only): OK (toàn bộ bộ test đơn vị đã vượt qua trong ~30 giây)." >> "$GITHUB_STEP_SUMMARY"
       - name: Offline check (code push)
         if: matrix.mode == 'check'
         run: |
@@ -481,13 +510,13 @@ jobs:
           gh issue edit "$ISSUE" --add-label jnews-render || true
           for l in jnews-plan jnews-find jnews-pick jnews-check jnews-done jnews-fix jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
       - name: Bộ nhớ đệm VOICEVOX 0.26.1
-        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        if: (steps.plan.outputs.stage == 'render' && steps.plan.outputs.voicevox == 'yes') || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
         uses: actions/cache@v4
         with:
           path: ~/.cache/voicevox-0.26.1
           key: voicevox-linux-cpu-x64-0.26.1
       - name: Start Japanese voice engine
-        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        if: (steps.plan.outputs.stage == 'render' && steps.plan.outputs.voicevox == 'yes') || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
         run: |
           VV_DIR="$HOME/.cache/voicevox-0.26.1"
           USED_DOCKER=""

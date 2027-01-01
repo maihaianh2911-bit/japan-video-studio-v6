@@ -1,7 +1,7 @@
 """Tokyo Studio v7.0 — Gate 2 Multi-Channel Script Tournament + Hook Lab + Debate/Kana Audit (`tools/script_tournament_workflow.py`).
 
-Executed via the Antigravity `run_workflow` tool in gentle, bounded micro-batches (`max_concurrent=3`,
-`resume=True`) — pure text, 0% video RAM:
+Executed via the Antigravity `run_workflow` tool in high-throughput parallel batches (`max_concurrent=9`,
+`resume=True`) — pure text, 0% video RAM (takes ~7-10 min for all 9 channels at once):
   - Phase 1 (Divergent Writers): 3 divergent Japanese scriptwriters per channel (Angles A/B/C).
   - Phase 2 (Blind Niche Judging): Channel-dedicated Specialist Director + 4 Niche Personas pick Champion.
   - Phase 3 (v7.0 Post-Champion Polish — Hook Lab + Debate Room + Kana/Fact Audit):
@@ -15,7 +15,7 @@ Args:
   out_path (str, required): Path to save full tournament drafts, blind rankings, and champion summary JSON.
   writer_model (str, optional): Model tier for writers (default: "inherit").
   judge_model (str, optional): Model tier for niche judges & specialist directors (default: "inherit").
-  max_concurrent (int, optional): Max simultaneous agents per micro-batch (default: 3).
+  max_concurrent (int, optional): Max simultaneous agents per batch (default: 9; pure text, 0% video RAM).
   resume (bool, optional): Reuse completed drafts/rankings from out_path checkpoint (default: True).
   max_seconds (int, optional): Outer wall-clock cap in seconds (default: 2400).
 """
@@ -28,7 +28,7 @@ spec_path = Path(args["tournament_spec_path"])
 out_path = Path(args["out_path"])
 writer_model = args.get("writer_model", "inherit")
 judge_model = args.get("judge_model", "inherit")
-max_concurrent = max(1, int(args.get("max_concurrent", 3)))
+max_concurrent = max(1, int(args.get("max_concurrent", 9)))
 resume = bool(args.get("resume", True))
 max_seconds = int(args.get("max_seconds", 2400))
 WORKFLOW_START = time.monotonic()

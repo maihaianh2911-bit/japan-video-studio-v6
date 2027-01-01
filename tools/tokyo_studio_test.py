@@ -617,6 +617,21 @@ def main() -> int:
         "v7.6 Lock: script_tournament_workflow.py wires Hard Floor Gate, 2-Bucket schema, and Phase 4 Final Rewrite cleanly",
     ))
 
+    # 38. v7.7 Speed & Delivery Lock: Gate 2 max_concurrent=9, conditional VOICEVOX + check_fast in news-video.yml, 1-click deliver_batch.ps1, Two-Tier Director Triage doc
+    wf_src = (ROOT / ".github" / "workflows" / "news-video.yml").read_text(encoding="utf-8")
+    deliv_path = ROOT / "tools" / "deliver_batch.ps1"
+    deliv_src = deliv_path.read_text(encoding="utf-8") if deliv_path.is_file() else ""
+    doc_src = (ROOT / "docs" / "QUY-TRINH-9-KENH-CHUAN.md").read_text(encoding="utf-8")
+    checks.append((
+        'args.get("max_concurrent", 9)' in stw_src
+        and 'echo "voicevox=yes"' in wf_src
+        and "steps.plan.outputs.voicevox == 'yes'" in wf_src
+        and "check_fast" in wf_src
+        and deliv_path.is_file() and "Sanitize-CaptionFilename" in deliv_src and "ref=renders" in deliv_src
+        and "Two-Tier Director Triage" in doc_src and "deliver_batch.ps1" in doc_src,
+        "v7.7 Speed Lock: Gate 2 max_concurrent=9, conditional VOICEVOX + check_fast CI, 1-click deliver_batch.ps1 & Two-Tier Director Triage documented",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

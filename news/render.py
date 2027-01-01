@@ -7566,8 +7566,8 @@ def codec_args(duration, mixed=False):
         v_args = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "18",
                   "-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k", "-pix_fmt", "yuv420p"]
     else:
-        preset = os.environ.get("NEWS_X264_PRESET") or "medium"
-        crf = os.environ.get("NEWS_X264_CRF") or "18"
+        preset = os.environ.get("NEWS_X264_PRESET") or "faster"
+        crf = os.environ.get("NEWS_X264_CRF") or "19"
         v_args = ["-c:v", "libx264", "-preset", preset, "-crf", crf,
                   "-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k", "-pix_fmt", "yuv420p"]
     return [*v_args,
