@@ -226,7 +226,13 @@
       "photo": [
         {
           "pick": "10-1",
-          "move": "push-in"
+          "move": "push-in",
+          "line": 0
+        },
+        {
+          "pick": "1-9",
+          "move": "pull-back",
+          "line": 1
         }
       ]
     }

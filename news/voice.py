@@ -422,7 +422,8 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "与力": "よりき",
             "通詞": "つうじ",
             "上喜撰": "じょうきせん",
-            "たった四杯で": "たったしはいで",
+            "たった四杯で": "たった、しはいで",
+            "高速行軍": "こうそくこうぐん",
             "阿部正弘": "あべまさひろ",
             "老中首座": "ろうじゅうしゅざ",
             "外様大名": "とざまだいみょう",
@@ -832,6 +833,27 @@ def fallback_spoken_times(text, query, duration):
     return times
 
 
+def _smooth_pcm_edges(raw_pcm: bytes, rate: int, fade_in_ms: float = 12.0, fade_out_ms: float = 24.0) -> bytes:
+    """Apply short half-cosine fade-in/out on synthesized TTS PCM to eliminate inter-sentence click/pop transients."""
+    n_samples = len(raw_pcm) // 2
+    if n_samples < 64 or rate <= 0:
+        return raw_pcm
+    import array
+    import math
+    samples = array.array("h")
+    samples.frombytes(raw_pcm[: n_samples * 2])
+    fi = min(n_samples // 4, max(1, int(round(rate * fade_in_ms / 1000.0))))
+    fo = min(n_samples // 3, max(1, int(round(rate * fade_out_ms / 1000.0))))
+    for i in range(fi):
+        g = 0.5 * (1.0 - math.cos(math.pi * i / fi))
+        samples[i] = int(round(samples[i] * g))
+    for k in range(fo):
+        idx = n_samples - 1 - k
+        g = 0.5 * (1.0 - math.cos(math.pi * k / fo))
+        samples[idx] = int(round(samples[idx] * g))
+    return samples.tobytes()
+
+
 def _chapter_chime_pcm(seconds: float, rate: int) -> bytes:
     """Soft, refined documentary harmonic chime (-30 dBFS crystal/temple overtone, 0% bass thud) for 1.7s Chapter Cards."""
     import array
@@ -1073,6 +1095,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                              "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
                             input=wav, check=True, capture_output=True,
                         ).stdout
+                    raw_pcm = _smooth_pcm_edges(raw_pcm, rate)
                     duration = (len(raw_pcm) // 2) / rate
                     output.writeframesraw(raw_pcm)
                     plain_text = "".join(chunk.replace("\n", "") for chunk in chunks)

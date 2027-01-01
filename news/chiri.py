@@ -1864,8 +1864,8 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
             size -= 2
         fc = font_bold(size)
         line_h = round(size * 1.34)
-        # Cinema v6.2: lift 2-row/3-row subtitles cleanly above credit at y=1418 (>=36px air gap, zero collision!)
-        base_y = min(1278 - (len(wrapped) - 1) * (line_h // 2), 1322 - (len(wrapped) - 1) * line_h)
+        # Cinema v7.0: lift 1/2/3-row subtitles cleanly above credit at y=1418 (>=105px air gap, zero collision!)
+        base_y = min(1224 - (len(wrapped) - 1) * (line_h // 2), 1264 - (len(wrapped) - 1) * line_h)
         cx_mid = float(CHIRI_SAFE_CX)
 
         for idx, ln in enumerate(wrapped):

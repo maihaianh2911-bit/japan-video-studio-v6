@@ -10,9 +10,9 @@
   "source_url": "https://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm",
   "voice": 2.4,
   "pace": {
-    "speed": 1.19,
-    "line_pause": 0.16,
-    "scene_pause": 0.26
+    "speed": 1.22,
+    "line_pause": 0.14,
+    "scene_pause": 0.22
   },
   "keywords": [
     "330キロ",
@@ -1014,7 +1014,7 @@
             ],
             "title": "全国47都道府県スケール比較",
             "lines": [
-              "新潟 縦約330km（全国5位）",
+              "面積全国5位・海岸道路330km",
               "あなたの県は何時間？"
             ],
             "accent": "#ef4444",

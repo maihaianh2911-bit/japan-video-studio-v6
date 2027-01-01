@@ -778,6 +778,7 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
         frame = _render_shot_at(ph, u, g_idx, moment=moment)
 
         lead, title, ruby_pairs = _resolve_scene_reveal(s_idx, scene_misuteris, release)
+        rev_active = False
         if lead or title:
             sc_start, sc_end = intervals[s_idx] if s_idx < len(intervals) else (ta, tb)
             # Cinema v6.0: cap center heading duration (<= 3.8s Scene 0, <= 3.0s body reveals)
@@ -790,6 +791,7 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
             if moment < rev_end:
                 fade_out = clamp((rev_end - moment) / 0.30, 0.0, 1.0)
                 if fade_out > 0.01:
+                    rev_active = True
                     rev_lay = _cached_center_reveal_layer(lead, title, ruby_pairs)
                     if fade_out < 0.995:
                         rev_lay = rev_lay.copy()
@@ -798,7 +800,7 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
                     rgba.alpha_composite(rev_lay)
                     frame = rgba.convert("RGB")
 
-        if include_subtitle and captions:
+        if include_subtitle and captions and not (s_idx == 0 and rev_active):
             c_i = 0
             for idx, cap in enumerate(captions):
                 if moment >= cap.start - 0.005:
