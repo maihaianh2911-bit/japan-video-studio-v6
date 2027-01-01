@@ -31,24 +31,14 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Checkout renders batch (${{ inputs.date_prefix }})
+      - name: Checkout renders branch
         uses: actions/checkout@v4
         with:
           ref: renders
           path: renders_src
           fetch-depth: 1
-          sparse-checkout: |
-            ${{ inputs.date_prefix }}-kenh01-*
-            ${{ inputs.date_prefix }}-kenh05-*
-            ${{ inputs.date_prefix }}-kenh06-*
-            ${{ inputs.date_prefix }}-kenh08-*
-            ${{ inputs.date_prefix }}-kenh10-*
-            ${{ inputs.date_prefix }}-kenh11-*
-            ${{ inputs.date_prefix }}-kenh12-*
-            ${{ inputs.date_prefix }}-kenh13-*
-            ${{ inputs.date_prefix }}-kenh14-*
 
-      - name: Setup Python & FFmpeg
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -68,13 +58,13 @@ jobs:
           DATE_PREFIX: ${{ inputs.date_prefix }}
         run: |
           python3 - <<'PY'
-          import json, re, shutil
+          import json, os, re, shutil
           from pathlib import Path
 
           src_root = Path("renders_src")
           pkts_root = Path("gate5_work/packets")
           pkts_root.mkdir(parents=True, exist_ok=True)
-          prefix = __import__("os").environ["DATE_PREFIX"]
+          prefix = os.environ["DATE_PREFIX"]
 
           count = 0
           for d in sorted(src_root.iterdir()):
