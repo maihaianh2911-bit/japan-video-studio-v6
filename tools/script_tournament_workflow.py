@@ -380,7 +380,10 @@ async def run_blueprint(ch_cfg):
     prompt = (
         f"あなたは {ch} 専任ディレクター「{ch_cfg.get('director_name_ja', '')}（{ch_cfg.get('director_role_ja', '')}）」です。\n"
         "これから脚本チームが執筆に入る前に、**この1本の企画だけのために最も映える『固有の語り方・構成設計（Story Blueprint）』**をオーダーメイドしてください。\n"
-        "【重要原則 — 硬いテンプレ禁止】毎動画同じ型に当てはめるとAI量産臭が出るため、このネタ固有の素材・感情・スピード感から逆算して独自の語り方を設計せよ。\n\n"
+        "【重要原則 — 硬いテンプレ禁止 & ブリーフ直訳禁止（Method D+ 実証ルール）】\n"
+        "- 毎動画同じ型（例：『理由は3つあります／1つ目…2つ目…3つ目…』）に当てはめるとAI量産臭が出て点が半減するため、このネタ固有の素材・感情・スピード感から逆算して独自の語り方を設計せよ。\n"
+        "- 企画メモ（topic_brief）の文言をそのまま台詞へコピペする『設計メモ直訳』を厳禁とし、視聴者の実生活に根ざした生きた情景・話し言葉へ必ず消化し直せ。\n"
+        "- 結びの余韻はチャンネル気質に厳密一致させよ：K01/K06/K08（重厚報道・歴史）やK12/K13（深夜詩的・夫婦映画）では凡庸な『コメントで教えてください。』『保存しておいてください。』を厳禁とし、余韻の残る問いかけや静かな一言で締めよ（K05/K10/K11/K14のみ具体的な保存・2〜3択CTAを歓迎）。\n\n"
         f"【企画テーマ】\n{ch_cfg.get('topic_brief', '')}\n\n"
         f"【検証済み事実メモ】\n{ch_cfg.get('research_notes', '') or '（特記なし）'}\n\n"
         f"【語り方パレット（自由選択・独自ブレンド歓迎）】\n{palette_lines or '時刻カウントダウン型 / 結末逆算型 / 0.0秒会話直撃型 / 仮説検証反転型 / 一点ズーム型 / 視覚スケール連打型 / 一次証言型 / 常識破壊型 / 深夜の独白型'}\n\n"
@@ -430,6 +433,7 @@ async def execute_tournament(scope):
                 f"- このネタ固有の最適構成: {bp.get('custom_structure_ja', '')}\n"
                 f"- 呼吸・リズム指定: {bp.get('pacing_rhythm_ja', '')}\n"
                 f"- このネタで絶対避けるべきマンネリ型: {bp.get('avoid_formula_ja', '')}\n"
+                "- 【実証鉄則】企画メモの語句をそのまま書き写さず生きた日本語情景へ消化せよ。書き言葉・『理由は3つあります』型を排し、声に出して気持ちいい短文・長文の緩急（音読リズム）で書け。\n"
             )
         for w_idx, w in enumerate(ch_cfg["writers"]):
             if _draft_valid((state["drafts"].get(ch) or {}).get(w["writer_id"])):
@@ -783,9 +787,10 @@ async def execute_tournament(scope):
                 f"あなたは {ch}（{cm.get('genre_jp', '')}）専任の最終仕上げ編集長です。\n"
                 "以下の優勝原稿・Hook Lab・Debate Room・2区分修正指示を統合し、レンダリング直前の完全最終稿（final_script_ja）を仕上げてください。\n"
                 f"{round2_note}\n"
-                "【鉄則 — Anti-Patch-Overload（LAW-12）】\n"
-                f"- 読み上げ本文（`final_script_ja`）は **{char_target}** に収め、人間が聴いて気持ちいい話し言葉リズムを維持せよ。\n"
+                "【鉄則 — Anti-Patch-Overload（LAW-12）＆ 音読リライト（Method D+ 優勝法則）】\n"
+                f"- 読み上げ本文（`final_script_ja`）は **{char_target}** に収め、必ず声に出して読む前提（音読）で硬い書き言葉・設計メモの直訳表現を削ぎ落とし、短文パンチと余白のある中文の緩急をつけよ。\n"
                 "- 【本文修正（話し言葉）】のみを本文へ自然に反映し、【キャプション補足（注記・詳細）】は必ず `final_caption_ja` へ逃がして電報調・Wikipedia化を防げ。\n"
+                "- K01/K06/K08/K12/K13では凡庸なSNS定型尾（『コメントで教えてください。』『保存しておいてください。』）を本文へ付けず、番組・映画としての余韻で締めよ。\n"
                 "- 本文は正しい漢字表記（平仮名逃げ厳禁）、読み注意語は `tts_reading_map` に分離せよ。\n\n"
                 f"【元原稿】\nタイトル: {dr.get('title_ja', '')}\n本文:\n{dr.get('script_ja', '')}\n\n"
                 f"【Hook Lab 採用案】\n冒頭フック: {hl.get('winning_hook_0s', dr.get('hook_0s_line', ''))}\nカバー見出し: {hl.get('winning_cover_headline', '')}\n\n"
