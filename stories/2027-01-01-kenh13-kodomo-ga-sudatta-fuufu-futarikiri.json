@@ -11,8 +11,8 @@
   "voice": 2.4,
   "pace": {
     "speed": 1.18,
-    "line_pause": 0.15,
-    "scene_pause": 0.22
+    "line_pause": 0.18,
+    "scene_pause": 0.28
   },
   "fx": {
     "motion": true,
