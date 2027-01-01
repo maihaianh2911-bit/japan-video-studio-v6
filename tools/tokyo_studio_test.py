@@ -526,6 +526,44 @@ def main() -> int:
             "v7.0 Lock: corrupt cover emits COVER_UNREADABLE cleanly & Gate 6 EMA calibration is idempotent on same-batch re-runs",
         ))
 
+    # 34. v7.5 Lock: Lean 27-agent Gate 5 mode (2P+1D, expected_personas=2) + Long 16:9 high-res stills_sheet.jpg injection
+    with tempfile.TemporaryDirectory() as td:
+        pk_root = Path(td) / "pkts"
+        k08_dir = pk_root / "K08"
+        k08_dir.mkdir(parents=True)
+        (k08_dir / "meta.json").write_text('{"channel_id": "K08"}', encoding="utf-8")
+        (k08_dir / "script.txt").write_text("黒船来航の物語です。", encoding="utf-8")
+        (k08_dir / "caption.txt").write_text("テスト #日本史 #幕末 #黒船 #歴史", encoding="utf-8")
+        Image.new("RGB", (540, 960), (40, 40, 60)).save(k08_dir / "cover_9x16.png")
+        Image.new("RGB", (800, 450), (30, 30, 30)).save(k08_dir / "stills_sheet.jpg")
+        (k08_dir / "video.mp4").write_bytes(b"0" * 1024)
+        lean_doc = kit.prepare_blind_jobs(pk_root, multimodal=True, panel_mode="lean")
+        dir_jobs = [j for j in lean_doc["jobs"] if j["kind"] == "director"]
+        lean_personas = [
+            {"persona_id": pid, "overall_score": 8.4, "would_watch_past_3s": True, "swipe_second": 240.0,
+             "predicted_finish_prob": 0.72, "ai_smell_score": 1.8, "would_like": True, "would_save": True,
+             "would_share": False, "would_comment": True, "predicted_jp_comment": "勉強になった！"}
+            for pid in kit._select_panel_personas(kit.CHANNEL_ROUTING["K08"]["personas"], "lean")
+        ]
+        long_dir = {
+            "persona_id": "director_k08_nishimura", "overall_score": 8.3, "predicted_3s_hold_pct": 85.0,
+            "predicted_15s_hold_pct": 80.0, "predicted_avg_watch_s": 240.0, "predicted_full_watch_pct": 42.0,
+            "audio_noise_flag_risk": "LOW", "critical_flags": [], "top_3_fixes": ["a", "b", "c"], "verdict": "PASS",
+        }
+        agg_lean = kit.aggregate_candidate_verdicts(
+            "K08", lean_personas, long_dir, format_kind="long_16x9", expected_personas=2,
+        )
+        checks.append((
+            lean_doc["panel_mode"] == "lean"
+            and lean_doc["expected_personas"] == 2
+            and len(lean_doc["jobs"]) == 3
+            and len(dir_jobs) == 1
+            and "stills_sheet.jpg" in dir_jobs[0]["prompt"]
+            and agg_lean["gate_verdict"] == "PASS"
+            and not any("INCOMPLETE_PERSONA_PANEL" in f for f in agg_lean["failed_thresholds"]),
+            "v7.5 Lock: --panel-mode lean emits 2P+1D (27-agent budget) with expected_personas=2 quorum & injects high-res stills_sheet.jpg for Long 16:9",
+        ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

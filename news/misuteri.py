@@ -816,7 +816,15 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
     cover = compose_at(min(0.35, duration * 0.1), include_subtitle=False)
     cover.save(out / "cover.jpg", quality=93)
 
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4")
+    sfx_events = []
+    for idx_m, (s0_m, _) in enumerate(intervals):
+        if idx_m == 0:
+            continue
+        if idx_m == len(intervals) - 1:
+            sfx_events.append((s0_m + 0.05, "swell"))
+        elif idx_m in (1, max(2, len(intervals) // 2)):
+            sfx_events.append((s0_m + 0.05, "swell"))
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as process:
         try:

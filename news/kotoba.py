@@ -1477,7 +1477,17 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
             cover = cover_base
     cover.save(out / "cover.jpg", quality=93)
 
-    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4")
+    sfx_events = []
+    for idx_k, (s0_k, _) in enumerate(intervals):
+        if idx_k == 0:
+            continue
+        if idx_k == len(intervals) - 1:
+            sfx_events.append((s0_k + 0.05, "chime"))
+        elif not is_kotoba and idx_k in (1, 2, max(3, len(intervals) - 2)):
+            sfx_events.append((s0_k + 0.05, "tick"))
+        elif is_kotoba and idx_k == max(1, len(intervals) - 2):
+            sfx_events.append((s0_k + 0.05, "chime"))
+    cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
         try:

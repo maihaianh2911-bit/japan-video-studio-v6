@@ -16,6 +16,11 @@ on:
         description: 'Path to verdicts JSON in main branch (for finalize mode)'
         type: string
         default: 'docs/gate5-verdicts-dot1-v69.json'
+      panel_mode:
+        description: 'lean: 27 agents (2P+1D, fast/low-RAM) | full: 45 agents (4P+1D)'
+        type: choice
+        options: [lean, full]
+        default: lean
 
 permissions:
   contents: read
@@ -83,6 +88,9 @@ jobs:
               scr = d / "script-ja.txt"
               if scr.is_file():
                   shutil.copy2(scr, dst / "script.txt")
+              sheet = d / "stills" / "sheet.jpg"
+              if sheet.is_file():
+                  shutil.copy2(sheet, dst / "stills_sheet.jpg")
               meta = {"channel_id": ch, "slug": d.name}
               story_json = Path("stories") / f"{d.name}.json"
               if story_json.is_file():
@@ -103,6 +111,7 @@ jobs:
           python3 tools/jp_panel_kit.py prepare-blind-jobs \
             --packets-dir gate5_work/packets \
             --out gate5_work/blind_jobs.json \
+            --panel-mode "${{ inputs.panel_mode }}" \
             --use-calibration-notes
           python3 - <<'PY'
           import json

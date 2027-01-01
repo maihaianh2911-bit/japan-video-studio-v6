@@ -1035,13 +1035,23 @@ def build_blind_persona_prompt(
     media_steps = ""
     if multimodal and video_path.is_file():
         cov_step = f"1. `read_file` でサムネ画像 `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認せよ。\n" if cover_path.is_file() else ""
+        stills_sheet = (packet_dir / "stills_sheet.jpg").resolve()
+        if not stills_sheet.is_file():
+            stills_sheet = (packet_dir / "stills" / "sheet.jpg").resolve()
+        sheet_step = (
+            f"   ※ 高精細スチル一覧 `{stills_sheet}`（ImageOptions: MediaResolution='high'）も同時に開き、"
+            "章カード（第一章〜第五章）の有無や立体地形図の小文字・漢字表記（例: `立体地形図`）を低解像度プロキシの誤認なく正確に確認せよ。\n"
+            if (format_kind == "long_16x9" and stills_sheet.is_file())
+            else ""
+        )
         if format_kind == "long_16x9":
             if duration_s > 0 and duration_s <= 210.0:
                 mid_end_ms = max(30000, int(round(duration_s * 1000)))
-                mid_fps = min(0.15, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                mid_fps = min(0.25, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
                 media_steps = (
-                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.5・空白0秒）】\n"
                     + cov_step
+                    + sheet_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
                     + f"3. `read_file` で本編後半 `{video_path}`（25000〜{mid_end_ms}ms, FPS={mid_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を最後まで隙間なく確認せよ。\n"
@@ -1049,15 +1059,17 @@ def build_blind_persona_prompt(
                 )
             else:
                 end_ms = max(220000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 540000
-                late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
-                tail_start_ms = max(210000, end_ms - 20000)
+                mid_ms = 25000 + (end_ms - 25000) // 2
+                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - mid_ms) / 1000.0), 3)))
+                tail_start_ms = max(mid_ms, end_ms - 20000)
                 media_steps = (
-                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.0・空白0秒）】\n"
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.5・空白0秒）】\n"
                     + cov_step
+                    + sheet_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.15, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
-                    + f"4. `read_file` で後半 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
+                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜{mid_ms}ms, FPS=0.25, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
+                    + f"4. `read_file` で後半 `{video_path}`（{mid_ms}〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
                     + f"5. `read_file` で結末20秒 `{video_path}`（{tail_start_ms}〜{end_ms}ms, FPS=1, ContentLayers=['frames', 'audio'], MediaResolution='low'）を必ず確認し、最終文の完走と余韻まで正確に判定せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
@@ -1146,25 +1158,37 @@ def build_blind_director_prompt(
     watch_section = ""
     if multimodal and video_path.is_file():
         cov_step = f"1. `read_file` で `{cover_path}`（ImageOptions: MediaResolution='medium'）を確認し、スマホ35%縮小での見出し可読性を判定せよ。\n" if cover_path.is_file() else ""
+        stills_sheet = (packet_dir / "stills_sheet.jpg").resolve()
+        if not stills_sheet.is_file():
+            stills_sheet = (packet_dir / "stills" / "sheet.jpg").resolve()
+        sheet_step = (
+            f"   ※ 高精細スチル一覧 `{stills_sheet}`（ImageOptions: MediaResolution='high'）も必ず並列で開き、"
+            "章カード（第一章〜第五章）の存在・3D地図ヘッダー漢字（`立体地形図`等）を高解像度で裏付け確認せよ（低FPSプロキシによる誤認を根絶）。\n"
+            if (format_kind == "long_16x9" and stills_sheet.is_file())
+            else ""
+        )
         if format_kind == "long_16x9":
             if dur_s > 0 and dur_s <= 210.0:
                 mid_end_ms = max(30000, int(round(dur_s * 1000)))
-                mid_fps = min(0.15, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                mid_fps = min(0.25, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
                 watch_spec = (
                     cov_step
+                    + sheet_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
                     + f"3. `read_file` で `{video_path}` の本編25000〜{mid_end_ms}ms（FPS={mid_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を最後まで検品せよ。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
             else:
                 end_ms = max(220000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 540000
-                late_fps = min(0.15, max(0.05, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
-                tail_start_ms = max(210000, end_ms - 20000)
+                mid_ms = 25000 + (end_ms - 25000) // 2
+                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - mid_ms) / 1000.0), 3)))
+                tail_start_ms = max(mid_ms, end_ms - 20000)
                 watch_spec = (
                     cov_step
+                    + sheet_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.15, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
-                    + f"4. `read_file` で `{video_path}` の後半210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜{mid_ms}ms（FPS=0.25, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+                    + f"4. `read_file` で `{video_path}` の後半{mid_ms}〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
                     + f"5. `read_file` で `{video_path}` の結末20秒{tail_start_ms}〜{end_ms}ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、最終文の完走と余韻まで正確に検品せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
@@ -1854,14 +1878,27 @@ def build_script_tournament_prompts(
     return jobs
 
 
+def _select_panel_personas(personas: list[str], panel_mode: str = "full") -> list[str]:
+    """Return full 4-persona panel (`full` = 45 agents) or lean 2-persona panel (`lean` = 27 agents: 1 core_fan + 1 critical_factchecker)."""
+    mode = str(panel_mode or "full").strip().lower()
+    if mode != "lean" or len(personas) <= 2:
+        return list(personas)
+    core = next((pid for pid in personas if PERSONAS.get(pid, {}).get("archetype") == "core_fan"), personas[0])
+    crit = next((pid for pid in personas if PERSONAS.get(pid, {}).get("archetype") == "critical_factchecker" and pid != core), personas[-1])
+    return [core, crit]
+
+
 def prepare_blind_jobs(
     packets_dir: Path,
     multimodal: bool = True,
     use_calibration_notes: bool = False,
+    panel_mode: str = "full",
 ) -> dict[str, Any]:
-    """Scan anonymized packet folders and emit 5 dedicated specialist jobs/candidate (4 niche personas + 1 niche Director)."""
+    """Scan anonymized packet folders and emit dedicated specialist jobs/candidate (`full`: 4P+1D=45, `lean`: 2P+1D=27)."""
     mem = load_calibration_memory()
     pcal = mem.get("persona_calibration", {})
+    mode = "lean" if str(panel_mode or "full").strip().lower() == "lean" else "full"
+    expected_personas = 2 if mode == "lean" else 4
     objective_map: dict[str, Any] = {}
     format_map: dict[str, str] = {}
     channel_map: dict[str, str] = {}
@@ -1894,7 +1931,7 @@ def prepare_blind_jobs(
         if multimodal and (sub / "video.mp4").is_file():
             _ensure_qc_proxy(sub / "video.mp4")
 
-        for pid in cfg["personas"]:
+        for pid in _select_panel_personas(cfg["personas"], mode):
             cal_note = ""
             if use_calibration_notes:
                 offset = float(_lookup_persona_cal(pcal, pid).get("score_bias_offset", 0.0))
@@ -1927,6 +1964,8 @@ def prepare_blind_jobs(
     return {
         "packets_dir": str(packets_dir.resolve()),
         "multimodal": multimodal,
+        "panel_mode": mode,
+        "expected_personas": expected_personas,
         "calibration_notes_applied": bool(use_calibration_notes),
         "format_map": format_map,
         "channel_map": channel_map,
@@ -2145,11 +2184,16 @@ def _cmd_measure(args: argparse.Namespace) -> int:
 
 
 def _cmd_prepare_blind_jobs(args: argparse.Namespace) -> int:
-    doc = prepare_blind_jobs(Path(args.packets_dir), multimodal=not args.script_only, use_calibration_notes=args.use_calibration_notes)
+    doc = prepare_blind_jobs(
+        Path(args.packets_dir),
+        multimodal=not args.script_only,
+        use_calibration_notes=args.use_calibration_notes,
+        panel_mode=getattr(args, "panel_mode", "full"),
+    )
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Prepared {len(doc['jobs'])} specialist blind jobs across {len(doc['objective'])} candidates -> {out}")
+    print(f"Prepared {len(doc['jobs'])} specialist blind jobs ({doc.get('panel_mode', 'full')}) across {len(doc['objective'])} candidates -> {out}")
     return 0
 
 
@@ -2160,6 +2204,7 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
     fmt_map = verdicts_doc.get("format_map", {})
     ch_map = verdicts_doc.get("channel_map", {})
     cal_applied = bool(verdicts_doc.get("calibration_notes_applied", False))
+    exp_p = int(verdicts_doc.get("expected_personas") or (2 if verdicts_doc.get("panel_mode") == "lean" else 4))
     aggregated = {
         cid: aggregate_candidate_verdicts(
             cid,
@@ -2167,6 +2212,7 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
             payload.get("director"),
             obj_map.get(cid),
             format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+            expected_personas=exp_p,
             calibration_notes_applied=cal_applied,
         )
         for cid, payload in sorted(raw_map.items())
@@ -2231,6 +2277,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pb.add_argument("--out", required=True)
     p_pb.add_argument("--script-only", action="store_true")
     p_pb.add_argument("--use-calibration-notes", action="store_true")
+    p_pb.add_argument("--panel-mode", choices=["full", "lean"], default="full")
     p_pb.set_defaults(func=_cmd_prepare_blind_jobs)
 
     p_pt = sub.add_parser("prepare-tournament")

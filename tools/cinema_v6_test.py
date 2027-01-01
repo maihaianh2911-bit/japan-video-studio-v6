@@ -276,6 +276,22 @@ def main() -> int:
         "Cinema v6.1 self-check guards auto-block K13 POV mismatch, 5.x say typo, non-JP map region, K01 bloat (compatible window), K12 cut cover, K11 RU sync",
     ))
 
+    # 13. Cinema v7.1 Upgrades: PCM click edge-smoothing, niche micro-SFX (chime/tick/swell), dramatic ma & turn pause, chiri >105px credit gap, misuteri Scene-0 dedup
+    _flat_pcm = array.array("h", [10000] * 2400).tobytes()
+    _sm_pcm = voice._smooth_pcm_edges(_flat_pcm, 24000)
+    _sm_arr = array.array("h")
+    _sm_arr.frombytes(_sm_pcm)
+    sfx_g, has_sfx = render.sfx_graph([(1.0, "chime"), (2.5, "tick"), (4.0, "swell")])
+    checks.append((
+        abs(_sm_arr[0]) < 100 and abs(_sm_arr[-1]) < 100 and abs(_sm_arr[1200] - 10000) < 50
+        and has_sfx and "1046.5" in sfx_g and "1420" in sfx_g and "523.25" in sfx_g
+        and "cur_speaker_key != prev_speaker_key" in voice_nar_src
+        and "not (s_idx == 0 and rev_active)" in mis_src
+        and "1224 - (len(wrapped) - 1)" in cr_src
+        and "こうそくこうぐん" in voice._rekishi_aivis_spoken("高速行軍にあった。"),
+        "Cinema v7.1 locks PCM click-smoothing, chime/tick/swell micro-SFX, speaker-turn & climax ma, chiri >105px credit gap, misuteri Scene-0 dedup & 高速行軍 reading",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

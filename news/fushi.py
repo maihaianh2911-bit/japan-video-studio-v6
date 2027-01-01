@@ -708,7 +708,9 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
     for s_idx_e, (s0_e, _) in enumerate(intervals):
         if s_idx_e == 0:
             continue
-        if s_idx_e in rendered_stat_cards or (beats[s_idx_e].value or "").strip():
+        if s_idx_e in rendered_stat_cards:
+            sfx_events.append((s0_e + 0.04, "chime"))
+        elif (beats[s_idx_e].value or "").strip():
             sfx_events.append((s0_e + 0.04, "pop"))
         else:
             sfx_events.append((s0_e + 0.04, "whoosh"))

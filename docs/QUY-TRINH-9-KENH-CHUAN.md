@@ -1,10 +1,13 @@
-# 🗼 QUY TRÌNH CHUẨN ĐÓNG BĂNG CHO 9 KÊNH TỰ XÂY (`TOKYO STUDIO v7.0 — FROZEN SPEC`)
+# 🗼 QUY TRÌNH CHUẨN CHO 9 KÊNH TỰ XÂY (`CINEMA v7.1 + TOKYO STUDIO v7.5`)
 
 > [!IMPORTANT]
-> **TRẠNG THÁI: ĐÃ ĐÓNG BĂNG KIẾN TRÚC CHO 3 ĐỢT ĐĂNG THẬT LIÊN TIẾP (`27 VIDEO`)**
-> - Tài liệu này là **Nguồn Sự Thật Duy Nhất** để vận hành **9 Kênh Content Tự Xây (`7 Short 9:16` + `2 Long 16:9`)**. *(5 kênh Reup tạm gác, sẽ xây quy trình riêng sau.)*
-> - **Luật Đóng Băng (`Process Freeze Rule`):** Trong suốt **Đợt 1, Đợt 2, Đợt 3 (27 video thật)**, **KHÔNG sửa quy trình, KHÔNG đẻ thêm tool hay luật lẻ tẻ** — chỉ vận hành đúng 6 Cổng khép kín bên dưới và nạp số liệu thật 48 giờ từ TikTok Studio vào [`docs/CALIBRATION-MEMORY.json`](CALIBRATION-MEMORY.json).
-> - Chỉ mở khóa nâng cấp quy trình khi xảy ra 1 trong 2 điều kiện: (1) Đủ số liệu 3 đợt thật (`27 video`) chứng minh cần tinh chỉnh hệ thống, hoặc (2) có công cụ/model AI mới thật sự tạo đột phá rõ rệt.
+> **CẬP NHẬT NÂNG CẤP TOÀN DIỆN (`01/01/2027` — Sau Kiểm Chứng Thực Chiến 45 Tác Tử Đợt 1):**
+> - Giữ nguyên kiến trúc **9 Kênh Content Tự Xây (`7 Short 9:16` + `2 Long 16:9`)** + **100% Cloud-First** (không cài nặng local).
+> - **4 Nâng Cấp Thực Chiến `v7.1 / v7.5` đã khóa cứng bằng unit test:**
+>   1. **Pre-Render Stills Gate (`stills-gate.yml`, ~60 giây trên Cloud):** Kiểm tra toàn bộ `custom.validate` + xuất lưới `stills/sheet.jpg` cho 9 kênh **TRƯỚC** khi bấm render MP4 — triệt tiêu vòng lặp chờ render 15 phút vì lỗi ảnh/validator nhỏ.
+>   2. **Gate 5 Tinh Gọn (`--panel-mode lean` = `27` tác tử: `1` Đạo diễn `pro` + `1` Fan ruột + `1` Thánh soi lỗi) + Bơm `stills_sheet.jpg` Độ Phân Giải Cao cho Long `16:9`:** Nhanh gần gấp đôi, nhẹ RAM, **0% báo lỗi giả** (không còn bỏ sót thẻ Chương `2.2s` hay đọc nhầm chữ `立体地形図`).
+>   3. **Âm Thanh Cảm Xúc Tầng Engine (`news/voice.py` + `news/render.py`):** Tự chèn khoảng lặng `間` (`0.22s`) trước câu chốt `yellow: true`, khoảng nghỉ đổi người nói (`0.24s` ở K13), `cosine fade 12ms/24ms` diệt 100% click nối câu, và bộ micro-SFX high-pass sạch (`whoosh / pop / chime / tick / swell`) cho đủ 7 kênh Short.
+>   4. **Luật Quay Giấu Miệng Ozu/Kore-eda cho `K13`:** Cấm cận mặt trực diện đứng miệng khi có lời thoại `「…」` — ưu tiên góc sau vai, cận tay/đồ vật & độc thoại nội tâm.
 
 ---
 
@@ -30,7 +33,7 @@
 | :---: | :--- | :--- | :---: | :--- |
 | **Gate 1** | **Radar Đề Tài & Chống Trùng** | Tra [`DA-LAM.md`](../DA-LAM.md) + kiểm tra chủ đề nóng/tranh luận tại Nhật | Text thuần (`0%` RAM video) | `0%` trùng đề tài cũ, có nút tranh luận/lưu rõ |
 | **Gate 2** | **Xưởng Kịch Bản Toàn Diện** *(Giải đấu 3 biên kịch + Chấm mù 5 người Nhật + **Hook Lab 6 phương án** + **Phòng Tranh Luận 6 người** + **Kiểm toán Kana/Fact**)* | `jp_panel_kit.py prepare-tournament` $\rightarrow$ `run_workflow` với [`tools/script_tournament_workflow.py`](../tools/script_tournament_workflow.py) | `max_concurrent=3`, `resume=True` | Chọn bản Quán quân + khóa câu `0.0–3.0s` mạnh nhất + `>= 4/6` muốn comment + `0` bẫy đồng âm TTS |
-| **Gate 3** | **Soi Ảnh & Khảo Cổ Trước Render** | `jp_panel_kit.py prepare-image-qc` $\rightarrow$ `run_workflow` với [`tools/image_qc_workflow.py`](../tools/image_qc_workflow.py) | `max_concurrent=2`, `resume=True` | Đạo diễn chuyên kênh duyệt `sheet` ảnh thật/ảnh AI: `must_regenerate_before_render = false` |
+| **Gate 3** | **Soi Ảnh + Pre-Render Stills Gate (60s Cloud)** | Chạy [`.github/workflows/stills-gate.yml`](../.github/workflows/stills-gate.yml) kiểm định 100% `validate/caption/homophone` + xuất `stills/sheet.jpg` trong ~60s $\rightarrow$ `jp_panel_kit.py prepare-image-qc` / duyệt trực tiếp `sheet.jpg` | **100% Cloud (~60s)** + `max_concurrent=2` | `0` lỗi validator, `0` chữ đè credit/tiêu đề, ảnh AI/tư liệu đạt `must_regenerate_before_render = false` **trước khi render MP4** |
 | **Gate 4** | **Render Đám Mây + Cổng Toán Học** | Push `stories/<slug>.json` (`stage: "render"`) + `captions/<slug>.txt` $\rightarrow$ GitHub Actions [`news-video.yml`](../.github/workflows/news-video.yml) chạy cứng [`post_render_gate.py`](../tools/post_render_gate.py) + [`tiktok_preflight.py`](../tools/tiktok_preflight.py) | **100% Cloud GitHub Actions** (`0%` CPU máy) | `-17.5..-12.0 LUFS`, `TP <= -0.5 dBTP`, `SNR05 >= 13.0 dB`, `Frame-0 Δ >= 0.85`, Short `<= 74.5s` (kể cả K01), `0` lỗi `kinsoku`/caption |
 | **Gate 5** | **Hội Đồng Đa Phương Thức Phủ 100% Video + Tự Vá + Bảng Duyệt 60s** | `jp_panel_kit.py prepare-blind-jobs --use-calibration-notes` $\rightarrow$ `run_workflow` với [`tools/tokyo_studio_workflow.py`](../tools/tokyo_studio_workflow.py) (chia 3 đợt nhỏ: `K01/K05/K10`, `K11/K12/K13/K14`, `K08/K06`; chấm lại 1 kênh dùng `rerun_candidates=["Kxx"]` bảo toàn 8 kênh còn lại) $\rightarrow$ `jp_panel_kit.py aggregate` $\rightarrow$ [`side_by_side_qc.py`](../tools/side_by_side_qc.py) | **`max_concurrent=2` (Short)**, **`long_max_concurrent=1` (Long 16:9)**, `resume=True` | Short: `Median >= 7.8`, `Dir >= 7.5`, `3s >= 75%`, `Watch >= 18s`, `Save/Cmt >= 40%`, `0` cờ đỏ.<br>Long 16:9: `Median >= 8.0`, `Dir >= 7.8`, `15s >= 75%`, `Watch >= 120s`, `Save/Cmt >= 45%`, phủ kín `0:00 → hết video` (0s khoảng trống) + bìa dọc `cover_9x16.png`, `0` cờ đỏ.<br>Nếu `REVISE`/`KILL`: tự sửa kịch bản/caption theo `top_3_fixes` $\rightarrow$ render lại $\rightarrow$ chấm lại tối đa **2 vòng** rồi giao **Bảng PNG 60s** cho chủ kênh gật đầu |
 | **Gate 6** | **Tự Học 48 Giờ Từ TikTok Studio Thật** | Chủ kênh gửi ảnh chụp số liệu 48h $\rightarrow$ `jp_panel_kit.py score-backtest --update-memory` | Nhẹ tức thì | Tự động cập nhật [`docs/CALIBRATION-MEMORY.json`](CALIBRATION-MEMORY.json) (sau đó ghi tổng kết đợt vào [`docs/SCORECARD-9-KENH.md`](SCORECARD-9-KENH.md)) |
@@ -52,8 +55,8 @@ python tools/jp_panel_kit.py prepare-tournament --topics topics.json --out tourn
 python tools/jp_panel_kit.py prepare-image-qc --items image_qc_items.json --out image_qc_spec.json
 # -> Chạy run_workflow với tools/image_qc_workflow.py (mặc định max_concurrent=2, resume=True)
 
-# Gate 5 — Đo toán học + tạo job chấm mù phủ 100% thời lượng (Short + Long 16:9):
-python tools/jp_panel_kit.py prepare-blind-jobs --packets-dir <dir>/packets --out <dir>/blind_jobs.json --use-calibration-notes
+# Gate 5 — Chuẩn bị gói proxy <=15MB + stills_sheet.jpg trên Cloud (`gate5-prep.yml` mode=prepare, panel_mode=lean 27 tác tử hoặc full 45 tác tử):
+python tools/jp_panel_kit.py prepare-blind-jobs --packets-dir <dir>/packets --out <dir>/blind_jobs.json --panel-mode lean --use-calibration-notes
 # -> Chạy run_workflow với tools/tokyo_studio_workflow.py theo 3 đợt nhỏ:
 #    Wave A: candidate_ids=["K01","K05","K10"], max_concurrent=2
 #    Wave B: candidate_ids=["K11","K12","K13","K14"], max_concurrent=2

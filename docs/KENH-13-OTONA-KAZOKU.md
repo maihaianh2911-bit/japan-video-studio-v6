@@ -120,3 +120,17 @@
 28. **家族の中でも守るべき「踏み込まない礼儀」…親しき仲ほど境界線が優しさになる理由**: Điện thoại để trên bàn không tự ý nhìn, phòng riêng gõ cửa, quyết định của người lớn không áp đặt.
 29. **一人の時間を機嫌よく楽しめる大人だけが、家族にも一番優しくなれる「自立した孤独」の力**: Phân biệt rõ `孤立` (cô lập lệ thuộc) và `孤独` (sự tĩnh tại tự chủ không đổ gánh nặng cảm xúc lên người thân).
 30. **人生の後半で最後に残るのは「どれだけ持っていたか」ではなく「食卓で誰と何回笑ったか」**: Đúc kết ấm áp chạm thẳng trái tim khán giả Nhật Bản nhìn lại hành trình gia đình.
+
+---
+
+## 🎬 Luật Đạo Diễn Khung Hình Chống Đơ Miệng AI (`Cinema v7.1 — Ozu / Kore-eda Framing Lock`)
+
+> **Bài học thực chiến từ Gate 5 Đợt 1 (`K13`):** Khi kịch bản có câu đối thoại trực tiếp (`「…」`, đổi giọng vợ ↔ chồng), cảnh cận mặt trực diện để miệng đứng yên trên ảnh tĩnh AI làm khán giả Nhật dễ bị "tuột cảm xúc" (uncanny valley).
+
+**BẮT BUỘC áp dụng từ Đợt 2 trở đi cho K13 (`style: "otona"`):**
+1. **Giấu miệng khi đang thoại (`Over-the-Shoulder & Insert Rule`):** Ở mọi câu thoại `「…」`, **CẤM dùng ảnh cận mặt nhìn thẳng trực diện** của người đang nói — bắt buộc chọn 1 trong 4 góc quay điện ảnh Nhật:
+   - Quay từ **sau vai / bán nghiêng** của người nói nhìn về phía người nghe (như phim Yasujirō Ozu / Hirokazu Kore-eda).
+   - Cận cảnh **đôi tay đặt đũa / bưng bát canh bốc khói / nâng chén trà / góc bàn gỗ** trong lúc lời thoại vang lên.
+   - Góc **bóng lưng / ánh mắt nhìn ra cửa sổ / ghế trống bên bàn ăn** để cảm xúc thở tự nhiên.
+   - Tăng tỷ trọng **độc thoại nội tâm** (~65–70%) và giữ **2–3 câu thoại đinh** có khoảng dừng đối đáp tự động (`0.24s` trong `news/voice.py`) + micro-SFX `tick` / `chime` tinh tế.
+2. **Đa dạng cắt cảnh (`<= 4.5s / ảnh`):** Tuyệt đối không treo 1 ảnh quá `5–6s`; mỗi đoạn cao trào `4–5` câu phải có tối thiểu `3` ảnh liên kết mượt (toàn cảnh bàn ăn → cận tay/đồ vật → gương mặt lắng nghe).

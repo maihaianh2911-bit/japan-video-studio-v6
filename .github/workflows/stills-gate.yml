@@ -1,0 +1,131 @@
+name: Pre-Render Stills & Validator Gate (60s Fast Preflight)
+
+# Cinema v7.1 Fast Gate 3.5: Validates ALL stories/captions and renders offline `stills/sheet.jpg`
+# contact sheets in ~60 seconds on Cloud BEFORE burning 10-15 minutes of MP4 rendering!
+on:
+  workflow_dispatch:
+    inputs:
+      date_prefix:
+        description: 'Batch date prefix in stories/ (e.g. 2027-01-02)'
+        type: string
+        default: '2027-01-01'
+      stories:
+        description: 'Optional comma-separated story slugs (overrides date_prefix if set)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  stills_gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Checkout renders branch (reuse existing find/ folders if present)
+        uses: actions/checkout@v4
+        with:
+          ref: renders
+          path: renders_src
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install lightweight dependencies & JP fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          pip install -q -r requirements.txt
+
+      - name: Validate all target stories + captions & render offline stills/sheet.jpg
+        env:
+          DATE_PREFIX: ${{ inputs.date_prefix }}
+          STORIES_CSV: ${{ inputs.stories }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+          from pathlib import Path
+
+          sys.path.insert(0, str(Path.cwd()))
+          from news import custom
+
+          stories_dir = Path("stories")
+          captions_dir = Path("captions")
+          renders_src = Path("renders_src")
+          out_root = Path("stills_gate_out")
+          out_root.mkdir(parents=True, exist_ok=True)
+
+          csv_raw = os.environ.get("STORIES_CSV", "").strip()
+          if csv_raw:
+              targets = [stories_dir / f"{s.strip().removesuffix('.json')}.json" for s in csv_raw.split(",") if s.strip()]
+          else:
+              prefix = os.environ.get("DATE_PREFIX", "2027-01-01").strip()
+              targets = sorted(p for p in stories_dir.glob(f"{prefix}-*.json"))
+
+          assert targets, "No target story JSON files matched!"
+          failures = []
+          summary_rows = []
+
+          for sp in targets:
+              slug = sp.stem
+              data = json.loads(sp.read_text(encoding="utf-8"))
+              probs = list(custom.validate(data))
+              probs.extend(custom.tts_homophone_and_typo_problems(data))
+              probs.extend(custom.cinema_v61_selfcheck_problems(data))
+              cap_p = captions_dir / f"{slug}.txt"
+              if cap_p.is_file():
+                  probs.extend(custom.caption_v51_problems(cap_p.read_text(encoding="utf-8"), data))
+              else:
+                  probs.append(f"Missing caption file: {cap_p}")
+
+              if probs:
+                  failures.append((slug, probs))
+                  print(f"[FAIL VALIDATION] {slug}: {len(probs)} issue(s)")
+                  for pr in probs:
+                      print(f"    - {pr}")
+                  continue
+
+              m = re.search(r"kenh(\d{2})", slug)
+              label = f"K{m.group(1)}_{slug}" if m else slug
+              dst = out_root / label
+              cmd = [sys.executable, "-m", "news", "--story", str(sp), "--stills", str(dst)]
+              find_dir = renders_src / slug / "find"
+              if find_dir.is_dir():
+                  cmd.extend(["--pictures", str(find_dir)])
+              proc = subprocess.run(cmd, capture_output=True, text=True)
+              if proc.returncode != 0:
+                  failures.append((slug, [f"stills render failed: {(proc.stderr or proc.stdout).strip()[-400:]}"]))
+                  print(f"[FAIL STILLS] {slug}")
+                  continue
+              sheet = dst / "sheet.jpg"
+              summary_rows.append({"slug": slug, "sheet": str(sheet), "ok": sheet.is_file()})
+              print(f"[OK STILLS] {slug} -> {sheet} ({sheet.stat().st_size // 1024 if sheet.is_file() else 0} KB)")
+
+          (out_root / "summary.json").write_text(
+              json.dumps({"ok": summary_rows, "failures": failures}, ensure_ascii=False, indent=2),
+              encoding="utf-8",
+          )
+          if failures:
+              print(f"\nPRE-RENDER STILLS GATE FAILED: {len(failures)}/{len(targets)} stories had issues.")
+              sys.exit(1)
+          print(f"\nPRE-RENDER STILLS GATE PASSED: {len(summary_rows)}/{len(targets)} stories validated + stills ready!")
+          PY
+
+      - name: Upload stills-gate artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-gate-${{ inputs.date_prefix }}
+          path: |
+            stills_gate_out/**/sheet.jpg
+            stills_gate_out/summary.json
+          retention-days: 3

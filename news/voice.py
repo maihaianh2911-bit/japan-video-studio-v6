@@ -997,12 +997,22 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     output.writeframesraw(chime_raw)
                     position += (len(chime_raw) // 2) / rate
             b_punch = punchlines[b_idx] if b_idx < len(punchlines) else ()
+            prev_speaker_key = None
             for index, line in enumerate(beat.lines):
                 speaker, line_is_aivis, line_base_url = line_voice_target(beat, index)
+                cur_speaker_key = (line_base_url, speaker)
                 _ACTIVE_BASE_URL = line_base_url
                 eff_lp_pre = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
+                is_punch_line = index < len(b_punch) and bool(b_punch[index])
                 if index in beat.quotes and index:
                     silence(eff_lp_pre)
+                elif index > 0 and prev_speaker_key is not None and cur_speaker_key != prev_speaker_key and not is_rekishi_doc:
+                    # Cinema v7.1: natural conversational turn-taking breath when speaker switches (e.g. K13 wife <-> husband)
+                    silence(0.24)
+                elif index > 0 and is_punch_line and not is_rekishi_doc:
+                    # Cinema v7.1: subtle dramatic micro-breath (間) before climax/yellow takeaway line
+                    silence(0.22)
+                prev_speaker_key = cur_speaker_key
                 chunks = caption_chunks(line)
                 sound = beat.sounds[index] if index < len(beat.sounds) else ""
                 if sound:   # the ghost-story channel: the source's own sound (a line of its dialogue, the hook)
@@ -1020,7 +1030,6 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
                     else:
                         spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line, source_line=line)
-                    is_punch_line = index < len(b_punch) and bool(b_punch[index])
                     query = json.loads(request("/audio_query", params={"text": spoken, "speaker": speaker},
                                                data=b""))
                     if is_rekishi_doc:
@@ -1050,7 +1059,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                             base_spd = min(1.26, speed * 1.05)
                         else:
                             base_spd = min(1.18, speed)
-                        q_spd = max(1.00, base_spd * 0.96) if index in beat.quotes else base_spd
+                        q_spd = max(0.98, base_spd * 0.95) if (index in beat.quotes or is_punch_line) else base_spd
                         aivis_pitch = -0.08 if sp_aivis == "まお" else (-0.04 if sp_aivis == "凛音エル" else 0.0)
                         aivis_pause = 0.78 if sp_aivis in ("まお", "Shinjou Tomoharu") else (0.85 if sp_aivis == "凛音エル" else 0.84)
                         query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,

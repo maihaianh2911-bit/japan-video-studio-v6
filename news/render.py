@@ -7602,10 +7602,29 @@ UI_WHOOSH = (
     "aevalsrc=exprs='0.32*(2*random(0)-1)*sin(PI*t/0.16)*exp(-4.5*t)'"
     ":s=44100:d=0.16,bandpass=f=1300:t=q:w=1.5,highpass=f=550,aformat=sample_rates=44100:channel_layouts=mono"
 )
+UI_CHIME = (
+    "aevalsrc=exprs='0.20*(0.65*sin(2*PI*1046.5*t)+0.35*sin(2*PI*1568*t))*exp(-11*t)*min(1,t/0.008)'"
+    ":s=44100:d=0.26,highpass=f=600,aformat=sample_rates=44100:channel_layouts=mono"
+)
+UI_TICK = (
+    "aevalsrc=exprs='0.22*sin(2*PI*1420*t)*exp(-68*t)*min(1,t/0.002)'"
+    ":s=44100:d=0.07,highpass=f=700,aformat=sample_rates=44100:channel_layouts=mono"
+)
+UI_SWELL = (
+    "aevalsrc=exprs='0.18*(0.6*sin(2*PI*523.25*t)+0.4*sin(2*PI*784*t))*sin(PI*t/0.34)*exp(-2.6*t)'"
+    ":s=44100:d=0.34,highpass=f=420,aformat=sample_rates=44100:channel_layouts=mono"
+)
+_SFX_SOURCES = {
+    "pop": UI_POP,
+    "whoosh": UI_WHOOSH,
+    "chime": UI_CHIME,
+    "tick": UI_TICK,
+    "swell": UI_SWELL,
+}
 
 
 def sfx_graph(sfx_events):
-    """Build crisp high-passed (>500 Hz, zero sub-bass) studio UI micro-SFX (`whoosh` / `pop`) ending in `[sfx_bus]`."""
+    """Build crisp high-passed (>420 Hz, zero sub-bass) studio micro-SFX (`whoosh`/`pop`/`chime`/`tick`/`swell`) ending in `[sfx_bus]`."""
     cleaned = []
     last_t = -10.0
     for item in sorted(sfx_events or (), key=lambda x: float(x[0])):
@@ -7613,7 +7632,7 @@ def sfx_graph(sfx_events):
         kind = str(item[1] or "pop").strip().lower()
         if t - last_t < 0.75:
             continue
-        cleaned.append((t, "whoosh" if kind == "whoosh" else "pop"))
+        cleaned.append((t, kind if kind in _SFX_SOURCES else "pop"))
         last_t = t
         if len(cleaned) >= 14:
             break
@@ -7622,7 +7641,7 @@ def sfx_graph(sfx_events):
     parts = []
     delayed_tags = []
     for idx, (t, kind) in enumerate(cleaned):
-        src = UI_WHOOSH if kind == "whoosh" else UI_POP
+        src = _SFX_SOURCES.get(kind, UI_POP)
         ms = round(t * 1000)
         parts.append(f"{src},adelay={ms}:all=1[sx{idx}];")
         delayed_tags.append(f"[sx{idx}]")
@@ -7826,7 +7845,16 @@ def encode(beats, release, photos, demo, intervals, captions, wav, out):
     duration = intervals[-1][1]
     music = getattr(release, "music", None)
     hits = []   # Cinema v3.0 permanent ban: 0% synthetic bass thud/hit SFX on any channel
-    inputs, mapping = music_args(music, duration, hits) if music else ([], [])
+    mag_sfx = []
+    if style.layout == "magazine" and len(intervals) >= 2:
+        for s_i, (s0_m, _) in enumerate(intervals):
+            if s_i == 0:
+                continue
+            if s_i == len(intervals) - 1:
+                mag_sfx.append((s0_m + 0.04, "chime"))
+            elif s_i < len(beats) and (beats[s_i].quotes or s_i in (1, len(intervals) - 2)):
+                mag_sfx.append((s0_m + 0.04, "swell"))
+    inputs, mapping = music_args(music, duration, hits, sfx=mag_sfx) if music else ([], [])
     cmd = [
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}", "-framerate", str(FPS), "-i", "-",

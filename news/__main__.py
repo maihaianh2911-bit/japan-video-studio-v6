@@ -148,7 +148,7 @@ def main():
             speaker_choice=getattr(release, "speaker", ""),
             warm=(release.style in ("neon", "kotoba", "otona")),
             multi_voice=(release.style == "2ch"),
-            punchlines=((getattr(release, "extra", None) or {}).get("line_yellows") or ()) if release.style == "yasei" else (),
+            punchlines=((getattr(release, "extra", None) or {}).get("line_yellows") or ()) if release.style in ("yasei", "magazine", "fushi", "misuteri", "kotoba", "otona") else (),
             chapter_leads=chap_leads,
             line_rubies=((getattr(release, "extra", None) or {}).get("line_rubies") or ()),
         )
