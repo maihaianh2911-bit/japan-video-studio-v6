@@ -1,4 +1,4 @@
-"""Cinema v8.1 — CapCut-Smooth Motion, Float32 Sub-Pixel Warping, Optical Transitions & Breath-Snap Cuts (`news/motion.py`).
+"""Cinema v8.1.2 — CapCut-Smooth Motion, Float32 Sub-Pixel Warping, Optical Transitions & Breath-Snap Cuts (`news/motion.py`).
 
 Eliminates ALL 6 technical causes of visual stutter / hitching ("giật, khựng"):
   1. Native 60fps Short output (`short_fps() == 60`, configurable via `NEWS_SHORT_FPS=30|60`; Long 16:9 stays 30fps).

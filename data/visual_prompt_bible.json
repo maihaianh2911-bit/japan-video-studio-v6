@@ -322,7 +322,7 @@
       },
       "master_style_prefix": "Crisp daylight real documentary aerial or landscape photograph of the exact narrated world city, coastline, strait, border checkpoint, or geographic landmark, vivid true-to-life natural lighting (mean luma >= 100), razor-sharp horizon and architectural detail suitable for a 3:2/16:9 inset TV card over a deep cobalt-sapphire world satellite map",
       "framing_rules": [
-        "LAW-02 Frame-0 motion: Scene 0 (0.0s-3.5s) MUST stay on the live moving geodesic map (never cover Frame 0 with an inset photo card).",
+        "LAW-02 Frame-0 motion: Scene 0 (0.0s-3.5s) MUST stay on the live moving geodesic map (never cover Frame 0 with an inset photo card). Note: on Cinema v5.1+ (date >= 2026-12-31), news/custom.py enforces pure live satellite map / glass_cards / 3D polygon drags on style='chiri' without scene 'photo' picks.",
         "Inset ground/aerial photos MUST be real landscape (3:2 or 16:9, aspect 1.20-1.85) daylight photographs so chiri.py's 724x468..560 rounded TV card preserves 100% of the landmark's horizontal context.",
         "Every highlighted country polygon, ISO-2 flag badge, and inset photo must match the exact narrated country/city 100% — zero stray unrelated country highlights.",
         "Never use AI-generated maps with distorted coastlines or hallucinated border lines; all cartography is rendered mathematically by news/chiri.py from Natural Earth 50m + ESRI tiles."
@@ -556,7 +556,7 @@
       },
       "master_style_prefix": "Crisp clear-weather daytime Japanese regional documentary landscape or aerial photograph of the exact narrated Japanese prefecture, mountain range, strait, bridge, highway, or Shinkansen corridor, bright natural daylight colors (mean luma >= 105), sharp geographical readability tailored for a 3:2/16:9 inset TV card over a live GSI Japan satellite map",
       "framing_rules": [
-        "LAW-02 Frame-0 motion & labeled charts: Scene 0 prefecture drag MUST start moving immediately at t=0.0s (never static freeze until 0.16), keeping the entire hero prefecture cleanly inside x=172..908, y=450..1140 with zero off-screen clipping.",
+        "LAW-02 Frame-0 motion & labeled charts: Scene 0 prefecture drag MUST start moving immediately at t=0.0s (never static freeze until 0.16), keeping the entire hero prefecture cleanly inside x=172..908, y=450..1140 with zero off-screen clipping. Note: on Cinema v5.1+ (date >= 2026-12-31), news/custom.py enforces pure live satellite map / glass_cards / 3D polygon drags on style='chiri' without scene 'photo' picks.",
         "Every elevation cross-section or terrain diagram MUST display native Japanese unit/peak labels (e.g. 海面 0m, 岩手山 2,038m) — bare unlabeled triangles are an automatic CRITICAL REJECT.",
         "Inset ground/aerial photographs MUST come from the EXACT narrated Japanese prefecture (never generic Tokyo/Mt. Fuji filler) and prefer landscape 3:2/16:9 aspect (1.20-1.85) for chiri.py's 724x468..560 card.",
         "Ensure GSI satellite canvas boxes include ample north/south tile margin so solid-navy tile cutoff seams never appear at the top or bottom of the 9:16 frame."
