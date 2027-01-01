@@ -13,7 +13,7 @@ and compiled `stories/*.json` files BEFORE spending Gate 3/Gate 4 Cloud render t
 
 Usage:
   python tools/script_lint.py --channel K05 --script-file draft.txt --caption-file cap.txt
-  python tools/script_lint.py --story stories/2027-01-01-kenh01-satou-eisaku-okinawa-henkan.json
+  python tools/script_lint.py --story stories/<slug>.json
 """
 from __future__ import annotations
 
