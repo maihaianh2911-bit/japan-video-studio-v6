@@ -21,6 +21,10 @@ on:
         type: choice
         options: [full, lean]
         default: full
+      stories:
+        description: 'Optional comma-separated story slugs on renders branch (overrides date_prefix & allows single-story E2E QC)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -41,13 +45,28 @@ jobs:
       - name: Sparse-checkout target batch from renders branch (excludes find/ and skips MP4 in finalize)
         env:
           DATE_PREFIX: ${{ inputs.date_prefix }}
+          STORIES_CSV: ${{ inputs.stories }}
           MODE: ${{ inputs.mode }}
         run: |
           URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git clone -q --filter=blob:none --no-checkout --no-tags --depth 1 --single-branch --branch renders "$URL" renders_src
-          SLUGS=$(git -C renders_src ls-tree -d --name-only HEAD | grep "^${DATE_PREFIX}-" || true)
+          ALL_DIRS=$(git -C renders_src ls-tree -d --name-only HEAD || true)
+          SLUGS=$(ALL_DIRS="$ALL_DIRS" python3 - <<'PY'
+          import os, re
+          all_dirs = [ln.strip() for ln in os.environ.get("ALL_DIRS", "").splitlines() if ln.strip()]
+          csv_raw = os.environ.get("STORIES_CSV", "").strip()
+          trial_re = re.compile(r"(?:^|-)(?:thu|mau|test|demo)(?:-|$)", re.IGNORECASE)
+          if csv_raw:
+              wanted = {s.strip().removesuffix(".json") for s in csv_raw.split(",") if s.strip()}
+              matched = [d for d in all_dirs if d in wanted]
+          else:
+              pref = os.environ.get("DATE_PREFIX", "").strip()
+              matched = [d for d in all_dirs if d.startswith(f"{pref}-") and not trial_re.search(d)]
+          print("\n".join(sorted(matched)))
+          PY
+          )
           if [[ -z "$SLUGS" ]]; then
-            echo "::error::No rendered directories found on renders branch starting with '${DATE_PREFIX}-'"
+            echo "::error::No production rendered directories found on renders branch matching criteria (prefix='${DATE_PREFIX}', stories='${STORIES_CSV}')"
             exit 1
           fi
           git -C renders_src sparse-checkout init --no-cone
@@ -94,6 +113,7 @@ jobs:
       - name: Assemble packets from renders branch
         env:
           DATE_PREFIX: ${{ inputs.date_prefix }}
+          STORIES_CSV: ${{ inputs.stories }}
           MODE: ${{ inputs.mode }}
         run: |
           python3 - <<'PY'
@@ -103,12 +123,21 @@ jobs:
           src_root = Path("renders_src")
           pkts_root = Path("gate5_work/packets")
           pkts_root.mkdir(parents=True, exist_ok=True)
-          prefix = os.environ["DATE_PREFIX"]
+          prefix = os.environ["DATE_PREFIX"].strip()
+          csv_raw = os.environ.get("STORIES_CSV", "").strip()
+          wanted = {s.strip().removesuffix(".json") for s in csv_raw.split(",") if s.strip()} if csv_raw else set()
+          trial_re = re.compile(r"(?:^|-)(?:thu|mau|test|demo)(?:-|$)", re.IGNORECASE)
 
           count = 0
           for d in sorted(src_root.iterdir()):
-              if not d.is_dir() or not d.name.startswith(prefix):
+              if not d.is_dir() or d.name.startswith("."):
                   continue
+              if wanted:
+                  if d.name not in wanted:
+                      continue
+              else:
+                  if not d.name.startswith(prefix) or trial_re.search(d.name):
+                      continue
               m = re.search(r"(?:^|[-_])(?:kenh|k)(\d{2})(?:[-_]|$)", d.name, re.IGNORECASE)
               if not m:
                   continue

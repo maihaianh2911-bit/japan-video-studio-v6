@@ -41,6 +41,9 @@ function Sanitize-CaptionFilename {
     $tagLine = ""
     $bodyParts = New-Object System.Collections.Generic.List[string]
     foreach ($ln in $lines) {
+        if ($ln -match '^画像出典') {
+            continue
+        }
         if ($ln -match '^(#|＃)') {
             if (-not $tagLine) { $tagLine = $ln }
         } else {
@@ -130,7 +133,9 @@ if (-not $Slugs -or $Slugs.Count -eq 0) {
         throw "Provide either -DatePrefix (e.g. '2027-01-01') or -Slugs @('slug1','slug2',...)"
     }
     $rootEntries = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/contents?ref=renders" -Headers $apiHeaders
-    $Slugs = @($rootEntries | Where-Object { $_.type -eq "dir" -and $_.name.StartsWith($DatePrefix) } | ForEach-Object { $_.name } | Sort-Object)
+    $Slugs = @($rootEntries | Where-Object {
+        $_.type -eq "dir" -and $_.name.StartsWith($DatePrefix) -and ($_.name -notmatch '(?i)(?:^|-)(?:thu|mau|test|demo)(?:-|$)')
+    } | ForEach-Object { $_.name } | Sort-Object)
 }
 
 if (-not $Slugs -or $Slugs.Count -eq 0) {
@@ -169,12 +174,22 @@ foreach ($slug in $Slugs) {
     }
 
     $captionTxt = ""
-    if ($byName.ContainsKey("caption.txt")) {
-        $captionTxt = [string](Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/contents/${slug}/caption.txt?ref=renders" -Headers $rawHeaders)
-    } else {
-        try {
-            $captionTxt = [string](Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/contents/captions/${slug}.txt?ref=main" -Headers $rawHeaders)
-        } catch { $captionTxt = $slug }
+    $wcCap = New-Object System.Net.WebClient
+    $wcCap.Headers.Add("Authorization", "Bearer $token")
+    $wcCap.Headers.Add("Accept", "application/vnd.github.raw+json")
+    $wcCap.Headers.Add("User-Agent", "tokyo-studio-deliver-v83")
+    try {
+        if ($byName.ContainsKey("caption.txt")) {
+            $capBytes = $wcCap.DownloadData("https://api.github.com/repos/$Repo/contents/${slug}/caption.txt?ref=renders")
+            $captionTxt = [System.Text.Encoding]::UTF8.GetString($capBytes).TrimStart([char]0xFEFF)
+        } else {
+            try {
+                $capBytes = $wcCap.DownloadData("https://api.github.com/repos/$Repo/contents/captions/${slug}.txt?ref=main")
+                $captionTxt = [System.Text.Encoding]::UTF8.GetString($capBytes).TrimStart([char]0xFEFF)
+            } catch { $captionTxt = $slug }
+        }
+    } finally {
+        $wcCap.Dispose()
     }
 
     $origMp4 = Join-Path $archiveDir "${ch}_${slug}.mp4"
