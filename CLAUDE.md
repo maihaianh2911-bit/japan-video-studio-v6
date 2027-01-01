@@ -5,7 +5,7 @@
 - **7 Kênh Short Tự Xây (`9:16` `1080×1920 @ 60fps native`, `60–69s` BKT):** `K01` (`magazine`), `K05` (`fushi`), `K10` (`misuteri`), `K11` (`chiri/world`), `K12` (`kotoba`), `K13` (`otona`), `K14` (`chiri/japan`).
 - **2 Kênh Phim Tài Liệu Lịch Sử Dài (`16:9` `1920×1080 @ 30fps`, `7.5–8.5 phút` + Bìa `9:16`):** `K08` (`rekishi/nihonshi`), `K06` (`rekishi/sekaishi`).
 - **5 Kênh Transformative Commentary Reup (`9:16` `1080×1080/1920`, `tools/reup_pipeline.py`):** `Reup 1..5` (xem [`docs/QUY-TRINH-5-KENH-REUP-CHUAN.md`](docs/QUY-TRINH-5-KENH-REUP-CHUAN.md)).
-- Nếu cài trên máy mới có GPU NVIDIA cục bộ, chạy 1 lệnh `python tools/setup_local.py` (kiểm tra: `python tools/setup_local.py --check`). Trên máy yếu 16 GB không GPU, vận hành **100% Cloud** trên GitHub Actions (`news-video.yml`, `stills-gate.yml`, `gate5-prep.yml`, `reup-video.yml`).
+- Vận hành **100% Cloud-First** trên GitHub Actions (`news-video.yml`, `stills-gate.yml`, `gate5-prep.yml`, `reup-video.yml`) — máy cục bộ không cần cài Git, Python, FFmpeg, ONNX hay VOICEVOX/AivisSpeech.
 
 ---
 

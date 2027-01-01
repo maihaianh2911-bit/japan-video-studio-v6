@@ -13,9 +13,9 @@ on:
         type: string
         default: '2027-01-01'
       verdicts_path:
-        description: 'Path to verdicts JSON in main branch (for finalize mode)'
+        description: 'Path to verdicts JSON in main branch (for finalize mode, e.g. docs/gate5-verdicts-dot2.json)'
         type: string
-        default: 'docs/gate5-verdicts-dot1-v69.json'
+        default: ''
       panel_mode:
         description: 'full: 45 agents (4P+1D, recommended with Two-Tier Triage) | lean: 27 agents (2P+1D)'
         type: choice
