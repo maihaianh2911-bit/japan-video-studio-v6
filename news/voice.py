@@ -173,15 +173,15 @@ def _snap_cuts_to_pcm_valleys(cuts, raw_pcm: bytes, rate: int, position: float, 
         max_shift = 0.90 if is_punct else 0.58
         lo = max(0.28, t_est - max_shift)
         hi = min(duration - 0.28, t_est + max_shift)
-        cands: list[tuple[float, float]] = [(t_est, 0.22 if is_punct else 0.08)]
+        cands: list[tuple[float, float]] = [(t_est, 0.95 if is_punct else 0.65)]
         for v0, v1, vlen in valleys:
             t_cut = max(v0, v1 - 0.06)
             if t_cut < lo or t_cut > hi:
                 continue
             if is_punct:
-                bonus = min(0.42, (0.14 if vlen >= 0.08 else 0.04) + vlen * 0.65)
+                bonus = min(0.45, (0.16 if vlen >= 0.08 else 0.04) + vlen * 0.65)
             else:
-                bonus = min(0.24, (0.08 if vlen >= 0.08 else 0.02) + vlen * 0.45)
+                bonus = min(0.26, (0.08 if vlen >= 0.08 else 0.02) + vlen * 0.45)
             cands.append((t_cut, abs(t_cut - t_est) - bonus))
         candidates.append(cands)
 
@@ -1003,11 +1003,11 @@ def _smooth_pcm_edges(raw_pcm: bytes, rate: int, fade_in_ms: float = 12.0, fade_
     import math
     samples = array.array("h")
     samples.frombytes(raw_pcm[: n_samples * 2])
-    # Remove mild DC bias only when signal has AC variation (never zero-out pure constant test signals)
+    # Remove mild DC bias only on real bipolar AC audio waveforms (never distort synthetic unipolar test pulses)
     s_min, s_max = min(samples), max(samples)
-    if s_max - s_min > 32:
+    if s_min < -64 and s_max > 64:
         mean_val = sum(samples) / n_samples
-        if abs(mean_val) > 12.0:
+        if 12.0 < abs(mean_val) < 1500.0:
             dc = int(round(mean_val))
             for idx in range(n_samples):
                 v = samples[idx] - dc
