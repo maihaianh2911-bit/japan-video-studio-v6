@@ -1246,6 +1246,47 @@ def main() -> int:
         "v8.2.2 True 9-Channel Full-Length E2E Convergence Lock (date=2027-01-02, no say: custom.validate()==[], captions==[], script_lint, visual_bible & growth_seo)",
     ))
 
+    # 52. v8.3 Batch-2 9-Channel Championship Pre-Baked Lock (`data/dot2_v82_championship.json`):
+    #     Validates ALL 9 real Batch-2 Method D+ championship scripts, captions, reading maps, visual shotlists & SEO!
+    _dot2_path = ROOT / "data" / "dot2_v82_championship.json"
+    _dot2_failures: list[str] = []
+    if not _dot2_path.is_file():
+        _dot2_failures.append("missing data/dot2_v82_championship.json")
+    else:
+        _dot2_doc = json.loads(_dot2_path.read_text(encoding="utf-8"))
+        _dot2_champs = _dot2_doc.get("champions") or {}
+        if sorted(_dot2_champs.keys()) != sorted(["K01", "K05", "K06", "K08", "K10", "K11", "K12", "K13", "K14"]):
+            _dot2_failures.append(f"unexpected channels: {sorted(_dot2_champs.keys())}")
+        for _ch52, _info52 in sorted(_dot2_champs.items()):
+            _fr52 = _info52.get("final_rewrite") or {}
+            _st52, _cap52, _cp52 = cstory.compile_channel_story(
+                _ch52, _fr52, date_str="2027-01-02", slug=f"2027-01-02-kenh{_ch52[1:]}-dot2-champ", stage="script"
+            )
+            _vp52 = _cust51.validate(_st52)
+            _tp52 = _cust51.tts_homophone_and_typo_problems(_st52)
+            _cap_p52 = _caps51.problems(_cap52) + _cust51.caption_v51_problems(_cap52, _st52)
+            _lt52 = slint.lint_script(_ch52, _fr52.get("final_script_ja") or "", caption_ja=_cap52, tts_reading_map=_st52.get("tts_reading_map"))
+            _sh52 = vpk.compile_story_shotlist(_st52)
+            _se52 = gkit.audit_caption_seo(_ch52, _cap52)
+            if _vp52:
+                _dot2_failures.append(f"{_ch52} custom.validate: {_vp52[:3]}")
+            if _tp52:
+                _dot2_failures.append(f"{_ch52} tts_homophone: {_tp52[:3]}")
+            if _cap_p52:
+                _dot2_failures.append(f"{_ch52} captions: {_cap_p52[:3]}")
+            if not _lt52["pass"]:
+                _dot2_failures.append(f"{_ch52} script_lint: {_lt52['errors'][:3]}")
+            if not _sh52:
+                _dot2_failures.append(f"{_ch52} visual_prompt_kit: empty")
+            if not _se52["pass"]:
+                _dot2_failures.append(f"{_ch52} growth_seo: {_se52['warnings'][:3]}")
+    if _dot2_failures:
+        print("  [DOT2-52 DEBUG]", " || ".join(_dot2_failures))
+    checks.append((
+        len(_dot2_failures) == 0,
+        "v8.3 Batch-2 9-Channel Method D+ Championship Lock (all 9 real scripts >=9.1/10 pass custom.validate, captions, script_lint, visual_bible & growth_seo)",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

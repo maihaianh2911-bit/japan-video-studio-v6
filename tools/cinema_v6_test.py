@@ -530,12 +530,16 @@ def main() -> int:
         _mt_ok = len(_mt_res) == 6 and all(r is None or isinstance(r, list) for r in _mt_res)
     except Exception:
         _mt_ok = False
-    _dict_count = len(voice._load_tts_user_dict())
+    _dict_count = len(voice._load_external_tts_readings())
+    _dlg_split = voice._split_aivis_sentences("「なんだ急に。茶葉くらいしか出せんぞ」")
+    _emb_keep = voice._split_aivis_sentences("母は「わかった。もういいよ」と言った。")
     checks.append((
         "with _LOCK:" in _faces_src
         and _mt_ok
-        and _dict_count >= 1500,
-        "Cinema v8.3 Thread-Safe YuNet FaceDetectorYN Lock (fixes OpenCV 5.0 forwardGraph multi-thread crash) & >=1,500 TTS dict entries",
+        and _dict_count >= 1500
+        and _dlg_split == ["なんだ急に。", "茶葉くらいしか出せんぞ"]
+        and len(_emb_keep) == 1,
+        "Cinema v8.3 Thread-Safe YuNet FaceDetectorYN, Outer-Quote Aivis Stutter Fix & >=1,500 TTS dict entries",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

@@ -648,12 +648,34 @@ _CLOSE_BRACKETS = frozenset("」』）)")
 _TERM_PUNCT = frozenset("。！？!?")
 
 
-def _split_aivis_sentences(text: str) -> list[str]:
-    """Split multi-sentence narration into atomic single sentences for Style-Bert-VITS2 ONLY at bracket depth 0,
-    preventing attention-loop repeats without ever breaking inside quotes (`母は「わかった。もういいよ」と言った。`)."""
-    s = (text or "").strip()
-    if not s:
-        return []
+_QUOTE_PAIRS = {"「": "」", "『": "』"}
+
+
+def _unwrap_outer_dialogue_quote(s: str) -> str:
+    """If the entire segment is enclosed by one outer pair of silent Japanese quotes (`「…。」`),
+    unwrap the outer quotes so multi-sentence dialogue lines like `「なんだ急に。茶葉くらいしか出せんぞ」`
+    split cleanly into atomic sentences for Style-Bert-VITS2 instead of triggering BERT attention stutters."""
+    t = (s or "").strip()
+    while len(t) >= 3 and t[0] in _QUOTE_PAIRS and t[-1] == _QUOTE_PAIRS[t[0]]:
+        open_q, close_q = t[0], t[-1]
+        depth = 0
+        closed_early = False
+        for i, ch in enumerate(t):
+            if ch == open_q:
+                depth += 1
+            elif ch == close_q:
+                depth -= 1
+                if depth == 0 and i < len(t) - 1:
+                    closed_early = True
+                    break
+        if not closed_early and depth == 0:
+            t = t[1:-1].strip()
+        else:
+            break
+    return t
+
+
+def _split_depth0_sentences(s: str) -> list[str]:
     parts: list[str] = []
     buf: list[str] = []
     depth = 0
@@ -676,7 +698,30 @@ def _split_aivis_sentences(text: str) -> list[str]:
     tail = "".join(buf).strip()
     if tail:
         parts.append(tail)
-    return parts if (len(parts) >= 2 and all(len(p) >= 4 for p in parts)) else [s]
+    return parts
+
+
+def _split_aivis_sentences(text: str) -> list[str]:
+    """Split multi-sentence narration & outer-quoted dialogue into atomic single sentences for Style-Bert-VITS2.
+    Preserves mid-sentence embedded quotes (`母は「わかった。もういいよ」と言った。`) intact as 1 unit while
+    splitting full-line quoted dialogue (`「なんだ急に。茶葉くらいしか出せんぞ」` -> `['なんだ急に。', '茶葉くらいしか出せんぞ']`)
+    so AivisSpeech never stutters on multi-sentence dialogue lines."""
+    s = (text or "").strip()
+    if not s:
+        return []
+    unwrapped = _unwrap_outer_dialogue_quote(s)
+    raw_parts = _split_depth0_sentences(unwrapped)
+    parts: list[str] = []
+    for p in raw_parts:
+        inner = _unwrap_outer_dialogue_quote(p)
+        sub = _split_depth0_sentences(inner) if inner != p else [p]
+        if len(sub) >= 2 and all(len(x) >= 4 for x in sub):
+            parts.extend(sub)
+        else:
+            parts.append(p)
+    if len(parts) >= 2 and all(len(p) >= 4 for p in parts):
+        return parts
+    return [s]
 _WA_YAKU_KANA_UNIT = (
     r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
@@ -1154,7 +1199,7 @@ def _tts_cache_dir() -> Path | None:
 
 def _tts_cache_key(engine_tag: str, speaker: int, spoken: str, params_sig: dict, dict_tag: str) -> str:
     blob = json.dumps(
-        {"v": "8.1.2", "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
+        {"v": "8.3.0", "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
         sort_keys=True,
         ensure_ascii=False,
     )

@@ -26,12 +26,11 @@
   },
   "searches": [
     "file:stories/media/smoke_v82/k12_01.jpg",
-    "file:stories/media/smoke_v82/k12_02.jpg",
     "file:stories/media/smoke_v82/k12_03.jpg",
     "music:file:stories/media/music/kotoba-modern-rhodes.mp3"
   ],
   "music": {
-    "pick": "4-1",
+    "pick": "3-1",
     "volume": 0.21
   },
   "scenes": [
@@ -49,10 +48,6 @@
         {
           "pick": "1-1",
           "move": "push-in"
-        },
-        {
-          "pick": "2-1",
-          "move": "pull-back"
         }
       ]
     },
@@ -68,7 +63,7 @@
       ],
       "photo": [
         {
-          "pick": "3-1",
+          "pick": "2-1",
           "move": "pan-right"
         }
       ]
