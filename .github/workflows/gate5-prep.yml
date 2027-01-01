@@ -1,0 +1,176 @@
+name: Gate 5 Cloud Prep & QC Board
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'prepare: build compact <=15MB QC proxies + blind_jobs.json | finalize: aggregate + qc_board.png'
+        type: choice
+        options: [prepare, finalize]
+        default: prepare
+      date_prefix:
+        description: 'Batch date prefix on renders branch (e.g. 2027-01-01)'
+        type: string
+        default: '2027-01-01'
+      verdicts_path:
+        description: 'Path to verdicts JSON in main branch (for finalize mode)'
+        type: string
+        default: 'docs/gate5-verdicts-dot1-v69.json'
+
+permissions:
+  contents: read
+
+jobs:
+  gate5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Checkout renders batch (${{ inputs.date_prefix }})
+        uses: actions/checkout@v4
+        with:
+          ref: renders
+          path: renders_src
+          fetch-depth: 1
+          sparse-checkout: |
+            ${{ inputs.date_prefix }}-kenh01-*
+            ${{ inputs.date_prefix }}-kenh05-*
+            ${{ inputs.date_prefix }}-kenh06-*
+            ${{ inputs.date_prefix }}-kenh08-*
+            ${{ inputs.date_prefix }}-kenh10-*
+            ${{ inputs.date_prefix }}-kenh11-*
+            ${{ inputs.date_prefix }}-kenh12-*
+            ${{ inputs.date_prefix }}-kenh13-*
+            ${{ inputs.date_prefix }}-kenh14-*
+
+      - name: Setup Python & FFmpeg
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          if [[ "${{ inputs.mode }}" == "finalize" ]]; then
+            sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-core
+          else
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          pip install -q numpy Pillow lxml budoux
+
+      - name: Assemble packets from renders branch
+        env:
+          DATE_PREFIX: ${{ inputs.date_prefix }}
+        run: |
+          python3 - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+
+          src_root = Path("renders_src")
+          pkts_root = Path("gate5_work/packets")
+          pkts_root.mkdir(parents=True, exist_ok=True)
+          prefix = __import__("os").environ["DATE_PREFIX"]
+
+          count = 0
+          for d in sorted(src_root.iterdir()):
+              if not d.is_dir() or not d.name.startswith(prefix):
+                  continue
+              m = re.search(r"kenh(\d{2})", d.name)
+              if not m:
+                  continue
+              ch = f"K{m.group(1)}"
+              dst = pkts_root / ch
+              dst.mkdir(parents=True, exist_ok=True)
+              for fn in ("video.mp4", "cover.jpg", "cover_9x16.png", "cover_16x9.png", "caption.txt", "post_render_audit.json"):
+                  p = d / fn
+                  if p.is_file():
+                      shutil.copy2(p, dst / fn)
+              scr = d / "script-ja.txt"
+              if scr.is_file():
+                  shutil.copy2(scr, dst / "script.txt")
+              meta = {"channel_id": ch, "slug": d.name}
+              story_json = Path("stories") / f"{d.name}.json"
+              if story_json.is_file():
+                  sj = json.loads(story_json.read_text(encoding="utf-8"))
+                  meta["title"] = sj.get("title", "")
+                  meta["style"] = sj.get("style", "")
+                  meta["speaker"] = sj.get("speaker", "")
+              (dst / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+              count += 1
+              print(f"Assembled {ch} <- {d.name}")
+          assert count > 0, f"No packets found for prefix {prefix}"
+          print(f"Total assembled: {count}")
+          PY
+
+      - name: Prepare blind jobs & <=15MB QC proxies (mode=prepare)
+        if: ${{ inputs.mode == 'prepare' }}
+        run: |
+          python3 tools/jp_panel_kit.py prepare-blind-jobs \
+            --packets-dir gate5_work/packets \
+            --out gate5_work/blind_jobs.json \
+            --use-calibration-notes
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          doc = json.loads(Path("gate5_work/blind_jobs.json").read_text(encoding="utf-8"))
+          print(f"Prepared {len(doc['jobs'])} blind jobs across {len(doc['channel_map'])} channels.")
+          total_mb = 0.0
+          for ch in sorted(doc["channel_map"].keys()):
+              pdir = Path("gate5_work/packets") / ch
+              master = pdir / "video.mp4"
+              proxy = pdir / "qc_video.mp4"
+              if proxy.is_file() and proxy.stat().st_size > 100_000:
+                  master.unlink(missing_ok=True)
+                  mb = proxy.stat().st_size / (1024 * 1024)
+                  used = f"qc_video.mp4 ({mb:.1f} MB)"
+              elif master.is_file():
+                  mb = master.stat().st_size / (1024 * 1024)
+                  used = f"video.mp4 ({mb:.1f} MB)"
+              else:
+                  mb = 0.0
+                  used = "MISSING"
+              total_mb += mb
+              obj = doc["objective"].get(ch, {})
+              eb = obj.get("ebur128", {})
+              pcm = obj.get("pcm_audio", {})
+              print(f"  {ch}: {used} | dur={obj.get('duration_s')}s | LUFS={eb.get('integrated_lufs')} | TP={eb.get('true_peak_dbtp')} | SNR05={pcm.get('speech_to_bed_snr_db')} | flags={obj.get('auto_flags')}")
+          print(f"Total compact bundle video size: {total_mb:.1f} MB")
+          PY
+
+      - name: Upload gate5-bundle artifact (mode=prepare)
+        if: ${{ inputs.mode == 'prepare' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate5-bundle-${{ inputs.date_prefix }}
+          path: gate5_work
+          retention-days: 3
+
+      - name: Aggregate verdicts & render QC board (mode=finalize)
+        if: ${{ inputs.mode == 'finalize' }}
+        env:
+          VERDICTS_PATH: ${{ inputs.verdicts_path }}
+        run: |
+          python3 tools/jp_panel_kit.py aggregate \
+            --verdicts "$VERDICTS_PATH" \
+            --out gate5_work/report.json
+          python3 tools/side_by_side_qc.py \
+            --packets-dir gate5_work/packets \
+            --report gate5_work/report.json \
+            --out gate5_work/qc_board.png
+          ls -lh gate5_work/report.json gate5_work/qc_board.png
+
+      - name: Upload gate5-report artifact (mode=finalize)
+        if: ${{ inputs.mode == 'finalize' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate5-report-${{ inputs.date_prefix }}
+          path: |
+            gate5_work/report.json
+            gate5_work/qc_board.png
+          retention-days: 7
