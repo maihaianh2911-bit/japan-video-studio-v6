@@ -7398,11 +7398,12 @@ def draw_page_quote(image, rows, size, block, age):
     q_face = font(size)
     row_spans_list: list[list[tuple[str, bool]] | None] = [None] * len(rows)
     if is_mag and rows:
-        q_draw = ImageDraw.Draw(image)
-        rule_y0 = max(MAG_HEIGHT + 14, y - 16)
-        rule_y1 = min(1482, y + block + 12)
-        q_draw.rectangle((cx - 84, rule_y0, cx + 84, rule_y0 + 4), fill=style.accent)
-        q_draw.rectangle((cx - 84, rule_y1, cx + 84, rule_y1 + 4), fill=style.accent)
+        if len(rows) <= 3:
+            q_draw = ImageDraw.Draw(image)
+            rule_y0 = max(MAG_HEIGHT + 12, y - 22)
+            rule_y1 = min(1484, y + block + 16)
+            q_draw.rectangle((cx - 84, rule_y0, cx + 84, rule_y0 + 4), fill=style.accent)
+            q_draw.rectangle((cx - 84, rule_y1, cx + 84, rule_y1 + 4), fill=style.accent)
         joined_q = "".join(rows)
         char_mask = [flag for seg, flag in _magazine_highlight_spans(joined_q) for _ in seg]
         pos = 0

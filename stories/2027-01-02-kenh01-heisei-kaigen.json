@@ -1,5 +1,5 @@
 {
-    "stage":  "script",
+    "stage":  "render",
     "date":  "2027-01-02",
     "style":  "magazine",
     "title":  "1989年1月7日 官邸密室の8時間3分——新元号「平成」を決めた頭文字の盲点",
@@ -104,7 +104,7 @@
                                          "pick":  "29-1",
                                          "focus":  [
                                                        0.5,
-                                                       0.36
+                                                       0.08
                                                    ],
                                          "move":  "push-in"
                                      },
@@ -140,17 +140,15 @@
                                      },
                                      {
                                          "pick":  "30-1",
-                                         "focus":  [
-                                                       0.5,
-                                                       0.46
-                                                   ],
+                                         "fit":  "contain",
+                                         "depth":  false,
                                          "move":  "push-in"
                                      },
                                      {
                                          "pick":  "31-1",
                                          "focus":  [
-                                                       0.46,
-                                                       0.52
+                                                       0.78,
+                                                       0.56
                                                    ],
                                          "move":  "pan-right"
                                      }
