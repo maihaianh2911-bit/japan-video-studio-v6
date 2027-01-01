@@ -1059,17 +1059,16 @@ def build_blind_persona_prompt(
                 )
             else:
                 end_ms = max(220000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 540000
-                mid_ms = 25000 + (end_ms - 25000) // 2
-                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - mid_ms) / 1000.0), 3)))
-                tail_start_ms = max(mid_ms, end_ms - 20000)
+                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                tail_start_ms = max(210000, end_ms - 20000)
                 media_steps = (
                     "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.5・空白0秒）】\n"
                     + cov_step
                     + sheet_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜{mid_ms}ms, FPS=0.25, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
-                    + f"4. `read_file` で後半 `{video_path}`（{mid_ms}〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
+                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.25, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
+                    + f"4. `read_file` で後半 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
                     + f"5. `read_file` で結末20秒 `{video_path}`（{tail_start_ms}〜{end_ms}ms, FPS=1, ContentLayers=['frames', 'audio'], MediaResolution='low'）を必ず確認し、最終文の完走と余韻まで正確に判定せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
@@ -1180,15 +1179,14 @@ def build_blind_director_prompt(
                 )
             else:
                 end_ms = max(220000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 540000
-                mid_ms = 25000 + (end_ms - 25000) // 2
-                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - mid_ms) / 1000.0), 3)))
-                tail_start_ms = max(mid_ms, end_ms - 20000)
+                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                tail_start_ms = max(210000, end_ms - 20000)
                 watch_spec = (
                     cov_step
                     + sheet_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜{mid_ms}ms（FPS=0.25, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
-                    + f"4. `read_file` で `{video_path}` の後半{mid_ms}〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
+                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.25, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
+                    + f"4. `read_file` で `{video_path}` の後半210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
                     + f"5. `read_file` で `{video_path}` の結末20秒{tail_start_ms}〜{end_ms}ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、最終文の完走と余韻まで正確に検品せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
