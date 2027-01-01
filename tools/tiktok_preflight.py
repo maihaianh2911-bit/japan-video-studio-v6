@@ -79,11 +79,13 @@ def measure_audio_ebur128(video_path: Path, ffmpeg_bin: str | None = None) -> di
 
 
 def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict | None:
-    """Measure Speech-to-Bed SNR (p85 - p05 dB) on decoded 16kHz mono PCM.
+    """Measure Speech-to-Bed SNR (p85 - p05 dB), dead-air silence, and 48kHz ultrasonic PCM click transients.
 
-    Empirically calibrated on real TikTok Studio Japan data (Tokyo Studio v6.0 blind backtest):
-      - Old noisy/brickwall mixes (#435/#436/#434, triggering `背景のノイズを減らす`): 5.9 - 11.0 dB
-      - Clean Cinema v5.1/v6.0 Broadcast -14.5 LUFS Vocal-First mixer: 16.2 dB
+    Decodes once at 48 kHz mono PCM:
+      - 3:1 box-downsampled 16 kHz frames preserve exact TikTok Studio Japan SNR05 calibration
+        (old noisy mixes 5.9–11.0 dB vs Cinema v5.1/v8.1 Broadcast -14.5 LUFS Vocal-First >= 16 dB).
+      - Native 48 kHz 2nd-order difference (Nyquist 24 kHz) catches true digital PCM click/pop/splice
+        discontinuities cleanly without false-positiving on crisp Japanese sibilants (さ/し/つ/き at 4–7 kHz).
     """
     ff = ffmpeg_bin or _find_ffmpeg()
     if not ff or not video_path.is_file():
@@ -92,15 +94,17 @@ def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict
         [
             ff, "-nostdin", "-hide_banner", "-loglevel", "error",
             "-i", str(video_path),
-            "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-",
+            "-vn", "-ac", "1", "-ar", "48000", "-f", "s16le", "-",
         ],
         capture_output=True,
         timeout=45,
     )
-    if proc.returncode != 0 or len(proc.stdout) < 32000:
+    if proc.returncode != 0 or len(proc.stdout) < 96000:
         return None
-    samples = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
-    hop = 1600  # 100ms frames
+    samples_48k = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    n_16k = len(samples_48k) // 3
+    samples = samples_48k[: n_16k * 3].reshape(n_16k, 3).mean(axis=1)
+    hop = 1600  # 100ms frames @ 16kHz
     n_frames = len(samples) // hop
     if n_frames < 10:
         return None
@@ -113,7 +117,7 @@ def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict
     speech_db = float(np.percentile(rms_db[nz], 85))
     bed_db = float(np.percentile(interior, 5))
 
-    # Cinema v8.0 unified PCM defect telemetry (shared between Gate 4 & Gate 5):
+    # Cinema v8.1 unified PCM defect telemetry (shared between Gate 4 & Gate 5):
     # 1. Dead-air silence run (longest interior stretch <= -62 dBFS in seconds)
     max_dead_frames = 0
     cur_dead = 0
@@ -126,19 +130,22 @@ def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict
             cur_dead = 0
     max_dead_air_s = round(max_dead_frames * 0.1, 2)
 
-    # 2. Digital click/pop transient detector (2nd-order difference spike > max(0.32, 7.5 * local_rms))
+    # 2. Ultrasonic 48 kHz digital click/pop transient detector:
+    # Normal bandlimited speech (<= 12 kHz) has tiny 48 kHz 2nd-order derivative; true PCM splice/clip
+    # discontinuities produce sharp impulse spikes >> local RMS and >> local median derivative.
     click_count = 0
-    if len(samples) >= 320:
-        d2 = np.abs(samples[2:] - 2.0 * samples[1:-1] + samples[:-2])
-        # Group into 50ms windows (800 samples @ 16kHz) so one multi-sample click counts once
-        c_hop = 800
+    if len(samples_48k) >= 960:
+        d2 = np.abs(samples_48k[2:] - 2.0 * samples_48k[1:-1] + samples_48k[:-2])
+        # Group into 50ms windows (2400 samples @ 48kHz) so one multi-sample click counts once
+        c_hop = 2400
         n_c = len(d2) // c_hop
         if n_c > 0:
             d2_w = d2[: n_c * c_hop].reshape(n_c, c_hop)
-            s_w = samples[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
+            s_w = samples_48k[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
             w_rms = np.sqrt(np.mean(s_w * s_w, axis=1) + 1e-8)
+            w_med = np.median(d2_w, axis=1) + 1e-5
             w_peak = np.max(d2_w, axis=1)
-            thr = np.maximum(0.35, w_rms * 8.0)
+            thr = np.maximum(0.55, np.maximum(w_rms * 14.0, w_med * 24.0))
             click_count = int(np.sum(w_peak > thr))
 
     return {

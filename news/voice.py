@@ -621,6 +621,17 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("きゅうりょうへいきん", "きゅうりょう、へいきん"),
 )
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
+_NUMERIC_RENDAKU_SUBS: tuple[tuple[re.Pattern, str], ...] = (
+    # Protect irregular Japanese rendaku on money/unit counters that Style-Bert-VITS2 slurs at fast speed
+    # (e.g. `10万8千円` -> `10万はっせんえん` instead of garbled `じゅうまんかせえん`).
+    (re.compile(r"(?<![0-9０-９])8千円"), "はっせんえん"),
+    (re.compile(r"(?<![0-9０-９])3千円"), "さんぜんえん"),
+    (re.compile(r"(?<![0-9０-９])1千円"), "いっせんえん"),
+    (re.compile(r"(?<![0-9０-９])800円"), "はっぴゃくえん"),
+    (re.compile(r"(?<![0-9０-９])600円"), "ろっぴゃくえん"),
+    (re.compile(r"(?<![0-9０-９])300円"), "さんびゃくえん"),
+)
+_AIVIS_SENT_SPLIT_RE = re.compile(r"(?<=[。！？!?])(?=\s*[^。！？!?」』）\s])")
 _WA_YAKU_KANA_UNIT = (
     r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
@@ -673,6 +684,8 @@ def sanitize_spoken_ja(text: str, source_line: str = "") -> str:
     if not out:
         return out
     out = _WAVE_RANGE_RE.sub(r"\1\3から\2\3", out)
+    for pat_nr, rep_nr in _NUMERIC_RENDAKU_SUBS:
+        out = pat_nr.sub(rep_nr, out)
     for bad, safe in UNIVERSAL_TTS_SAFE_REPLACEMENTS:
         if bad in out:
             out = out.replace(bad, safe)
@@ -1273,15 +1286,15 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         elif sp_aivis == "凛音エル":
                             base_spd = min(1.16, speed)
                         elif sp_aivis == "Shinjou Tomoharu":
-                            base_spd = min(1.36, speed * 1.13)
+                            base_spd = min(1.26, speed * 1.06)
                         elif sp_aivis == "阿井田 茂":
-                            base_spd = min(1.26, speed * 1.05)
+                            base_spd = min(1.24, speed * 1.04)
                         else:
                             base_spd = min(1.18, speed)
-                        q_spd = max(0.98, base_spd * 0.95) if (index in beat.quotes or is_punch_line) else base_spd
+                        q_spd = max(0.98, base_spd * 0.96) if (index in beat.quotes or is_punch_line) else base_spd
                         aivis_pitch = 0.0
                         aivis_pause = 0.78 if sp_aivis in ("まお", "Shinjou Tomoharu") else (0.85 if sp_aivis == "凛音エル" else 0.84)
-                        td_scale = 0.96 if index in beat.quotes else (1.16 if is_punch_line else 1.08)
+                        td_scale = 0.96 if index in beat.quotes else (1.06 if is_punch_line else 1.00)
                         q_ovr = dict(
                             speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
                             tempoDynamicsScale=td_scale,
@@ -1356,25 +1369,41 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     except Exception:
                         pass
             _THREAD_BASE_URL.url = job["base_url"]
-            query = json.loads(request("/audio_query", params={"text": job["spoken"], "speaker": job["speaker"]}, data=b""))
-            q_ovr = dict(job["q_ovr"])
-            if not job["line_is_aivis"]:
-                q_ovr.pop("tempoDynamicsScale", None)
-            elif "tempoDynamicsScale" not in query:
-                # Only keep tempoDynamicsScale if engine query schema recognizes it (AivisSpeech 1.3.1+)
-                q_ovr.pop("tempoDynamicsScale", None)
-            query.update(q_ovr)
-            wav = request("/synthesis", params={"speaker": job["speaker"]}, data=json.dumps(query).encode())
-            with wave.open(BytesIO(wav)) as segment:
-                ch_n, sw_n, sr_n = segment.getnchannels(), segment.getsampwidth(), segment.getframerate()
-                raw_pcm = segment.readframes(segment.getnframes())
-            if (ch_n, sw_n, sr_n) != (1, 2, rate):
-                raw_pcm = subprocess.run(
-                    ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0",
-                     "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
-                    input=wav, check=True, capture_output=True,
-                ).stdout
-            raw_pcm = _smooth_pcm_edges(raw_pcm, rate)
+            sub_texts = [job["spoken"]]
+            if job["line_is_aivis"] and request is _DEFAULT_REQUEST:
+                parts = [p.strip() for p in _AIVIS_SENT_SPLIT_RE.split(job["spoken"]) if p.strip()]
+                if len(parts) >= 2 and all(len(p) >= 4 for p in parts):
+                    sub_texts = parts
+
+            pcm_parts: list[bytes] = []
+            last_query: dict = {}
+            gap_pcm = b"\x00\x00" * round(rate * 0.12)
+            for s_idx_sub, sub_t in enumerate(sub_texts):
+                query = json.loads(request("/audio_query", params={"text": sub_t, "speaker": job["speaker"]}, data=b""))
+                q_ovr = dict(job["q_ovr"])
+                if not job["line_is_aivis"]:
+                    q_ovr.pop("tempoDynamicsScale", None)
+                elif "tempoDynamicsScale" not in query:
+                    # Only keep tempoDynamicsScale if engine query schema recognizes it (AivisSpeech 1.3.1+)
+                    q_ovr.pop("tempoDynamicsScale", None)
+                query.update(q_ovr)
+                wav = request("/synthesis", params={"speaker": job["speaker"]}, data=json.dumps(query).encode())
+                with wave.open(BytesIO(wav)) as segment:
+                    ch_n, sw_n, sr_n = segment.getnchannels(), segment.getsampwidth(), segment.getframerate()
+                    seg_pcm = segment.readframes(segment.getnframes())
+                if (ch_n, sw_n, sr_n) != (1, 2, rate):
+                    seg_pcm = subprocess.run(
+                        ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0",
+                         "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
+                        input=wav, check=True, capture_output=True,
+                    ).stdout
+                seg_pcm = _smooth_pcm_edges(seg_pcm, rate)
+                if s_idx_sub > 0:
+                    pcm_parts.append(gap_pcm)
+                pcm_parts.append(seg_pcm)
+                last_query = query
+            raw_pcm = b"".join(pcm_parts)
+            query = last_query
             if cache_dir is not None and ckey:
                 try:
                     tmp_pcm = cache_dir / f".{ckey}.{os.getpid()}.{threading.get_ident()}.pcm"
@@ -1389,7 +1418,11 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
 
         tts_jobs = [job for bj in planned for job in bj if not job["sound"]]
         synth_results: dict[tuple[int, int], tuple[bytes, dict]] = {}
-        max_tts_w = int(os.environ.get("NEWS_TTS_WORKERS", "2") or "2")
+        has_aivis_job = any(j["line_is_aivis"] for j in tts_jobs)
+        env_tts_w = os.environ.get("NEWS_TTS_WORKERS", "").strip()
+        # AivisSpeech ONNX Runtime already uses all CPU cores per request; serialize by default to avoid
+        # attention instability/thread contention while keeping 2-worker parallelism for VOICEVOX.
+        max_tts_w = int(env_tts_w) if env_tts_w.isdigit() else (1 if has_aivis_job else 2)
         if request is _DEFAULT_REQUEST and max_tts_w >= 2 and len(tts_jobs) >= 2:
             with ThreadPoolExecutor(max_workers=min(max_tts_w, len(tts_jobs))) as pool:
                 futs = [(job["b_idx"], job["index"], pool.submit(_synth_job, job)) for job in tts_jobs]
