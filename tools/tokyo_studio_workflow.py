@@ -47,6 +47,25 @@ FLUSH_LOCK = asyncio.Lock()
 
 doc = json.loads(jobs_path.read_text(encoding="utf-8"))
 all_jobs = doc["jobs"]
+
+# Cloud-to-Local Path Rebase (Tokyo Studio v8.3.1):
+# When `blind_jobs.json` was prepared on a Cloud Linux runner (`/home/runner/work/.../packets`) and downloaded
+# alongside `packets/` on a local Windows/macOS host, rewrite embedded prompt media paths automatically so
+# subagent `read_file` calls resolve cleanly without manual path surgery.
+_recorded_pkts = str(doc.get("packets_dir") or "").strip()
+_local_pkts_dir = (jobs_path.parent / "packets").resolve()
+if _recorded_pkts and _local_pkts_dir.is_dir() and not Path(_recorded_pkts).is_dir():
+    _local_pkts_posix = str(_local_pkts_dir).replace("\\", "/")
+    _recorded_posix = _recorded_pkts.replace("\\", "/")
+    for _j in all_jobs:
+        _pr = _j.get("prompt") or ""
+        if _recorded_pkts in _pr:
+            _pr = _pr.replace(_recorded_pkts, _local_pkts_posix)
+        if _recorded_posix in _pr:
+            _pr = _pr.replace(_recorded_posix, _local_pkts_posix)
+        _j["prompt"] = _pr
+    log(f"Rebased Cloud runner packets_dir ({_recorded_pkts}) -> local {_local_pkts_posix}")
+
 objective = dict(doc.get("objective", {}))
 format_map = dict(doc.get("format_map", {}))
 channel_map = dict(doc.get("channel_map", {}))

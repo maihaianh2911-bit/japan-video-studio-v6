@@ -1288,6 +1288,32 @@ def main() -> int:
         "v8.3 Batch-2 9-Channel Method D+ Championship Lock (all 9 real scripts >=9.1/10 pass custom.validate, captions, script_lint, visual_bible & growth_seo)",
     ))
 
+    # 53. v8.3.1 E2E Gate-5 Hardening Lock:
+    #     (a) jp_panel_kit._measure_pcm_snr_and_hiss uses 48kHz + c_hop=2400 matching tiktok_preflight (zero false sibilant AUDIO_CLICK_STORM),
+    #     (b) _format_channel_memory_brief suppresses self-anchor data leakage when current_text overlaps anchor_9_0,
+    #     (c) tokyo_studio_workflow.py auto-rebases Cloud runner `/home/runner/.../packets` paths to local `(jobs_path.parent / "packets")`.
+    import inspect as _insp53
+    _pcm_src53 = _insp53.getsource(kit._measure_pcm_snr_and_hiss)
+    _tsw_src53 = (ROOT / "tools" / "tokyo_studio_workflow.py").read_text(encoding="utf-8")
+    compile(_tsw_src53, "tokyo_studio_workflow.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    _self_leak_brief = kit._format_channel_memory_brief(
+        "K01", mem, current_text="新元号の発表まで残り8時間、二つの有力案が思わぬ一文字で消えました。1989年1月7日午前6時33分…"
+    )
+    _other_topic_brief = kit._format_channel_memory_brief(
+        "K01", mem, current_text="2005年8月8日、参議院本会議で郵政民営化法案が否決された瞬間、小泉純一郎首相は衆議院解散を決断しました。"
+    )
+    checks.append((
+        '"48000"' in _pcm_src53
+        and "c_hop = 2400" in _pcm_src53
+        and "w_med * 24.0" in _pcm_src53
+        and "9.0点水準" not in _self_leak_brief
+        and "5.0点水準" in _self_leak_brief
+        and "9.0点水準" in _other_topic_brief
+        and "_local_pkts_dir = (jobs_path.parent / \"packets\").resolve()" in _tsw_src53
+        and "Rebased Cloud runner packets_dir" in _tsw_src53,
+        "v8.3.1 E2E Gate-5 Hardening Lock (48kHz PCM click parity, self-anchor data-leakage shield & Cloud-to-Local packets_dir rebase)",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

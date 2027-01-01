@@ -700,18 +700,20 @@ def _probe_duration(video_path: Path, ffmpeg_bin: str) -> float:
 
 
 def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, float]:
-    """Decode mono 16kHz PCM audio via FFmpeg and compute calibrated Speech-to-Bed SNR05 (p85 - p05 dB)."""
+    """Decode mono 48kHz PCM audio via FFmpeg: 3:1 downsample to 16kHz for SNR05/hiss, native 48kHz for click transients."""
     proc = subprocess.run(
         [
             ffmpeg_bin, "-nostdin", "-hide_banner", "-loglevel", "error",
             "-i", str(video_path),
-            "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-",
+            "-vn", "-ac", "1", "-ar", "48000", "-f", "s16le", "-",
         ],
         capture_output=True, timeout=45,
     )
-    if proc.returncode != 0 or len(proc.stdout) < 32000:
+    if proc.returncode != 0 or len(proc.stdout) < 96000:
         return {}
-    samples = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    samples_48k = np.frombuffer(proc.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    n_16k = len(samples_48k) // 3
+    samples = samples_48k[: n_16k * 3].reshape(n_16k, 3).mean(axis=1)
     hop = 1600
     n_frames = len(samples) // hop
     if n_frames < 10:
@@ -731,7 +733,7 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
     bed_floor_db = float(np.percentile(interior, 5))
     snr_db = speech_db - bed_floor_db
 
-    # Unified Gate 4/Gate 5 dead-air & digital click metrics (exact parity with tools/tiktok_preflight.py)
+    # Unified Gate 4/Gate 5 dead-air & 48kHz ultrasonic digital click metrics (100% parity with tools/tiktok_preflight.py)
     max_dead_f, cur_dead = 0, 0
     for val in interior:
         if val <= -62.0:
@@ -742,15 +744,18 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
             cur_dead = 0
     max_dead_air_s = round(max_dead_f * 0.1, 2)
     click_count = 0
-    if len(samples) >= 320:
-        d2 = np.abs(samples[2:] - 2.0 * samples[1:-1] + samples[:-2])
-        c_hop = 800
+    if len(samples_48k) >= 960:
+        d2 = np.abs(samples_48k[2:] - 2.0 * samples_48k[1:-1] + samples_48k[:-2])
+        c_hop = 2400
         n_c = len(d2) // c_hop
         if n_c > 0:
             d2_w = d2[: n_c * c_hop].reshape(n_c, c_hop)
-            s_w = samples[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
+            s_w = samples_48k[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
             w_rms = np.sqrt(np.mean(s_w * s_w, axis=1) + 1e-8)
-            click_count = int(np.sum(np.max(d2_w, axis=1) > np.maximum(0.35, w_rms * 8.0)))
+            w_med = np.median(d2_w, axis=1) + 1e-5
+            w_peak = np.max(d2_w, axis=1)
+            thr = np.maximum(0.55, np.maximum(w_rms * 14.0, w_med * 24.0))
+            click_count = int(np.sum(w_peak > thr))
 
     bed_mask = rms_db <= (bed_floor_db + 3.0)
     bed_frames = framed[bed_mask]
@@ -1055,8 +1060,32 @@ def _infer_format_kind(
     return "short_9x16"
 
 
-def _format_channel_memory_brief(channel_id: str, memory: dict[str, Any] | None = None) -> str:
-    """Render per-channel living few-shot anchors (9.0 vs 5.0) and empirical pitfall memory from CALIBRATION-MEMORY.json."""
+def _overlaps_living_anchor(anchor_str: str, current_text: str) -> bool:
+    """Detect when a stored 9.0-point living anchor overlaps the exact script/topic currently under blind review."""
+    if not anchor_str or not current_text:
+        return False
+    norm_a = re.sub(r"[\s、。！？「」『』（）()・…―—:：]", "", anchor_str)
+    norm_c = re.sub(r"[\s、。！？「」『』（）()・…―—:：]", "", current_text)
+    if len(norm_a) < 12 or len(norm_c) < 12:
+        return False
+    probe = norm_a[:90]
+    for i in range(0, max(1, len(probe) - 11), 3):
+        chunk = probe[i : i + 12]
+        if len(chunk) == 12 and chunk in norm_c:
+            return True
+    return False
+
+
+def _format_channel_memory_brief(
+    channel_id: str,
+    memory: dict[str, Any] | None = None,
+    current_text: str = "",
+) -> str:
+    """Render per-channel living few-shot anchors (9.0 vs 5.0) and empirical pitfall memory from CALIBRATION-MEMORY.json.
+
+    Automatically suppresses `anchor_9_0` when `current_text` matches that exact living anchor so blind Gate 2/3/5
+    judges never suffer self-anchor data-leakage bias when evaluating the anchor's own story.
+    """
     ch = _normalize_channel_code(channel_id)
     if not ch:
         return ""
@@ -1065,6 +1094,8 @@ def _format_channel_memory_brief(channel_id: str, memory: dict[str, Any] | None 
     anchors = (mem.get("channel_viral_anchors_fewshot") or {}).get(ch) or {}
     if anchors:
         a9 = str(anchors.get("anchor_9_0") or "").strip()
+        if a9 and _overlaps_living_anchor(a9, current_text):
+            a9 = ""
         a5 = str(anchors.get("anchor_5_0") or "").strip()
         if a9 or a5:
             parts.append(
@@ -1152,7 +1183,7 @@ def build_blind_persona_prompt(
             )
 
     cal_block = f"\n【過去の校正メモ】\n{calibration_notes}\n" if calibration_notes else ""
-    ch_mem_block = _format_channel_memory_brief(p.get("channel", ""))
+    ch_mem_block = _format_channel_memory_brief(p.get("channel", ""), current_text=script_text)
     arch_ja = {
         "core_fan": "このジャンルの熱心なコア視聴者",
         "casual_scroller": "爆速スワイプする一般カジュアル視聴者",
@@ -1299,7 +1330,7 @@ def build_blind_director_prompt(
 
 【ジャンル別9.0点アンカー】
 {viral_anchor_jp}
-{_format_channel_memory_brief(channel_id)}
+{_format_channel_memory_brief(channel_id, current_text=script_text)}
 【2バスケット修正原則（Anti-Patch-Overload／Wikipedia朗読防止拒否権）】
 - 修正提案（top_3_fixes）は必ず **①読み上げ本文の必須修正（自然な会話リズムを壊さない範囲・3〜4ビート維持）** と **②キャプション・テロップへ逃がす詳細注記（細かい法務例外・寸法レンジ等）** を混同せず区別せよ。
 {obj_block}{watch_section}
@@ -1990,7 +2021,7 @@ def build_script_tournament_prompts(
     d = CHANNEL_DIRECTORS[channel_id]
     is_long = cfg["format"] == "long_16x9"
     char_budget = "2,050〜2,320文字（5章構成・約6.5〜7.5分）" if is_long else "455〜500文字（60〜67秒・3〜4の自然な会話ビート）"
-    pitfall_block = _format_channel_memory_brief(channel_id)
+    pitfall_block = _format_channel_memory_brief(channel_id, current_text=topic_brief)
     playbook_block = ""
     try:
         from tools import script_lint as _sl
@@ -2197,7 +2228,7 @@ def build_image_qc_prompt(
             "1. 以下の全コンタクトシート画像を1ターン目で並列 `read_file`（ImageOptions: MediaResolution='high'）で確認せよ（外部コマンド不要）：\n"
             + bullets
         )
-    ch_mem_block = _format_channel_memory_brief(channel_id)
+    ch_mem_block = _format_channel_memory_brief(channel_id, current_text=f"{topic_ja} {script_summary_ja}")
     visual_bible_block = ""
     try:
         from tools import visual_prompt_kit as _vpk
@@ -2289,7 +2320,7 @@ def prepare_tournament_spec(topics: list[dict[str, str]], mode: str = "full") ->
         fl = floors_cfg.get(fmt) or {}
         script_floor = float(fl.get("winner_avg_min", 7.8 if fmt == "long_16x9" else 7.5))
         max_ai = float(fl.get("max_ai_smell", 3.0 if fmt == "long_16x9" else 3.5))
-        ch_mem_block = _format_channel_memory_brief(ch, mem)
+        ch_mem_block = _format_channel_memory_brief(ch, mem, current_text=item["topic_brief"])
         fact_notes = str(item.get("fact_pack") or item.get("research_notes") or "").strip()
         writers = build_script_tournament_prompts(ch, item["topic_brief"], fact_notes, mode=eff_mode)
         judges: list[dict[str, str]] = []
