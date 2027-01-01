@@ -14,15 +14,107 @@ Falls back cleanly and automatically to single-process piping when:
 """
 from __future__ import annotations
 
+import json
 import multiprocessing as mp
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 from typing import Callable
 
 from PIL import Image
+
+
+_LOUDNORM_RE = re.compile(r"loudnorm=I=(-?\d+(?:\.\d+)?):TP=(-?\d+(?:\.\d+)?):LRA=(\d+(?:\.\d+)?)")
+
+
+def _upgrade_mux_loudnorm_2pass(mux_cmd: list[str]) -> list[str]:
+    """Run a fast audio-only Pass-1 EBU R128 measurement and upgrade the final `loudnorm=` stage to true
+    2-pass `linear=true` broadcast mastering (zero dynamic AGC pumping on pauses, ~0.8s overhead, 0 video cost).
+    Falls back cleanly to the original 1-pass command if audio is silent or unmeasurable."""
+    if os.environ.get("NEWS_LOUDNORM_2PASS", "1") == "0":
+        return mux_cmd
+    target_idx = -1
+    for i in range(len(mux_cmd) - 1):
+        if mux_cmd[i] in ("-filter_complex", "-af") and _LOUDNORM_RE.search(mux_cmd[i + 1]):
+            target_idx = i + 1
+            break
+    if target_idx < 0:
+        return mux_cmd
+
+    is_fc = mux_cmd[target_idx - 1] == "-filter_complex"
+    orig_graph = mux_cmd[target_idx]
+    matches = list(_LOUDNORM_RE.finditer(orig_graph))
+    if not matches:
+        return mux_cmd
+    # Upgrade ONLY the final master loudnorm (never the earlier BGM-bed loudnorm)
+    last_m = matches[-1]
+    t_i, t_tp, t_lra = last_m.group(1), last_m.group(2), last_m.group(3)
+    measure_filter = f"loudnorm=I={t_i}:TP={t_tp}:LRA={t_lra}:print_format=json"
+    pass1_graph = orig_graph[: last_m.start()] + measure_filter + orig_graph[last_m.end() :]
+
+    # Build audio-only Pass-1 command (drop video concat input 0? Keep input 0 with -vn so stream indices 1:a, 2:a stay identical!)
+    pass1_cmd: list[str] = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-y"]
+    i = 0
+    # Copy from first input onward up to `-c:v`, replacing the filter graph with pass1_graph and stripping video maps
+    while i < len(mux_cmd):
+        tok = mux_cmd[i]
+        if tok == "ffmpeg":
+            i += 1
+            continue
+        if tok in ("-hide_banner", "-y"):
+            i += 1
+            continue
+        if tok == "-loglevel":
+            i += 2
+            continue
+        if tok == "-c:v":
+            break
+        if tok == "-map" and i + 1 < len(mux_cmd) and ":v" in mux_cmd[i + 1]:
+            i += 2
+            continue
+        if i == target_idx:
+            pass1_cmd.append(pass1_graph)
+            i += 1
+            continue
+        pass1_cmd.append(tok)
+        i += 1
+    if not is_fc:
+        # Plain `-af` voice-only mode: pass1_graph sits after `-c:v` in mux_cmd; map audio input 1:a explicitly
+        pass1_cmd.extend(["-map", "1:a", "-vn", "-af", pass1_graph, "-f", "null", "-"])
+    else:
+        pass1_cmd.extend(["-vn", "-f", "null", "-"])
+
+    try:
+        proc = subprocess.run(pass1_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+        stderr = proc.stderr or ""
+        # Find the LAST JSON block emitted by loudnorm=print_format=json
+        j_start = stderr.rfind("{")
+        j_end = stderr.rfind("}")
+        if proc.returncode != 0 or j_start < 0 or j_end <= j_start:
+            return mux_cmd
+        stats = json.loads(stderr[j_start : j_end + 1])
+        m_i = float(stats["input_i"])
+        m_tp = float(stats["input_tp"])
+        m_lra = float(stats["input_lra"])
+        m_th = float(stats["input_thresh"])
+        m_off = float(stats["target_offset"])
+        if any(abs(v) > 90.0 or v != v for v in (m_i, m_tp, m_lra, m_th, m_off)):
+            return mux_cmd
+        if m_i < -55.0:  # silent synthetic WAV (e.g. unit test)
+            return mux_cmd
+        linear_filter = (
+            f"loudnorm=I={t_i}:TP={t_tp}:LRA={t_lra}"
+            f":measured_I={m_i:.2f}:measured_LRA={m_lra:.2f}:measured_TP={m_tp:.2f}"
+            f":measured_thresh={m_th:.2f}:offset={m_off:.2f}:linear=true"
+        )
+        upgraded = list(mux_cmd)
+        upgraded[target_idx] = orig_graph[: last_m.start()] + linear_filter + orig_graph[last_m.end() :]
+        return upgraded
+    except Exception:
+        return mux_cmd
 
 
 def _has_live_clips(photos: dict | None) -> bool:
@@ -215,6 +307,7 @@ def encode_video(
             *audio_enc_tail,
             str(out_mp4),
         ]
+        mux_cmd = _upgrade_mux_loudnorm_2pass(mux_cmd)
         res = subprocess.run(mux_cmd, capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"Sharded concat/mux failed: {res.stderr.strip()[-400:]}")

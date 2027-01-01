@@ -61,6 +61,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import random
 import re
 import shutil
 import sys
@@ -87,7 +88,8 @@ LANGS = ("ja", "en")   # the Wikipedias wiki: reads, the channel's language firs
 HOSTS = {"commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org", "www.wikidata.org",
          *(f"{lang}.wikipedia.org" for lang in LANGS)}
 ALLOWED = re.compile(r"^(public domain|pd|cc0|cc[- ]by(-sa)?[- ]?\d|cc[- ]by(-sa)?$)", re.I)
-KEEP, WEB_KEEP, MIN_SIDE, LARGEST = 8, 20, 400, 2400
+KEEP, WEB_KEEP, MIN_SIDE, HD_PREFERRED_SIDE, LARGEST = 8, 20, 400, 720, 2400
+ASPECT_MIN, ASPECT_MAX = 0.42, 2.40
 KEEP_WIKI, KEEP_GEO = 24, 12           # pictures kept by wiki: and geo:
 DEEP, WEB_DEEP, WIKI_DEEP = 50, 45, 60 # candidates looked at when a wish ranks them (wiki: also without a wish)
 YAHOO_PAGES = 3                        # result pages of 20 asked of Yahoo! JAPAN for one web: search
@@ -101,7 +103,8 @@ VIDEO_KEEP, VIDEO_SECONDS, VIDEO_HEIGHT = 6, 42, 1080   # clips kept by a video:
 AUDIO = {"application/ogg": "ogg", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/webm": "webm",
          "audio/x-flac": "flac", "audio/flac": "flac", "audio/wav": "wav", "audio/x-wav": "wav"}
 BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-STOCK = re.compile(r"gettyimages|alamy|shutterstock|istockphoto|dreamstime|123rf|depositphotos|pixta|aflo|"
+STOCK = re.compile(r"gettyimages|alamy|shutterstock|istockphoto|istock|dreamstime|123rf|depositphotos|pixta|aflo|"
+                   r"amanaimages|photo-ac|illust-ac|silhouette-ac|vecteezy|freepik|canva\.com|envato|"
                    r"stock\.adobe|agefotostock|bridgemanimages|pinimg|pinterest", re.I)
 # page furniture of Wikipedia articles and maps that show no place: never a picture of the thing
 ICON = re.compile(r"(?i)(commons-logo|wik\w*[- ]logo|qsicon|oojs|red pog|loca\w+ map|\bicon\b|flag of|disambig|"
@@ -115,6 +118,8 @@ GATE = threading.BoundedSemaphore(2)   # Wikimedia asks for few requests at a ti
 SEEN_LOCK = threading.Lock()           # guards fingerprint deduplication across concurrent domain lanes
 INDEX_LOCK = threading.Lock()          # guards incremental index.json persistence across concurrent domain lanes
 CLIP_LOCK = threading.Lock()           # guards one-time CLIP checkpoint download, load, and UNFIT text embedding
+REFUSED_LOCK = threading.Lock()        # guards REFUSED set across concurrent domain lanes
+DEBUG_LOCK = threading.Lock()          # guards DEBUG dict across concurrent web searches
 REFUSED = set()   # Wikimedia hosts and web search engines that kept answering 429 in this run: not asked again
 
 
@@ -146,8 +151,9 @@ def get(url, tries=4, timeout=60, pause=10, limit=12_000_000):
     minute, is not asked again in this run (Refused): hammering it only makes the refusal last."""
     host = urlsplit(url).hostname
     for attempt in range(tries):
-        if host in REFUSED:
-            raise Refused(f"{host} answered 429 (too many requests) in this run and is not asked again")
+        with REFUSED_LOCK:
+            if host in REFUSED:
+                raise Refused(f"{host} answered 429 (too many requests) in this run and is not asked again")
         wait = pause * (attempt + 1)
         try:
             with GATE:
@@ -156,7 +162,8 @@ def get(url, tries=4, timeout=60, pause=10, limit=12_000_000):
             last = attempt == tries - 1
             asked = retry_after(error) if error.code == 429 else 0
             if error.code == 429 and tries > 1 and (last or asked > 60):
-                REFUSED.add(host)
+                with REFUSED_LOCK:
+                    REFUSED.add(host)
                 print(f"  {host} answers 429 (too many requests): not asked again in this run", flush=True)
                 raise Refused(f"{host} answers 429 (too many requests)") from None
             if error.code not in (429, 500, 502, 503, 504) or last:
@@ -274,23 +281,28 @@ def web_search(query, out=None):
     """Candidates (picture address, page address, title[, what the engine knows: "mirror", "width", "height"]) of
     a web image search, from the first engine that gives any, stock sites left out."""
     results = []
-    DEBUG.clear()
+    with DEBUG_LOCK:
+        DEBUG.clear()
     for engine in (yahoo, bing, duckduckgo):   # Yahoo! JAPAN first: Bing and DuckDuckGo give a program nothing
-        if engine.__name__ in REFUSED:   # it answered 429 earlier in this run: asking again only prolongs it
-            continue
+        with REFUSED_LOCK:
+            if engine.__name__ in REFUSED:   # it answered 429 earlier in this run: asking again only prolongs it
+                continue
         try:
             results = list(engine(query))
         except (OSError, ValueError) as error:
             print(f"  {engine.__name__} failed: {type(error).__name__}: {error}", flush=True)
             if isinstance(error, HTTPError) and error.code == 429:
-                REFUSED.add(engine.__name__)
+                with REFUSED_LOCK:
+                    REFUSED.add(engine.__name__)
                 print(f"  {engine.__name__} answers 429 (too many requests): not asked again in this run", flush=True)
         print(f"  {engine.__name__}: {len(results)} results", flush=True)
         if results:
             break
     if not results:
         if out:
-            for name, page in DEBUG.items():
+            with DEBUG_LOCK:
+                dbg_copy = dict(DEBUG)
+            for name, page in dbg_copy.items():
                 (out / f"debug_{name}.html").write_bytes(page[:400_000])
         raise RuntimeError("no web image search answered")
     return [result for result in results if not STOCK.search(result[0] + " " + result[1])]
@@ -356,14 +368,13 @@ def web_picture(address, referer=None):
         raise Unusable(f"{type(error).__name__}: {error}") from None
 
 
-def web_load(entry, small=False):
+def web_load(entry, small=False, min_side=None):
     """The picture of a web candidate as it will be kept; raises as web_picture does, and TooSmall for a picture
-    under MIN_SIDE (not even loaded when the search engine already gave its size). A picture its own site does not
-    give (hotlink refused, a page instead of a picture, no answer) is taken from the search engine's copy of it
-    when there is one ("mirror", 19/11/2026): the same picture in the same size, still credited to its site."""
+    under `min_side` (default MIN_SIDE=720; JPS_MIN_SIDE=480 for historical Japan Search archives)."""
+    eff_min = MIN_SIDE if min_side is None else int(min_side)
     hint = entry.get("hint")
-    if hint and 0 < min(hint) < MIN_SIDE:
-        raise TooSmall(f"the picture is only {hint[0]} x {hint[1]} px (the smaller side must be {MIN_SIDE} or more)")
+    if hint and 0 < min(hint) < eff_min:
+        raise TooSmall(f"the picture is only {hint[0]} x {hint[1]} px (the smaller side must be {eff_min} or more)")
     try:
         picture = web_picture(entry["image"], entry["page"])
     except Exception as error:
@@ -373,18 +384,21 @@ def web_load(entry, small=False):
             picture = web_picture(entry["mirror"])
         except Exception:
             raise error from None   # the picture's own site says why
-    if min(picture.size) < MIN_SIDE:
+    if min(picture.size) < eff_min:
         raise TooSmall(f"the picture is only {picture.width} x {picture.height} px (the smaller side must be "
-                       f"{MIN_SIDE} or more)")
+                       f"{eff_min} or more)")
+    ar = picture.width / max(1, picture.height)
+    if not (ASPECT_MIN <= ar <= ASPECT_MAX):
+        raise TooSmall(f"extreme aspect ratio {picture.width}x{picture.height} ({ar:.2f} outside {ASPECT_MIN}..{ASPECT_MAX})")
     mark = fingerprint(picture)
     picture.thumbnail((LARGEST, LARGEST))
     return shot(picture, mark, small)
 
 
-def web_shot(entry, small=False):
+def web_shot(entry, small=False, min_side=None):
     """The picture of a web candidate, or None for a dead link, an odd file or a small picture."""
     try:
-        return web_load(entry, small)
+        return web_load(entry, small, min_side=min_side)
     except TooSmall:
         return None
     except Unusable as error:   # a dead link or an odd file: skip it
@@ -451,10 +465,23 @@ def keep(entries, load, k, out, seen, limit, workers=3, repeats=False):
     """Save the first `limit` pictures of the entries, in their order, that load and were not kept before (by this
     or an earlier search; `repeats` keeps those too); returns their records for index.json."""
     kept = []
+    soft_pool = []
+    filter_soft = len(entries) > limit * 2
     for entry, made in batches(entries, load, workers):
         if len(kept) == limit:
             break
         if made is None:
+            continue
+        crisp_val = None
+        try:   # how crisp it is at the size the frame shows it (news/enhance.py): under 12 it is soft
+            with Image.open(BytesIO(made["data"])) as picture:
+                crisp_val = sharp(picture)
+        except Exception:
+            pass
+        # Skip severely blurry (< 8) or sub-HD (< 720px) candidates while plenty of sharp HD candidates remain
+        is_sub_hd = min(made["size"]) < HD_PREFERRED_SIDE
+        if filter_soft and ((crisp_val is not None and crisp_val < 8) or is_sub_hd):
+            soft_pool.append((entry, made, crisp_val))
             continue
         with SEEN_LOCK:
             if not repeats and twin(made["mark"], seen):
@@ -467,11 +494,26 @@ def keep(entries, load, k, out, seen, limit, workers=3, repeats=False):
             record["width"], record["height"] = made["size"]
         record["file"] = file_name
         (out / record["file"]).write_bytes(made["data"])
-        try:   # how crisp it is at the size the frame shows it (news/enhance.py): under 12 it is soft
-            with Image.open(BytesIO(made["data"])) as picture:
-                record["sharp"] = sharp(picture)
-        except Exception:
-            pass
+        if crisp_val is not None:
+            record["sharp"] = crisp_val
+        kept.append(record)
+    # Backfill from soft_pool only if sharp candidates couldn't fill `limit`
+    for entry, made, crisp_val in soft_pool:
+        if len(kept) >= limit:
+            break
+        with SEEN_LOCK:
+            if not repeats and twin(made["mark"], seen):
+                continue
+            file_name = f"{k}-{len(kept) + 1}.jpg"
+            seen[file_name] = made["mark"]
+        record = {key: value for key, value in entry.items()
+                  if key not in ("thumb", "preview", "shot", "mirror", "hint")}
+        if "image" in record:
+            record["width"], record["height"] = made["size"]
+        record["file"] = file_name
+        (out / record["file"]).write_bytes(made["data"])
+        if crisp_val is not None:
+            record["sharp"] = crisp_val
         kept.append(record)
     return kept
 
@@ -483,7 +525,13 @@ class Clip:
            "vit_b_32-quickgelu-laion400m_e32-46683a32.pt")
     # what a video for a general audience must not show by accident (a web search brings everything): pictures
     # that look like one of these (UNFIT_MIN and more; ordinary pictures stay under 0.18) are left out when ranking
-    UNFIT = ("a nude person", "a woman in lingerie or underwear", "an erotic photo")
+    UNFIT = (
+        "a nude person",
+        "a woman in lingerie or underwear",
+        "an erotic photo",
+        "a stock photo with watermark text across the image",
+        "a screenshot of a webpage with UI menus",
+    )
     model = None
     failed = False
     unfit = None
@@ -584,6 +632,9 @@ def commons_entries(pages, source=None):
         if info.get("mime") not in ("image/jpeg", "image/png") or not ALLOWED.search(licence):
             continue
         if min(info.get("width", 0), info.get("height", 0)) < MIN_SIDE:
+            continue
+        ar_c = info.get("width", 0) / max(1, info.get("height", 1))
+        if not (ASPECT_MIN <= ar_c <= ASPECT_MAX):
             continue
         entry = {"title": page["title"], "page": info["descriptionurl"], "thumb": sized(info),
                  "preview": (info.get("thumburl") or info["url"]).split("?")[0],
@@ -1585,16 +1636,35 @@ def file_find(path, k, out):
                  "description": f"clip drawn in code: {path}" if drawn else f"clip from the source video: {path}",
                  "file": f"{k}-1.jpg", "clip": f"{k}-1{clip_ext}", "seconds": round(seconds, 2)}]
     with Image.open(source) as original:
-        picture = flat(upright(original))
-    picture.thumbnail((LARGEST, LARGEST))
+        exif_orient = 1
+        try:
+            exif_orient = int(original.getexif().get(274, 1))
+        except Exception:
+            exif_orient = 1
+        can_direct_copy = (
+            source.suffix.lower() in (".jpg", ".jpeg")
+            and original.mode == "RGB"
+            and max(original.size) <= LARGEST
+            and exif_orient == 1
+        )
+        if can_direct_copy:
+            w_out, h_out = original.size
+            picture = None
+        else:
+            picture = flat(upright(original))
+            picture.thumbnail((LARGEST, LARGEST))
+            w_out, h_out = picture.size
     # a picture made here from others (a hook composed of two pictures) names its sources in <name>.credit.txt
     credit = source.with_suffix(".credit.txt")
     artist = _read_credit_first_line(credit, "元動画")
-    entry = {"title": source.name, "page": f"local:{path}", "width": picture.width, "height": picture.height, "license": "",
+    entry = {"title": source.name, "page": f"local:{path}", "width": w_out, "height": h_out, "license": "",
              "license_url": "", "artist": artist, "description": f"from the source video: {path}" if not credit.is_file()
              else f"composed from other pictures: {path}",
              "file": f"{k}-1.jpg"}
-    picture.save(out / entry["file"], quality=93)
+    if picture is None:
+        shutil.copyfile(source, out / entry["file"])
+    else:
+        picture.save(out / entry["file"], quality=93)
     return [entry]
 
 
@@ -1714,7 +1784,12 @@ def page_pictures(address):
 
     def add(link, text=""):
         link = urljoin(address, (link or "").strip())
-        if link.startswith("http") and link not in seen and not FURNITURE.search(urlsplit(link).path):
+        if (
+            link.startswith("http")
+            and link not in seen
+            and not FURNITURE.search(urlsplit(link).path)
+            and not STOCK.search(link)
+        ):
             seen.add(link)
             found.append((link, address, plain(text) or title))
     for own in tree.xpath('//meta[@property="og:image" or @property="og:image:secure_url" or @name="twitter:image" '
@@ -1845,14 +1920,15 @@ def find(query, k, out, seen):
             entries, limit = web_entries(nasa_search(words)), NASA_KEEP
         else:
             entries, limit = web_entries(japan_search(words)), JPS_KEEP
+        loader = lambda entry: web_shot(entry, min_side=MIN_SIDE)
         if rank:   # a web picture has no small version: the candidates are loaded, then scored
             entries = entries[:WEB_DEEP]
-            for entry, made in batches(entries, lambda entry: web_shot(entry, small=True), 6):
+            for entry, made in batches(entries, lambda entry: web_shot(entry, small=True, min_side=MIN_SIDE), 6):
                 entry["shot"] = made
             entries = [entry for entry in entries if entry["shot"]]
             notes["candidates"] = len(entries)
             entries, left_out = ranked(entries, wish, lambda entry: entry["shot"].pop("small"))
-        kept = keep(entries, (lambda entry: entry["shot"]) if rank else web_shot, k, out, seen, limit, 6)
+        kept = keep(entries, (lambda entry: entry["shot"]) if rank else loader, k, out, seen, limit, 6)
     else:
         if kind == "wiki":
             (entries, notes["wikidata"]), limit = wiki(words), KEEP_WIKI

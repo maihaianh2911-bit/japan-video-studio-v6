@@ -31,7 +31,7 @@ def koshitsu_problems(data, extra_caption=""):
 
 STORY_KEYS = {"stage", "title", "date", "source", "source_url", "searches", "scenes", "issue", "style", "kicker",
               "music", "pace", "fx", "voice", "masthead", "speaker", "host", "keywords", "trial", "cast", "clock",
-              "max_seconds", "review", "chiri", "rekishi"}
+              "max_seconds", "review", "chiri", "rekishi", "tts_reading_map"}
 STYLES = ("news", "paper", "story", "history", "full", "band", "square", "slide", "album", "magazine", "jidai", "goods",
           "kami", "nazo", "jiken", "showa", "sengoku", "shinen", "dagashi", "omotenashi", "mochi", "bbs", "2ch",
           "countdown", "kiroku", "uchu", "xpost", "fushi", "ikimono", "meiga", "chiri", "neon", "edo",
@@ -5395,6 +5395,7 @@ def load_story(path, pictures=None):
                       tuple(data.get("keywords") or ()), is_trial(data, path),
                       {"cast": dict(data.get("cast") or {}), "clock": data.get("clock"),
                        "max_seconds": data.get("max_seconds"),
+                       "tts_reading_map": data.get("tts_reading_map") if isinstance(data.get("tts_reading_map"), dict) else None,
                        "chiri": data.get("chiri"),
                        "rekishi": data.get("rekishi"),
                        "scene_maps": [s.get("map") for s in data["scenes"]],

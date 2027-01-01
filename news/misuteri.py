@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -238,6 +239,18 @@ def _apply_live_mist_and_embers(comp_u8: np.ndarray, moment: float, shot_idx: in
     m2 = _subpixel_roll_2d(bank_b, dx=-moment * 11.8 * dir_sign + shot_idx * 83.0, dy=-moment * 5.1)
     pulse = 0.90 + 0.10 * math.sin(moment * 1.25 + shot_idx)
     mist_low = np.clip((0.62 * m1 + 0.52 * m2) * env_2d * pulse * 0.21, 0.0, 0.28).astype(np.float32)
+
+    # Cinema v8.0 lightweight depth-occluded mist (0 ONNX): subtly attenuate fog over bright foreground focal
+    # structures (e.g. shrines/lanterns/megaliths) so volumetric mist wraps naturally behind subject silhouettes!
+    if os.environ.get("NEWS_SIMPLE_DEPTH", "1") != "0":
+        if _cv2 is not None:
+            luma_low = _cv2.resize(comp_u8, (270, 480), interpolation=_cv2.INTER_AREA).astype(np.float32)
+        else:
+            luma_low = comp_u8[::4, ::4].astype(np.float32)
+        lum = (0.299 * luma_low[..., 0] + 0.587 * luma_low[..., 1] + 0.114 * luma_low[..., 2]) / 255.0
+        # Bright mid-frame highlights attenuate mist up to 45% (mist lingers thicker in shadowed deep background)
+        depth_occ = np.clip(1.0 - 0.45 * np.clip((lum - 0.35) / 0.55, 0.0, 1.0), 0.52, 1.0).astype(np.float32)
+        mist_low = mist_low * depth_occ
 
     if _cv2 is not None:
         fog_alpha = _cv2.resize(mist_low, (W, H), interpolation=_cv2.INTER_LINEAR)[..., None]

@@ -909,8 +909,9 @@ def draw_basemap_labels(frame: Image.Image, labels: list, to_screen, auto_flags:
 
 def draw_glowing_polygons(frame: Image.Image, rings_lonlat, to_screen, color_rgb,
                           fill_alpha=172, border_alpha=252, border_w=6, glow_r=11, white_rim=True,
-                          extrude_3d: bool = False):
-    """Render high-contrast candy-vivid prefecture/zone blocks with optional `@nekosukizugi` 3D floating extrusion & crisp white border."""
+                          extrude_3d: bool = False, drag_altitude: float = 0.0):
+    """Render high-contrast candy-vivid prefecture/zone blocks with OpenCV `LINE_AA` vector edges,
+    optional `@nekosukizugi` 3D floating extrusion, and dynamic drag-altitude shadow (Cinema v8.0)."""
     if (fill_alpha <= 0 and border_alpha <= 0) or not rings_lonlat:
         return frame
 
@@ -938,7 +939,10 @@ def draw_glowing_polygons(frame: Image.Image, rings_lonlat, to_screen, color_rgb
     if not visible_pts:
         return frame
 
-    pad = max(24, int(border_w * 2 + (glow_r * 3 if glow_r > 0 else 0) + (24 if extrude_3d else 10)))
+    alt = max(0.0, min(1.0, float(drag_altitude)))
+    sh_dx = 7.0 + 11.0 * alt
+    sh_dy = 10.0 + 16.0 * alt
+    pad = max(24, int(border_w * 2 + (glow_r * 3 if glow_r > 0 else 0) + (28 + 18 * alt if extrude_3d else 10)))
     bx0 = max(0, int(math.floor(min_x)) - pad)
     by0 = max(0, int(math.floor(min_y)) - pad)
     bx1 = min(W, int(math.ceil(max_x)) + pad)
@@ -947,38 +951,70 @@ def draw_glowing_polygons(frame: Image.Image, rings_lonlat, to_screen, color_rgb
     if bw <= 0 or bh <= 0:
         return frame
 
-    shadow_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if extrude_3d else None
-    fill_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
-    stroke_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if not extrude_3d else None
-    white_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if (white_rim or extrude_3d) else None
-    shdraw = ImageDraw.Draw(shadow_layer, "RGBA") if shadow_layer is not None else None
-    fdraw = ImageDraw.Draw(fill_layer, "RGBA")
-    sdraw = ImageDraw.Draw(stroke_layer, "RGBA") if stroke_layer is not None else None
-    wdraw = ImageDraw.Draw(white_layer, "RGBA") if white_layer is not None else None
+    try:
+        import cv2 as _cv2_poly
+    except Exception:
+        _cv2_poly = None
 
-    for pts in visible_pts:
-        lpts = [(p[0] - bx0, p[1] - by0) for p in pts]
-        if shdraw is not None and fill_alpha > 20:
-            sh_pts = [(p[0] + 7.0, p[1] + 10.0) for p in lpts]
-            shdraw.polygon(sh_pts, fill=(3, 8, 18, min(204, int(fill_alpha * 1.05))))
-        if fill_alpha > 0:
-            fdraw.polygon(lpts, fill=(*color_rgb, int(fill_alpha)))
-        if border_alpha > 0:
-            if extrude_3d and wdraw is not None:
-                wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(252, int(border_alpha))),
-                           width=max(3, border_w), joint="curve")
-            else:
-                if sdraw is not None:
-                    sdraw.line(lpts + [lpts[0]], fill=(*color_rgb, int(border_alpha)), width=border_w, joint="curve")
-                if white_rim and wdraw is not None:
-                    wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(245, int(border_alpha * 0.94))),
-                               width=max(2, border_w // 2), joint="curve")
+    if _cv2_poly is not None:
+        shadow_arr = np.zeros((bh, bw, 4), dtype=np.uint8) if extrude_3d else None
+        fill_arr = np.zeros((bh, bw, 4), dtype=np.uint8)
+        stroke_arr = np.zeros((bh, bw, 4), dtype=np.uint8) if not extrude_3d else None
+        white_arr = np.zeros((bh, bw, 4), dtype=np.uint8) if (white_rim or extrude_3d) else None
+        r_c, g_c, b_c = int(color_rgb[0]), int(color_rgb[1]), int(color_rgb[2])
+        for pts in visible_pts:
+            if len(pts) < 2:
+                continue
+            lpts_i = np.array([[int(round(p[0] - bx0)), int(round(p[1] - by0))] for p in pts], dtype=np.int32)
+            if shadow_arr is not None and fill_alpha > 20:
+                sh_i = lpts_i + np.array([[int(round(sh_dx)), int(round(sh_dy))]], dtype=np.int32)
+                _cv2_poly.fillPoly(shadow_arr, [sh_i], (3, 8, 18, min(204, int(fill_alpha * (1.05 - 0.18 * alt)))), lineType=_cv2_poly.LINE_AA)
+            if fill_alpha > 0 and len(lpts_i) >= 3:
+                _cv2_poly.fillPoly(fill_arr, [lpts_i], (r_c, g_c, b_c, int(fill_alpha)), lineType=_cv2_poly.LINE_AA)
+            if border_alpha > 0:
+                if extrude_3d and white_arr is not None:
+                    _cv2_poly.polylines(white_arr, [lpts_i], True, (255, 255, 255, min(252, int(border_alpha))), thickness=max(3, int(border_w)), lineType=_cv2_poly.LINE_AA)
+                else:
+                    if stroke_arr is not None:
+                        _cv2_poly.polylines(stroke_arr, [lpts_i], True, (r_c, g_c, b_c, int(border_alpha)), thickness=max(1, int(border_w)), lineType=_cv2_poly.LINE_AA)
+                    if white_rim and white_arr is not None:
+                        _cv2_poly.polylines(white_arr, [lpts_i], True, (255, 255, 255, min(245, int(border_alpha * 0.94))), thickness=max(2, int(border_w) // 2), lineType=_cv2_poly.LINE_AA)
+        shadow_layer = Image.fromarray(shadow_arr, "RGBA") if shadow_arr is not None else None
+        fill_layer = Image.fromarray(fill_arr, "RGBA")
+        stroke_layer = Image.fromarray(stroke_arr, "RGBA") if stroke_arr is not None else None
+        white_layer = Image.fromarray(white_arr, "RGBA") if white_arr is not None else None
+    else:
+        shadow_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if extrude_3d else None
+        fill_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        stroke_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if not extrude_3d else None
+        white_layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)) if (white_rim or extrude_3d) else None
+        shdraw = ImageDraw.Draw(shadow_layer, "RGBA") if shadow_layer is not None else None
+        fdraw = ImageDraw.Draw(fill_layer, "RGBA")
+        sdraw = ImageDraw.Draw(stroke_layer, "RGBA") if stroke_layer is not None else None
+        wdraw = ImageDraw.Draw(white_layer, "RGBA") if white_layer is not None else None
+        for pts in visible_pts:
+            lpts = [(p[0] - bx0, p[1] - by0) for p in pts]
+            if shdraw is not None and fill_alpha > 20:
+                sh_pts = [(p[0] + sh_dx, p[1] + sh_dy) for p in lpts]
+                shdraw.polygon(sh_pts, fill=(3, 8, 18, min(204, int(fill_alpha * 1.05))))
+            if fill_alpha > 0:
+                fdraw.polygon(lpts, fill=(*color_rgb, int(fill_alpha)))
+            if border_alpha > 0:
+                if extrude_3d and wdraw is not None:
+                    wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(252, int(border_alpha))),
+                               width=max(3, border_w), joint="curve")
+                else:
+                    if sdraw is not None:
+                        sdraw.line(lpts + [lpts[0]], fill=(*color_rgb, int(border_alpha)), width=border_w, joint="curve")
+                    if white_rim and wdraw is not None:
+                        wdraw.line(lpts + [lpts[0]], fill=(255, 255, 255, min(245, int(border_alpha * 0.94))),
+                                   width=max(2, border_w // 2), joint="curve")
 
     sub = frame.crop((bx0, by0, bx1, by1))
     if shadow_layer is not None:
         sw2, sh2 = max(2, bw // 2), max(2, bh // 2)
         shadow_blur = shadow_layer.resize((sw2, sh2), Image.Resampling.BILINEAR).filter(
-            ImageFilter.GaussianBlur(radius=2.1)
+            ImageFilter.GaussianBlur(radius=2.1 + 2.2 * alt)
         ).resize((bw, bh), Image.Resampling.BILINEAR)
         sub = Image.alpha_composite(sub, shadow_blur)
     if glow_r > 0 and not extrude_3d and stroke_layer is not None:
@@ -1987,19 +2023,35 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
 
                 line_w = d.textlength(ln, font=fc)
                 x0 = max(float(CHIRI_SAFE_LEFT + 6), cx_mid - line_w / 2.0)
-                glyphs = [(x0 + d.textlength(ln[:i], font=fc), y_base, ch, hl) for i, (ch, hl) in enumerate(zip(ln, hl_mask))]
-
-                # Pass 1: drop shadow + thick dark outline
-                for xi, yb, ch, _ in glyphs:
-                    d.text((xi, yb + 4), ch, font=fc, fill=(0, 0, 0, 208), anchor="ls",
-                           stroke_width=12, stroke_fill=(0, 0, 0, 208))
-                    d.text((xi, yb), ch, font=fc, fill=(8, 12, 22, 252), anchor="ls",
-                           stroke_width=9, stroke_fill=(8, 12, 22, 252))
-
-                # Pass 2: 100% crisp full-contrast White + Electric Yellow from frame 0
-                for xi, yb, ch, hl in glyphs:
-                    col = (255, 230, 24, 255) if hl else (255, 255, 255, 255)
-                    d.text((xi, yb), ch, font=fc, fill=col, anchor="ls")
+                from .skia_text import has_skia, render_multicolor_line_rgba
+                f_path = getattr(fc, "path", "") or ""
+                if has_skia() and f_path and Path(f_path).is_file():
+                    segs: list[tuple[str, str]] = []
+                    st_i = 0
+                    for i_c in range(1, len(ln) + 1):
+                        if i_c == len(ln) or hl_mask[i_c] != hl_mask[st_i]:
+                            segs.append((ln[st_i:i_c], "#ffe618" if hl_mask[st_i] else "#ffffff"))
+                            st_i = i_c
+                    line_im = render_multicolor_line_rgba(
+                        tuple(segs), f_path, size,
+                        stroke_fill="#080c16", stroke_width=6.0,
+                        shadow_blur=7.0, shadow_offset=(0, 4), shadow_alpha=208, pad=16,
+                    )
+                    lx = max(CHIRI_SAFE_LEFT - 12, int(round(cx_mid - line_im.width / 2.0)))
+                    ly = int(round(y_center - line_im.height / 2.0))
+                    layer.alpha_composite(line_im, (max(0, min(W - line_im.width, lx)), max(0, min(H - line_im.height, ly))))
+                else:
+                    glyphs = [(x0 + d.textlength(ln[:i], font=fc), y_base, ch, hl) for i, (ch, hl) in enumerate(zip(ln, hl_mask))]
+                    # Pass 1: drop shadow + thick dark outline
+                    for xi, yb, ch, _ in glyphs:
+                        d.text((xi, yb + 4), ch, font=fc, fill=(0, 0, 0, 208), anchor="ls",
+                               stroke_width=12, stroke_fill=(0, 0, 0, 208))
+                        d.text((xi, yb), ch, font=fc, fill=(8, 12, 22, 252), anchor="ls",
+                               stroke_width=9, stroke_fill=(8, 12, 22, 252))
+                    # Pass 2: 100% crisp full-contrast White + Electric Yellow from frame 0
+                    for xi, yb, ch, hl in glyphs:
+                        col = (255, 230, 24, 255) if hl else (255, 255, 255, 255)
+                        d.text((xi, yb), ch, font=fc, fill=col, anchor="ls")
 
         if credit:
             max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
@@ -2244,6 +2296,7 @@ class ChiriEngine:
 
             rings_draw = pinfo["rings"]
             drag_cfg = layer.get("drag")
+            drag_alt = 0.0
             if isinstance(drag_cfg, dict) and drag_cfg.get("from") and drag_cfg.get("to"):
                 d_span = drag_cfg.get("span") or ([0.0, 0.72] if is_hook_scene else [0.10, 0.76])
                 if drag_cfg.get("locked") or float(d_span[1]) <= 0.005:
@@ -2253,6 +2306,7 @@ class ChiriEngine:
                     d_start = min(float(d_span[0]), 0.02) if is_hook_scene else float(d_span[0])
                     d_end = max(d_start + 0.15, float(d_span[1]))
                     d_prog = ease_in_out(clamp((u - d_start) / max(0.05, d_end - d_start)))
+                    drag_alt = math.sin(math.pi * d_prog)
                 if drag_cfg.get("ghost", True) and d_prog > 0.02:
                     frame = draw_glowing_polygons(
                         frame, rings_draw, to_screen, color,
@@ -2297,6 +2351,7 @@ class ChiriEngine:
                 glow_r=int(layer.get("glow", 0 if use_3d else 11)),
                 white_rim=bool(layer.get("white_rim", True)),
                 extrude_3d=use_3d,
+                drag_altitude=drag_alt,
             )
 
         if mspec.get("map_labels"):

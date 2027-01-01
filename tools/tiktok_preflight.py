@@ -112,14 +112,84 @@ def measure_audio_snr05(video_path: Path, ffmpeg_bin: str | None = None) -> dict
     interior = rms_db[nz[0] : nz[-1] + 1]
     speech_db = float(np.percentile(rms_db[nz], 85))
     bed_db = float(np.percentile(interior, 5))
+
+    # Cinema v8.0 unified PCM defect telemetry (shared between Gate 4 & Gate 5):
+    # 1. Dead-air silence run (longest interior stretch <= -62 dBFS in seconds)
+    max_dead_frames = 0
+    cur_dead = 0
+    for val in interior:
+        if val <= -62.0:
+            cur_dead += 1
+            if cur_dead > max_dead_frames:
+                max_dead_frames = cur_dead
+        else:
+            cur_dead = 0
+    max_dead_air_s = round(max_dead_frames * 0.1, 2)
+
+    # 2. Digital click/pop transient detector (2nd-order difference spike > max(0.32, 7.5 * local_rms))
+    click_count = 0
+    if len(samples) >= 320:
+        d2 = np.abs(samples[2:] - 2.0 * samples[1:-1] + samples[:-2])
+        # Group into 50ms windows (800 samples @ 16kHz) so one multi-sample click counts once
+        c_hop = 800
+        n_c = len(d2) // c_hop
+        if n_c > 0:
+            d2_w = d2[: n_c * c_hop].reshape(n_c, c_hop)
+            s_w = samples[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
+            w_rms = np.sqrt(np.mean(s_w * s_w, axis=1) + 1e-8)
+            w_peak = np.max(d2_w, axis=1)
+            thr = np.maximum(0.35, w_rms * 8.0)
+            click_count = int(np.sum(w_peak > thr))
+
     return {
         "speech_rms_db": round(speech_db, 2),
         "bed_floor_rms_db": round(bed_db, 2),
         "snr05_db": round(speech_db - bed_db, 2),
+        "click_count": click_count,
+        "max_dead_air_s": max_dead_air_s,
     }
 
 
-def check_audio_broadcast(video_path: Path, duration: float = 0.0) -> list[str]:
+def check_video_black_and_freeze(video_path: Path, duration: float = 0.0, style_name: str = "") -> list[str]:
+    """Single-pass FFmpeg `blackdetect` + `freezedetect` across full `video.mp4` (Cinema v8.0 Gate 4 Shield)."""
+    ff = _find_ffmpeg()
+    if not ff or not video_path.is_file() or (duration > 0.0 and duration < 3.0):
+        return []
+    is_long = style_name == "rekishi"
+    freeze_d = 4.8 if is_long else 2.6
+    vf = f"blackdetect=d=0.45:pix_th=0.08,freezedetect=n=-55dB:d={freeze_d:.1f}"
+    try:
+        proc = subprocess.run(
+            [ff, "-nostdin", "-hide_banner", "-i", str(video_path), "-vf", vf, "-an", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
+        )
+    except Exception:
+        return []
+    err = proc.stderr or ""
+    problems: list[str] = []
+    # Ignore benign final fade-to-black tail within the last 1.0s of the video
+    for m in re.finditer(r"black_start:(\d+(?:\.\d+)?)\s+black_end:(\d+(?:\.\d+)?)\s+black_duration:(\d+(?:\.\d+)?)", err):
+        b_st, b_en, b_dur = float(m.group(1)), float(m.group(2)), float(m.group(3))
+        if duration > 2.0 and b_st >= duration - 1.1:
+            continue
+        problems.append(
+            f"preflight video: solid black gap detected ({b_st:.2f}s–{b_en:.2f}s, {b_dur:.2f}s >= 0.45s)"
+        )
+        if len(problems) >= 3:
+            break
+    for m in re.finditer(r"freeze_start:\s*(\d+(?:\.\d+)?).*?freeze_duration:\s*(\d+(?:\.\d+)?)", err, re.S):
+        f_st, f_dur = float(m.group(1)), float(m.group(2))
+        if duration > 2.0 and f_st >= duration - 1.5:
+            continue
+        problems.append(
+            f"preflight video: frozen static video stretch detected at t={f_st:.2f}s ({f_dur:.2f}s >= {freeze_d:.1f}s)"
+        )
+        if len(problems) >= 6:
+            break
+    return problems
+
+
+def check_audio_broadcast(video_path: Path, duration: float = 0.0, style_name: str = "") -> list[str]:
     """Gate 1: Broadcast -14.5 LUFS loudness, True Peak <= -0.5 dBTP, non-crushed dynamics & PCM SNR05 >= 13.0 dB."""
     if not video_path.is_file():
         return []
@@ -148,10 +218,19 @@ def check_audio_broadcast(video_path: Path, duration: float = 0.0) -> list[str]:
         )
     if duration >= 20.0:
         snr = measure_audio_snr05(video_path)
-        if snr and snr["snr05_db"] < 13.0:
-            problems.append(
-                f"preflight audio: video.mp4 Speech-to-Bed SNR05={snr['snr05_db']:.1f} dB (< 13.0 dB; bed={snr['bed_floor_rms_db']:.1f} dBFS) risks TikTok '背景のノイズを減らす' flag"
-            )
+        if snr:
+            if snr["snr05_db"] < 13.0:
+                problems.append(
+                    f"preflight audio: video.mp4 Speech-to-Bed SNR05={snr['snr05_db']:.1f} dB (< 13.0 dB; bed={snr['bed_floor_rms_db']:.1f} dBFS) risks TikTok '背景のノイズを減らす' flag"
+                )
+            if style_name != "rekishi" and snr.get("max_dead_air_s", 0.0) > 3.2:
+                problems.append(
+                    f"preflight audio: video.mp4 interior dead-air silence {snr['max_dead_air_s']:.1f}s (> 3.2s)"
+                )
+            if snr.get("click_count", 0) >= 12:
+                problems.append(
+                    f"preflight audio: video.mp4 detected {snr['click_count']} digital PCM click/pop transients (>= 12)"
+                )
     return problems
 
 
@@ -306,8 +385,9 @@ def run_preflight(
         if video_p.is_file():
             if duration <= 0.0:
                 duration = _probe_video_duration_s(video_p)
-            problems.extend(check_audio_broadcast(video_p, duration=duration))
+            problems.extend(check_audio_broadcast(video_p, duration=duration, style_name=style_name))
             problems.extend(check_frame0_motion(video_p, duration=duration, style_name=style_name))
+            problems.extend(check_video_black_and_freeze(video_p, duration=duration, style_name=style_name))
         problems.extend(check_visual_brightness_and_contrast(dist_dir, story_data=story_data, stills_override=stills_override))
         if caption_path is None and (dist_dir / "caption.txt").is_file():
             caption_path = dist_dir / "caption.txt"

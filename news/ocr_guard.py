@@ -30,6 +30,12 @@ STOCK_WATERMARK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Fotolia", re.compile(r"fotolia", re.I)),
     ("carview", re.compile(r"\bcarview\b", re.I)),
     ("Response.jp", re.compile(r"response\.jp", re.I)),
+    # Cinema v8.0: Japanese stock-agency, news-wire & sample watermarks
+    ("写真AC/イラストAC", re.compile(r"(?:写真|イラスト|シルエット)AC|photoAC|illustAC", re.I)),
+    ("アマナ/アフロ", re.compile(r"アマナイメージズ|amanaimages|アフロ|aflo", re.I)),
+    ("ゲッティ/シャッター", re.compile(r"ゲッティ|シャッターストック|アイストック")),
+    ("通信社透かし", re.compile(r"(?:時事通信|共同通信|無断転載禁止)")),
+    ("SAMPLE", re.compile(r"(?:サンプル|\bSAMPLE\b)")),
     ("URL-Watermark", re.compile(r"(?:https?://)?www\.[a-z0-9-]{2,}\.(?:com|jp|net|org|co\.jp|ne\.jp|info|biz)\b", re.I)),
 )
 

@@ -151,6 +151,9 @@ def main():
             punchlines=((getattr(release, "extra", None) or {}).get("line_yellows") or ()) if release.style in ("yasei", "magazine", "fushi", "misuteri", "kotoba", "otona") else (),
             chapter_leads=chap_leads,
             line_rubies=((getattr(release, "extra", None) or {}).get("line_rubies") or ()),
+            reading_map=((getattr(release, "extra", None) or {}).get("tts_reading_map") or None),
+            separate_chime=(release.style == "rekishi"),
+            serious_punch=(release.style != "yasei"),
         )
         duration = intervals[-1][1]
         if duration > 90 and not args.story:

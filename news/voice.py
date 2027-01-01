@@ -1,10 +1,14 @@
 """Synthesize short Japanese lines and time captions against the generated WAV."""
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+import hashlib
 from io import BytesIO
 import json
 import os
 import re
 import subprocess
+import threading
+import uuid
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -15,6 +19,9 @@ from .render import caption_chunks, reading_weight
 VOICEVOX = os.environ.get("VOICEVOX_URL", "http://127.0.0.1:50021")
 AIVIS = os.environ.get("AIVIS_URL", "http://127.0.0.1:10101")
 _ACTIVE_BASE_URL = None
+_THREAD_BASE_URL = threading.local()
+_SYNCED_DICT_KEYS: set[tuple[str, str]] = set()
+_SYNCED_DICT_LOCK = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -154,33 +161,81 @@ def _snap_cuts_to_pcm_valleys(cuts, raw_pcm: bytes, rate: int, position: float, 
             i += 1
     if not valleys:
         return cuts
-    snapped = list(cuts)
-    for k in range(1, len(snapped) - 1):
-        t_est = snapped[k] - position
-        est_left = max(0.35, snapped[k] - snapped[k - 1])
-        est_right = max(0.35, snapped[k + 1] - snapped[k])
-        min_l = min(est_left * 0.60, max(0.55, est_left * 0.48))
-        min_r = min(est_right * 0.60, max(0.55, est_right * 0.48))
-        lo = max((snapped[k - 1] - position) + min_l, t_est - 0.85)
-        hi = min((snapped[k + 1] - position) - min_r, t_est + 0.85)
-        if hi <= lo:
-            continue
-        # Prefer quiet valleys whose end (next clause onset) lies within [lo, hi]
-        best = None
-        best_cost = 1e9
+
+    # Cinema v8.0: Punctuation-aware global monotonic DP across interior cuts (eliminates cascading drift
+    # on 3-4 chunk Style-Bert-VITS2 lines while giving strong preference to >=80ms natural breath pauses).
+    n_int = len(cuts) - 2
+    candidates: list[list[tuple[float, float]]] = []
+    for k in range(1, len(cuts) - 1):
+        t_est = cuts[k] - position
+        prev_txt = (texts[k - 1] if (k - 1) < len(texts) else "").strip()
+        is_punct = prev_txt.endswith(("、", "，", "。", "．", "！", "？", "!", "?", "」", "』", "…"))
+        max_shift = 0.90 if is_punct else 0.58
+        lo = max(0.28, t_est - max_shift)
+        hi = min(duration - 0.28, t_est + max_shift)
+        cands: list[tuple[float, float]] = [(t_est, 0.22 if is_punct else 0.08)]
         for v0, v1, vlen in valleys:
-            # Cut slightly before next clause onset (60ms lead) while staying inside valley
             t_cut = max(v0, v1 - 0.06)
             if t_cut < lo or t_cut > hi:
                 continue
-            # Slight bonus for clearly pronounced breath/punctuation pauses (>= 100ms)
-            bonus = min(0.28, vlen * 0.55)
-            cost = abs(t_cut - t_est) - bonus
-            if cost < best_cost:
-                best_cost = cost
-                best = t_cut
-        if best is not None:
-            snapped[k] = position + best
+            if is_punct:
+                bonus = min(0.42, (0.14 if vlen >= 0.08 else 0.04) + vlen * 0.65)
+            else:
+                bonus = min(0.24, (0.08 if vlen >= 0.08 else 0.02) + vlen * 0.45)
+            cands.append((t_cut, abs(t_cut - t_est) - bonus))
+        candidates.append(cands)
+
+    # DP over interior cuts enforcing non-overlapping minimum chunk hold
+    min_holds = [
+        min(max(0.32, (cuts[i + 1] - cuts[i]) * 0.58), max(0.45, (cuts[i + 1] - cuts[i]) * 0.45))
+        for i in range(len(cuts) - 1)
+    ]
+    dp_cost: list[list[float]] = []
+    dp_prev: list[list[int]] = []
+    for idx, cands in enumerate(candidates):
+        costs_cur: list[float] = []
+        prevs_cur: list[int] = []
+        for t_c, local_c in cands:
+            if idx == 0:
+                if t_c < min_holds[0]:
+                    costs_cur.append(1e9)
+                else:
+                    costs_cur.append(local_c)
+                prevs_cur.append(-1)
+            else:
+                best_v = 1e9
+                best_p = -1
+                for p_i, (t_p, _) in enumerate(candidates[idx - 1]):
+                    if dp_cost[idx - 1][p_i] >= 1e8:
+                        continue
+                    if t_c - t_p < min_holds[idx]:
+                        continue
+                    v = dp_cost[idx - 1][p_i] + local_c
+                    if v < best_v:
+                        best_v = v
+                        best_p = p_i
+                costs_cur.append(best_v)
+                prevs_cur.append(best_p)
+        dp_cost.append(costs_cur)
+        dp_prev.append(prevs_cur)
+
+    # Pick best terminal state respecting final chunk hold
+    best_last_i = -1
+    best_total = 1e9
+    for i_c, (t_c, _) in enumerate(candidates[-1]):
+        if duration - t_c >= min_holds[-1] and dp_cost[-1][i_c] < best_total:
+            best_total = dp_cost[-1][i_c]
+            best_last_i = i_c
+    if best_last_i < 0:
+        return cuts
+
+    snapped = list(cuts)
+    cur_i = best_last_i
+    for idx in range(n_int - 1, -1, -1):
+        snapped[idx + 1] = position + candidates[idx][cur_i][0]
+        cur_i = dp_prev[idx][cur_i]
+        if cur_i < 0 and idx > 0:
+            return cuts
     return snapped
 
 
@@ -230,11 +285,14 @@ def line_captions(chunks, position, duration, times, exact, pcm=None, rate=24000
 
 
 def request(path, *, params=None, data=None):
-    base = _ACTIVE_BASE_URL or os.environ.get("VOICEVOX_URL") or VOICEVOX
+    base = getattr(_THREAD_BASE_URL, "url", None) or _ACTIVE_BASE_URL or os.environ.get("VOICEVOX_URL") or VOICEVOX
     url = base + path + (f"?{urlencode(params)}" if params else "")
     headers = {"Content-Type": "application/json"} if data else {}
     with urlopen(Request(url, data=data, headers=headers), timeout=90) as response:
         return response.read()
+
+
+_DEFAULT_REQUEST = request
 
 
 SPEAKER, STYLE = "青山龍星", "ノーマル"   # default Short narrator; "aivis:<name>/<style>" selects AivisSpeech 1.3.1
@@ -422,7 +480,7 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
             "与力": "よりき",
             "通詞": "つうじ",
             "上喜撰": "じょうきせん",
-            "たった四杯で": "たった、しはいで",
+            "たった四杯で": "たったしはいで",
             "高速行軍": "こうそくこうぐん",
             "阿部正弘": "あべまさひろ",
             "老中首座": "ろうじゅうしゅざ",
@@ -473,6 +531,80 @@ REKISHI_AIVIS_RARE_READINGS: tuple[tuple[str, str], ...] = tuple(
 )
 
 
+def _load_external_tts_readings() -> dict[str, str]:
+    """Load unified Japanese proper-noun & mystery readings from `data/tts_user_dict.json` (Cinema v8.0)."""
+    dict_path = Path(__file__).resolve().parent.parent / "data" / "tts_user_dict.json"
+    if not dict_path.is_file():
+        return {}
+    try:
+        raw = json.loads(dict_path.read_text(encoding="utf-8"))
+        rd = raw.get("readings") if isinstance(raw, dict) else None
+        if isinstance(rd, dict):
+            return {str(k).strip(): str(v).strip() for k, v in rd.items() if str(k).strip() and str(v).strip()}
+    except Exception:
+        pass
+    return {}
+
+
+def _hira_to_kata(text: str) -> str:
+    return "".join(chr(ord(c) + 0x60) if "\u3041" <= c <= "\u3096" else c for c in (text or ""))
+
+
+_EXTERNAL_TTS_READINGS = _load_external_tts_readings()
+_MERGED_RARE_DICT = {**_EXTERNAL_TTS_READINGS, **dict(REKISHI_AIVIS_RARE_READINGS)}
+REKISHI_AIVIS_RARE_READINGS = tuple(sorted(_MERGED_RARE_DICT.items(), key=lambda kv: len(kv[0]), reverse=True))
+
+
+def sync_tts_user_dict(base_url: str, extra_readings: dict[str, str] | None = None) -> bool:
+    """Import unified Japanese proper-noun pronunciation dictionary into VOICEVOX / AivisSpeech via `/import_user_dict`.
+    Idempotent per `(base_url, dict_hash)` and gracefully ignored when running offline/mocked tests."""
+    if not base_url or request is not _DEFAULT_REQUEST:
+        return False
+    merged = dict(_EXTERNAL_TTS_READINGS)
+    if isinstance(extra_readings, dict):
+        for k, v in extra_readings.items():
+            ks, vs = str(k).strip(), str(v).strip()
+            if ks and vs:
+                merged[ks] = vs
+    if not merged:
+        return False
+    payload_words: dict[str, dict] = {}
+    for surf, rd in sorted(merged.items()):
+        # VOICEVOX/AivisSpeech user_dict expects Katakana pronunciation (no spaces/commas)
+        kata = re.sub(r"[、，。．・\s]+", "", _hira_to_kata(rd))
+        if not kata or not re.fullmatch(r"[ァ-ヴー]+", kata):
+            continue
+        wid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"jvs-tts:{surf}"))
+        payload_words[wid] = {
+            "surface": surf,
+            "pronunciation": kata,
+            "accent_type": 0,
+            "word_type": "PROPER_NOUN",
+            "priority": 8,
+        }
+    if not payload_words:
+        return False
+    d_hash = hashlib.sha256(json.dumps(payload_words, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+    cache_key = (base_url, d_hash)
+    with _SYNCED_DICT_LOCK:
+        if cache_key in _SYNCED_DICT_KEYS:
+            return True
+    try:
+        req = Request(
+            base_url.rstrip("/") + "/import_user_dict?override=true",
+            data=json.dumps(payload_words, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(req, timeout=10):
+            pass
+        with _SYNCED_DICT_LOCK:
+            _SYNCED_DICT_KEYS.add(cache_key)
+        return True
+    except Exception:
+        return False
+
+
 # Cinema v6.0 Universal TTS Homophone & Kana-Boundary Pronunciation Guard (calibrated from Blind Japanese Backtest):
 # Prevents catastrophic misreadings across ALL channels (VOICEVOX & AivisSpeech) such as:
 #   - 巨大墓だ -> 「きょだいバカだ」 ("giant idiot")
@@ -507,11 +639,22 @@ from .jp_wrap import INLINE_RUBY_RE as _RUBY_INLINE_RE, reading_starts_with_numb
 _SHORT_GEO_BOUNDARY_KEYS = frozenset({
     "下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位",
     "与力", "通詞", "急逝", "勅許", "駕籠", "柄袋", "下賜", "上表", "恭順", "硝煙", "離反", "渡河",
+    "刑場", "猶予", "大鯰", "鯰絵", "鯰", "纏", "弘化", "明暦", "享保", "宝永", "嘉永", "浦賀",
+    "大館", "剥製", "河童", "如月", "片足", "最恐", "怪異", "縁側",
 })
-_RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
-_RARE_LONG_PAT = re.compile(
-    "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k not in _SHORT_GEO_BOUNDARY_KEYS)
+_WAVE_RANGE_RE = re.compile(
+    r"([0-9０-９]+)[〜～]([0-9０-９]+)(年間|日間|時間|か月|ヶ月|ヵ月|月|日|年|時|分|秒|人|万人|万|億|歳|度|回|倍|割|％|%)"
 )
+_RARE_READING_MAP = dict(REKISHI_AIVIS_RARE_READINGS)
+_DIGIT_LEAD_KEYS = [k for k, _ in REKISHI_AIVIS_RARE_READINGS if k and (k[0].isdigit() or "０" <= k[0] <= "９")]
+_LONG_NON_DIGIT_KEYS = [
+    k for k, _ in REKISHI_AIVIS_RARE_READINGS
+    if k not in _SHORT_GEO_BOUNDARY_KEYS and k not in _DIGIT_LEAD_KEYS
+]
+_RARE_LONG_PAT = re.compile("|".join(re.escape(k) for k in _LONG_NON_DIGIT_KEYS))
+_RARE_DIGIT_PAT = re.compile(
+    r"(?<![0-9０-９])(?:" + "|".join(re.escape(k) for k in _DIGIT_LEAD_KEYS) + r")"
+) if _DIGIT_LEAD_KEYS else None
 _RARE_BOUNDARY_PAT = re.compile(
     r"(?<![一-龥々ヶヵ])(?:"
     + "|".join(re.escape(k) for k, _ in REKISHI_AIVIS_RARE_READINGS if k in _SHORT_GEO_BOUNDARY_KEYS)
@@ -524,6 +667,7 @@ def sanitize_spoken_ja(text: str, source_line: str = "") -> str:
     out = (text or "").strip()
     if not out:
         return out
+    out = _WAVE_RANGE_RE.sub(r"\1\3から\2\3", out)
     for bad, safe in UNIVERSAL_TTS_SAFE_REPLACEMENTS:
         if bad in out:
             out = out.replace(bad, safe)
@@ -593,13 +737,14 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
     return line
 
 
-def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "") -> str:
+def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "",
+                          reading_map: dict[str, str] | None = None) -> str:
     """Prepare natural Japanese Kanji+Kana text for AivisSpeech Style-Bert-VITS2 (DeBERTa).
 
     NEVER expand visual furigana tags (`漢字[よみ]`) into all-hiragana: all-hiragana destroys DeBERTa's
     Kanji word boundaries and causes particle confusion (`反対派` -> `はんたいわ`), consonant collapse,
     and slurred compounds. Keep 95%+ natural Kanji+Kana and substitute ONLY verified rare/historical
-    readings via `REKISHI_AIVIS_RARE_READINGS`.
+    readings via `REKISHI_AIVIS_RARE_READINGS`, `data/tts_user_dict.json`, and story `tts_reading_map`.
     """
     text = (line or "").strip()
     if not text:
@@ -609,8 +754,23 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
     text = re.sub(r"^[「『（【\s]*[…‥・\.]+", "", text)
     text = re.sub(r"[「『][…‥・\.]+", "", text)
     text = text.strip("「」『』 ")
-    # Single-pass rare-reading substitution with kanji boundary guards on short 2-char geographic/common terms
+    # Expand generalized wave-dash numeric ranges (`4〜6月` -> `4月から6月`, `10〜20分` -> `10分から20分`)
+    text = _WAVE_RANGE_RE.sub(r"\1\3から\2\3", text)
+    # Apply explicit story-level `tts_reading_map` overrides first (longest key first, digit-boundary safe)
+    if isinstance(reading_map, dict) and reading_map:
+        for k_rm, v_rm in sorted(
+            ((str(k).strip(), str(v).strip()) for k, v in reading_map.items() if str(k).strip() and str(v).strip()),
+            key=lambda kv: len(kv[0]),
+            reverse=True,
+        ):
+            if k_rm[0].isdigit() or "０" <= k_rm[0] <= "９":
+                text = re.sub(r"(?<![0-9０-９])" + re.escape(k_rm), v_rm, text)
+            else:
+                text = text.replace(k_rm, v_rm)
+    # Single-pass rare-reading substitution with digit lookbehind & kanji boundary guards
     text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
+    if _RARE_DIGIT_PAT is not None:
+        text = _RARE_DIGIT_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     text = _RARE_BOUNDARY_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     return sanitize_spoken_ja(text, source_line=line)
 
@@ -834,7 +994,8 @@ def fallback_spoken_times(text, query, duration):
 
 
 def _smooth_pcm_edges(raw_pcm: bytes, rate: int, fade_in_ms: float = 12.0, fade_out_ms: float = 24.0) -> bytes:
-    """Apply short half-cosine fade-in/out on synthesized TTS PCM to eliminate inter-sentence click/pop transients."""
+    """Remove DC offset and apply half-cosine fade-in/out at BOTH buffer edges AND active voiced onset/tail
+    (> -48 dBFS), eliminating inter-sentence and Style-Bert-VITS2 trailing-padding click/pop transients."""
     n_samples = len(raw_pcm) // 2
     if n_samples < 64 or rate <= 0:
         return raw_pcm
@@ -842,6 +1003,16 @@ def _smooth_pcm_edges(raw_pcm: bytes, rate: int, fade_in_ms: float = 12.0, fade_
     import math
     samples = array.array("h")
     samples.frombytes(raw_pcm[: n_samples * 2])
+    # Remove mild DC bias only when signal has AC variation (never zero-out pure constant test signals)
+    s_min, s_max = min(samples), max(samples)
+    if s_max - s_min > 32:
+        mean_val = sum(samples) / n_samples
+        if abs(mean_val) > 12.0:
+            dc = int(round(mean_val))
+            for idx in range(n_samples):
+                v = samples[idx] - dc
+                samples[idx] = -32767 if v < -32767 else (32767 if v > 32767 else v)
+
     fi = min(n_samples // 4, max(1, int(round(rate * fade_in_ms / 1000.0))))
     fo = min(n_samples // 3, max(1, int(round(rate * fade_out_ms / 1000.0))))
     for i in range(fi):
@@ -851,6 +1022,20 @@ def _smooth_pcm_edges(raw_pcm: bytes, rate: int, fade_in_ms: float = 12.0, fade_
         idx = n_samples - 1 - k
         g = 0.5 * (1.0 - math.cos(math.pi * k / fo))
         samples[idx] = int(round(samples[idx] * g))
+
+    # Voiced-tail click guard: if speech ends abruptly inside trailing silence padding (> 12ms before buffer end),
+    # taper the final 16ms of active voiced energy smoothly into zero so truncated neural tails never click.
+    voiced_thr = 140  # ~ -47 dBFS
+    last_voiced = n_samples - 1
+    while last_voiced > fo and abs(samples[last_voiced]) < voiced_thr:
+        last_voiced -= 1
+    tail_pad = (n_samples - 1) - last_voiced
+    if tail_pad > int(rate * 0.012) and last_voiced > fi + 64:
+        t_fade = min(last_voiced - fi, max(1, int(round(rate * 0.016))))
+        for k in range(t_fade):
+            idx = last_voiced - k
+            g = 0.5 * (1.0 - math.cos(math.pi * k / t_fade))
+            samples[idx] = int(round(samples[idx] * g))
     return samples.tobytes()
 
 
@@ -883,38 +1068,76 @@ def _chapter_chime_pcm(seconds: float, rate: int) -> bytes:
     return buf.tobytes()
 
 
+def _tts_cache_dir() -> Path | None:
+    if request is not _DEFAULT_REQUEST or os.environ.get("NEWS_TTS_CACHE", "1") == "0":
+        return None
+    raw = os.environ.get("NEWS_TTS_CACHE_DIR") or str(Path.home() / ".cache" / "news-tts")
+    p = Path(raw)
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    except Exception:
+        return None
+
+
+def _tts_cache_key(engine_tag: str, speaker: int, spoken: str, params_sig: dict, dict_tag: str) -> str:
+    blob = json.dumps(
+        {"v": 8, "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
+
+
 def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, exact=False, speaker_choice="",
-              warm=False, multi_voice=False, punchlines=(), chapter_leads=(), line_rubies=()):
+              warm=False, multi_voice=False, punchlines=(), chapter_leads=(), line_rubies=(),
+              reading_map=None, separate_chime: bool = False, serious_punch: bool = True):
     """The voice of every line, one after the other, with `line_pause` seconds of silence after each line (a quote
     also gets one before it and a longer one after it) and `scene_pause` more at the end of each scene.
     `exact` ("fx": text): a caption starts when the voice reaches it, not at its share of the characters.
     `warm` ("neon" style): slightly deeper, calmer late-night baritone warmth (`pitchScale=-0.015`).
-    `multi_voice` ("2ch" style): distinct male/female VOICEVOX voices per character `who`."""
+    `multi_voice` ("2ch" style): distinct male/female VOICEVOX voices per character `who`.
+    Cinema v8.0: imports unified Japanese user_dict via `/import_user_dict`, locks AivisSpeech `pitchScale=0.0`
+    + native `tempoDynamicsScale`, caches synthesized lines by SHA-256, and synthesizes misses across 2 workers."""
     global _ACTIVE_BASE_URL
     prev_base = _ACTIVE_BASE_URL
+    prev_thread_base = getattr(_THREAD_BASE_URL, "url", None)
     use_aivis = is_aivis_choice(speaker_choice)
-    if use_aivis:
-        aivis_base = os.environ.get("AIVIS_URL") or AIVIS
+    default_vv_base = os.environ.get("VOICEVOX_URL") or VOICEVOX
+    aivis_base_url = os.environ.get("AIVIS_URL") or AIVIS
+    aivis_checked: bool | None = None
+
+    def _ensure_aivis_reachable() -> bool:
+        nonlocal aivis_checked
+        if aivis_checked is not None:
+            return aivis_checked
         try:
-            with urlopen(Request(aivis_base + "/version"), timeout=2.5):
-                _ACTIVE_BASE_URL = aivis_base
-        except Exception as exc:
-            if os.environ.get("ALLOW_AIVIS_FALLBACK") == "1":
-                print(f"warning: AivisSpeech unavailable at {aivis_base}; falling back to VOICEVOX", flush=True)
-                use_aivis = False
-                speaker_choice = ""
-                _ACTIVE_BASE_URL = os.environ.get("VOICEVOX_URL") or VOICEVOX
-            else:
-                raise RuntimeError(
-                    f"AivisSpeech requested ({speaker_choice!r}) but unavailable at {aivis_base} "
-                    f"(silent male VOICEVOX fallback is disabled)"
-                ) from exc
+            with urlopen(Request(aivis_base_url + "/version"), timeout=2.5):
+                aivis_checked = True
+        except Exception:
+            aivis_checked = False
+        return aivis_checked
+
+    if use_aivis:
+        if _ensure_aivis_reachable():
+            _ACTIVE_BASE_URL = aivis_base_url
+            _THREAD_BASE_URL.url = aivis_base_url
+        elif os.environ.get("ALLOW_AIVIS_FALLBACK") == "1":
+            print(f"warning: AivisSpeech unavailable at {aivis_base_url}; falling back to VOICEVOX", flush=True)
+            use_aivis = False
+            speaker_choice = ""
+            _ACTIVE_BASE_URL = default_vv_base
+            _THREAD_BASE_URL.url = default_vv_base
+        else:
+            raise RuntimeError(
+                f"AivisSpeech requested ({speaker_choice!r}) but unavailable at {aivis_base_url} "
+                f"(silent male VOICEVOX fallback is disabled)"
+            )
+
     ids = {}
     aivis_ids = {}
     speakers_list = None
     aivis_speakers_list = None
-    default_vv_base = os.environ.get("VOICEVOX_URL") or VOICEVOX
-    aivis_base_url = os.environ.get("AIVIS_URL") or AIVIS
 
     def line_voice_target(beat, index: int) -> tuple[int, bool, str]:
         """Return `(speaker_id, is_aivis_line, base_url)` allowing mixed 2-character dialogue (e.g. K13 husband+wife)."""
@@ -924,9 +1147,12 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
         role_tok = v_roles[index].strip() if index < len(v_roles) and isinstance(v_roles[index], str) else ""
         if role_tok and is_aivis_choice(role_tok) and not multi_voice:
             prev_u = _ACTIVE_BASE_URL
+            prev_tu = getattr(_THREAD_BASE_URL, "url", None)
             try:
-                with urlopen(Request(aivis_base_url + "/version"), timeout=2.0):
-                    _ACTIVE_BASE_URL = aivis_base_url
+                if not _ensure_aivis_reachable():
+                    raise RuntimeError("AivisSpeech unreachable")
+                _ACTIVE_BASE_URL = aivis_base_url
+                _THREAD_BASE_URL.url = aivis_base_url
                 if aivis_speakers_list is None:
                     aivis_speakers_list = json.loads(request("/speakers"))
                 sp_n, st_n = parse_aivis_voice(role_tok)
@@ -936,6 +1162,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                 return aivis_ids[akey], True, aivis_base_url
             except Exception as exc:
                 _ACTIVE_BASE_URL = prev_u
+                _THREAD_BASE_URL.url = prev_tu
                 if os.environ.get("ALLOW_AIVIS_FALLBACK") == "1":
                     role_tok = "wife"
                 else:
@@ -944,8 +1171,10 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     ) from exc
             finally:
                 _ACTIVE_BASE_URL = prev_u
+                _THREAD_BASE_URL.url = prev_tu
         if role_tok and not multi_voice:
             _ACTIVE_BASE_URL = default_vv_base
+            _THREAD_BASE_URL.url = default_vv_base
             if speakers_list is None:
                 speakers_list = json.loads(request("/speakers"))
             v_key = resolve_koshitsu_role_voice(role_tok, speakers_list)
@@ -955,6 +1184,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
         if not multi_voice:
             active_u = aivis_base_url if use_aivis else default_vv_base
             _ACTIVE_BASE_URL = active_u
+            _THREAD_BASE_URL.url = active_u
             if "default" not in ids:
                 if use_aivis:
                     sp_n, st_n = parse_aivis_voice(speaker_choice)
@@ -965,6 +1195,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     ids["default"] = speaker_id(speaker_choice)
             return ids["default"], use_aivis, active_u
         _ACTIVE_BASE_URL = default_vv_base
+        _THREAD_BASE_URL.url = default_vv_base
         info = beat.posts[index] if getattr(beat, "posts", ()) and index < len(beat.posts) else None
         v_key = role_voice(info[0] if info else "")
         if v_key not in ids:
@@ -978,70 +1209,53 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
     intervals = []
     position = 0.0
     rate = 24000
-    try:
-      with wave.open(str(destination), "wb") as output:
-        output.setparams((1, 2, rate, 0, "NONE", "not compressed"))
-        def silence(seconds):
-            nonlocal position
-            frames = round(rate * seconds)
-            if frames > 0:
-                output.writeframesraw(b"\x00\x00" * frames)
-                position += frames / rate
+    cache_dir = _tts_cache_dir()
+    dict_tag = hashlib.sha256(
+        json.dumps(
+            {"ext": _EXTERNAL_TTS_READINGS, "rm": reading_map if isinstance(reading_map, dict) else {}},
+            sort_keys=True,
+            ensure_ascii=False,
+        ).encode("utf-8")
+    ).hexdigest()[:12]
 
+    # Phase 1: Resolve all line voice targets, spoken texts, and acoustic query overrides up front
+    # so we can sync `/import_user_dict` once per active engine and synthesize cache misses across 2 workers!
+    planned: list[list[dict]] = []
+    engines_to_sync: set[str] = set()
+    try:
         for b_idx, beat in enumerate(beats):
-            start = position
-            chap_sec = float(chapter_leads[b_idx]) if b_idx < len(chapter_leads) and chapter_leads[b_idx] else 0.0
-            if chap_sec > 0.0:
-                chime_raw = _chapter_chime_pcm(chap_sec, rate)
-                if chime_raw:
-                    output.writeframesraw(chime_raw)
-                    position += (len(chime_raw) // 2) / rate
             b_punch = punchlines[b_idx] if b_idx < len(punchlines) else ()
-            prev_speaker_key = None
+            b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
+            beat_jobs: list[dict] = []
             for index, line in enumerate(beat.lines):
                 speaker, line_is_aivis, line_base_url = line_voice_target(beat, index)
-                cur_speaker_key = (line_base_url, speaker)
-                _ACTIVE_BASE_URL = line_base_url
-                eff_lp_pre = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
                 is_punch_line = index < len(b_punch) and bool(b_punch[index])
-                if index in beat.quotes and index:
-                    silence(eff_lp_pre)
-                elif index > 0 and prev_speaker_key is not None and cur_speaker_key != prev_speaker_key and not is_rekishi_doc:
-                    # Cinema v7.1: natural conversational turn-taking breath when speaker switches (e.g. K13 wife <-> husband)
-                    silence(0.24)
-                elif index > 0 and is_punch_line and not is_rekishi_doc:
-                    # Cinema v7.1: subtle dramatic micro-breath (間) before climax/yellow takeaway line
-                    silence(0.22)
-                prev_speaker_key = cur_speaker_key
                 chunks = caption_chunks(line)
                 sound = beat.sounds[index] if index < len(beat.sounds) else ""
-                if sound:   # the ghost-story channel: the source's own sound (a line of its dialogue, the hook)
-                    raw_pcm = source_sound(sound, rate)
-                    duration = len(raw_pcm) / 2 / rate
-                    output.writeframesraw(raw_pcm)
-                    times = None
-                else:
-                    b_rubies = line_rubies[b_idx] if b_idx < len(line_rubies) else ()
+                job: dict = {
+                    "b_idx": b_idx, "index": index, "line": line, "chunks": chunks,
+                    "sound": sound, "speaker": speaker, "line_is_aivis": line_is_aivis,
+                    "base_url": line_base_url, "is_punch_line": is_punch_line,
+                }
+                if not sound:
+                    engines_to_sync.add(line_base_url)
                     ruby_mk = b_rubies[index] if index < len(b_rubies) else ""
                     if line_is_aivis:
-                        # Cinema v6.2: ALWAYS feed natural Kanji+Kana (with rare proper-noun/ruby overrides) to
-                        # AivisSpeech Style-Bert-VITS2 so DeBERTa generates authentic human Japanese prosody & breathing!
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
-                        spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk)
+                        spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk, reading_map=reading_map)
                     else:
                         spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line, source_line=line)
-                    query = json.loads(request("/audio_query", params={"text": spoken, "speaker": speaker},
-                                               data=b""))
                     if is_rekishi_doc:
-                        # NHK documentary ma (間): full human comma breathing (0.96) & pure native Style-Bert-VITS2
-                        # neural waveform (pitchScale=0.0, intonationScale=1.0 avoids PyWorld vocoder artifacts).
                         q_spd = max(1.00, speed * 0.98) if index in beat.quotes else speed
-                        query.update(speedScale=q_spd, pitchScale=0.0, intonationScale=1.0,
-                                     prePhonemeLength=0.08, postPhonemeLength=0.14,
-                                     pauseLengthScale=0.96, outputSamplingRate=rate, outputStereo=False)
+                        q_ovr = dict(
+                            speedScale=q_spd, pitchScale=0.0, intonationScale=1.0,
+                            tempoDynamicsScale=0.94,
+                            prePhonemeLength=0.08, postPhonemeLength=0.14,
+                            pauseLengthScale=0.96, outputSamplingRate=rate, outputStereo=False,
+                        )
                     elif line_is_aivis:
-                        # Cinema v6.1/v6.3: natural Style-Bert-VITS2 neural prosody across all Aivis voices:
-                        # keep -0.08 pitch for まお; pure 0.0 pitch + calibrated native speaking tempo for morioki/fumifumi/阿井田茂!
+                        # Cinema v8.0: LOCK pitchScale=0.0 across ALL Style-Bert-VITS2 speakers (zero PyWorld vocoder
+                        # distortion!) and express dynamics natively via `tempoDynamicsScale` (0.88..1.24).
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index] if index < len(v_roles_ln) else ""
                         sp_aivis, _ = parse_aivis_voice(r_tok_ln if is_aivis_choice(r_tok_ln) else speaker_choice)
@@ -1060,18 +1274,22 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         else:
                             base_spd = min(1.18, speed)
                         q_spd = max(0.98, base_spd * 0.95) if (index in beat.quotes or is_punch_line) else base_spd
-                        aivis_pitch = -0.08 if sp_aivis == "まお" else (-0.04 if sp_aivis == "凛音エル" else 0.0)
+                        aivis_pitch = 0.0
                         aivis_pause = 0.78 if sp_aivis in ("まお", "Shinjou Tomoharu") else (0.85 if sp_aivis == "凛音エル" else 0.84)
-                        query.update(speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
-                                     prePhonemeLength=0.07, postPhonemeLength=0.11,
-                                     pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False)
+                        td_scale = 0.96 if index in beat.quotes else (1.16 if is_punch_line else 1.08)
+                        q_ovr = dict(
+                            speedScale=q_spd, pitchScale=aivis_pitch, intonationScale=1.0,
+                            tempoDynamicsScale=td_scale,
+                            prePhonemeLength=0.07, postPhonemeLength=0.11,
+                            pauseLengthScale=aivis_pause, outputSamplingRate=rate, outputStereo=False,
+                        )
                     elif warm:
                         v_roles_ln = getattr(beat, "voice_roles", ()) or ()
                         r_tok_ln = v_roles_ln[index].strip() if index < len(v_roles_ln) and isinstance(v_roles_ln[index], str) else ""
                         eff_vv_name = resolve_koshitsu_role_voice(r_tok_ln)[0] if r_tok_ln else voice_name(speaker_choice)[0]
                         is_baritone = (eff_vv_name == SPEAKER)
                         q_spd = max(1.02, speed * 0.96) if index in beat.quotes else speed
-                        query.update(
+                        q_ovr = dict(
                             speedScale=q_spd,
                             pitchScale=-0.015 if is_baritone else 0.0,
                             intonationScale=1.08 if is_baritone else 1.0,
@@ -1082,63 +1300,183 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                             outputStereo=False,
                         )
                     elif is_punch_line:
-                        # Comedic ma (間): distinct pre-beat + expressive intonation without turning into rushed 1.31x chatter
-                        p_spd = min(1.22, speed * 1.03) if speed <= 1.20 else min(1.34, speed * 1.04)
-                        query.update(speedScale=p_spd, intonationScale=1.18,
-                                     prePhonemeLength=0.10, postPhonemeLength=0.14,
-                                     pauseLengthScale=0.70, outputSamplingRate=rate, outputStereo=False)
+                        if serious_punch:
+                            # Cinema v8.0: Serious-channel gravitas on yellow punchline (calm deliberate weight, not rushed comedy!)
+                            p_spd = max(1.00, speed * 0.97)
+                            q_ovr = dict(
+                                speedScale=p_spd, intonationScale=1.06,
+                                prePhonemeLength=0.07, postPhonemeLength=0.11,
+                                pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False,
+                            )
+                        else:
+                            p_spd = min(1.22, speed * 1.03) if speed <= 1.20 else min(1.34, speed * 1.04)
+                            q_ovr = dict(
+                                speedScale=p_spd, intonationScale=1.18,
+                                prePhonemeLength=0.10, postPhonemeLength=0.14,
+                                pauseLengthScale=0.70, outputSamplingRate=rate, outputStereo=False,
+                            )
                     elif index in beat.quotes:
-                        query.update(speedScale=max(1.04, speed * 0.96), intonationScale=1.10,
-                                     prePhonemeLength=0.05, postPhonemeLength=0.09,
-                                     pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False)
+                        q_ovr = dict(
+                            speedScale=max(1.04, speed * 0.96), intonationScale=1.10,
+                            prePhonemeLength=0.05, postPhonemeLength=0.09,
+                            pauseLengthScale=0.72, outputSamplingRate=rate, outputStereo=False,
+                        )
                     else:
-                        query.update(speedScale=speed, prePhonemeLength=0.035, postPhonemeLength=0.065,
-                                     pauseLengthScale=0.66, outputSamplingRate=rate, outputStereo=False)
-                    wav = request("/synthesis", params={"speaker": speaker}, data=json.dumps(query).encode())
-                    with wave.open(BytesIO(wav)) as segment:
-                        ch_n, sw_n, sr_n = segment.getnchannels(), segment.getsampwidth(), segment.getframerate()
-                        raw_pcm = segment.readframes(segment.getnframes())
-                    if (ch_n, sw_n, sr_n) != (1, 2, rate):
-                        raw_pcm = subprocess.run(
-                            ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0",
-                             "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
-                            input=wav, check=True, capture_output=True,
-                        ).stdout
-                    raw_pcm = _smooth_pcm_edges(raw_pcm, rate)
-                    duration = (len(raw_pcm) // 2) / rate
-                    output.writeframesraw(raw_pcm)
-                    plain_text = "".join(chunk.replace("\n", "") for chunk in chunks)
-                    if line_is_aivis:
-                        # AivisSpeech /audio_query returns synthetic placeholder mora lengths that can collapse
-                        # early chunks to 0.2s and cause 1-2s early subtitle drift; use reading-weight shares
-                        # snapped directly to genuine silence valleys in `raw_pcm` instead!
+                        q_ovr = dict(
+                            speedScale=speed, prePhonemeLength=0.035, postPhonemeLength=0.065,
+                            pauseLengthScale=0.66, outputSamplingRate=rate, outputStereo=False,
+                        )
+                    job["spoken"] = spoken
+                    job["q_ovr"] = q_ovr
+                    job["cache_key"] = (
+                        _tts_cache_key("aivis" if line_is_aivis else "vv", speaker, spoken, q_ovr, dict_tag)
+                        if cache_dir is not None else ""
+                    )
+                beat_jobs.append(job)
+            planned.append(beat_jobs)
+
+        # Sync unified pronunciation user dictionary once per active TTS server
+        for eng_url in engines_to_sync:
+            sync_tts_user_dict(eng_url, extra_readings=reading_map if isinstance(reading_map, dict) else None)
+
+        # Phase 2: Synthesize TTS lines (cache-first, bounded 2-worker parallel when running against real server)
+        def _synth_job(job: dict) -> tuple[bytes, dict]:
+            ckey = job.get("cache_key") or ""
+            if cache_dir is not None and ckey:
+                pcm_p = cache_dir / f"{ckey}.pcm"
+                q_p = cache_dir / f"{ckey}.query.json"
+                if pcm_p.is_file() and q_p.is_file():
+                    try:
+                        return pcm_p.read_bytes(), json.loads(q_p.read_text(encoding="utf-8"))
+                    except Exception:
+                        pass
+            _THREAD_BASE_URL.url = job["base_url"]
+            query = json.loads(request("/audio_query", params={"text": job["spoken"], "speaker": job["speaker"]}, data=b""))
+            q_ovr = dict(job["q_ovr"])
+            if not job["line_is_aivis"]:
+                q_ovr.pop("tempoDynamicsScale", None)
+            elif "tempoDynamicsScale" not in query:
+                # Only keep tempoDynamicsScale if engine query schema recognizes it (AivisSpeech 1.3.1+)
+                q_ovr.pop("tempoDynamicsScale", None)
+            query.update(q_ovr)
+            wav = request("/synthesis", params={"speaker": job["speaker"]}, data=json.dumps(query).encode())
+            with wave.open(BytesIO(wav)) as segment:
+                ch_n, sw_n, sr_n = segment.getnchannels(), segment.getsampwidth(), segment.getframerate()
+                raw_pcm = segment.readframes(segment.getnframes())
+            if (ch_n, sw_n, sr_n) != (1, 2, rate):
+                raw_pcm = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0",
+                     "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"],
+                    input=wav, check=True, capture_output=True,
+                ).stdout
+            raw_pcm = _smooth_pcm_edges(raw_pcm, rate)
+            if cache_dir is not None and ckey:
+                try:
+                    tmp_pcm = cache_dir / f".{ckey}.{os.getpid()}.{threading.get_ident()}.pcm"
+                    tmp_q = cache_dir / f".{ckey}.{os.getpid()}.{threading.get_ident()}.json"
+                    tmp_pcm.write_bytes(raw_pcm)
+                    tmp_q.write_text(json.dumps(query, ensure_ascii=False), encoding="utf-8")
+                    os.replace(tmp_pcm, cache_dir / f"{ckey}.pcm")
+                    os.replace(tmp_q, cache_dir / f"{ckey}.query.json")
+                except Exception:
+                    pass
+            return raw_pcm, query
+
+        tts_jobs = [job for bj in planned for job in bj if not job["sound"]]
+        synth_results: dict[tuple[int, int], tuple[bytes, dict]] = {}
+        max_tts_w = int(os.environ.get("NEWS_TTS_WORKERS", "2") or "2")
+        if request is _DEFAULT_REQUEST and max_tts_w >= 2 and len(tts_jobs) >= 2:
+            with ThreadPoolExecutor(max_workers=min(max_tts_w, len(tts_jobs))) as pool:
+                futs = [(job["b_idx"], job["index"], pool.submit(_synth_job, job)) for job in tts_jobs]
+                for bi, li, fut in futs:
+                    synth_results[(bi, li)] = fut.result()
+        else:
+            for job in tts_jobs:
+                synth_results[(job["b_idx"], job["index"])] = _synth_job(job)
+
+        # Phase 3: Deterministic assembly of voice.wav + aligned captions
+        with wave.open(str(destination), "wb") as output:
+            output.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+            def silence(seconds):
+                nonlocal position
+                frames = round(rate * seconds)
+                if frames > 0:
+                    output.writeframesraw(b"\x00\x00" * frames)
+                    position += frames / rate
+
+            for b_idx, beat in enumerate(beats):
+                start = position
+                chap_sec = float(chapter_leads[b_idx]) if b_idx < len(chapter_leads) and chapter_leads[b_idx] else 0.0
+                if chap_sec > 0.0:
+                    if separate_chime:
+                        # Cinema v8.0: Keep voice.wav pure speech; rekishi mixes harmonic bell cleanly on [sfx_bus]!
+                        silence(chap_sec)
+                    else:
+                        chime_raw = _chapter_chime_pcm(chap_sec, rate)
+                        if chime_raw:
+                            output.writeframesraw(chime_raw)
+                            position += (len(chime_raw) // 2) / rate
+                b_punch = punchlines[b_idx] if b_idx < len(punchlines) else ()
+                prev_speaker_key = None
+                for job in planned[b_idx]:
+                    index = job["index"]
+                    line = job["line"]
+                    speaker = job["speaker"]
+                    line_is_aivis = job["line_is_aivis"]
+                    line_base_url = job["base_url"]
+                    is_punch_line = job["is_punch_line"]
+                    chunks = job["chunks"]
+                    sound = job["sound"]
+                    cur_speaker_key = (line_base_url, speaker)
+                    eff_lp_pre = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
+                    if index in beat.quotes and index:
+                        silence(eff_lp_pre)
+                    elif index > 0 and prev_speaker_key is not None and cur_speaker_key != prev_speaker_key and not is_rekishi_doc:
+                        # Cinema v7.1: natural conversational turn-taking breath when speaker switches (e.g. K13 wife <-> husband)
+                        silence(0.24)
+                    elif index > 0 and is_punch_line and not is_rekishi_doc:
+                        # Cinema v7.1: subtle dramatic micro-breath (間) before climax/yellow takeaway line
+                        silence(0.22)
+                    prev_speaker_key = cur_speaker_key
+                    if sound:
+                        raw_pcm = source_sound(sound, rate)
+                        duration = len(raw_pcm) / 2 / rate
+                        output.writeframesraw(raw_pcm)
                         times = None
                     else:
-                        try:   # the real moment of every character; any surprise in the answer: the estimate, as before
-                            times = spoken_times(plain_text, query, duration)
-                        except (AttributeError, KeyError, TypeError, ValueError):
+                        raw_pcm, query = synth_results[(b_idx, index)]
+                        duration = (len(raw_pcm) // 2) / rate
+                        output.writeframesraw(raw_pcm)
+                        plain_text = "".join(chunk.replace("\n", "") for chunk in chunks)
+                        if line_is_aivis:
                             times = None
-                        if times is None and (warm or exact or is_rekishi_doc):
+                        else:
                             try:
-                                times = fallback_spoken_times(plain_text, query, duration)
+                                times = spoken_times(plain_text, query, duration)
                             except (AttributeError, KeyError, TypeError, ValueError):
                                 times = None
-                captions += line_captions(chunks, position, duration, times, exact, pcm=raw_pcm, rate=rate)
-                position += duration
-                is_last = (b_idx == len(beats) - 1 and index == len(beat.lines) - 1)
-                is_punch = index < len(b_punch) and bool(b_punch[index])
-                eff_lp = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
-                if is_punch and not is_last:
-                    silence(max(0.22, eff_lp * 2.2))
-                elif not is_last:
-                    silence(eff_lp * (1.35 if index in beat.quotes else 1.0))
-            if b_idx == len(beats) - 1:
-                # Cinema v6.2: give every video a clean 0.45s natural outro breath so final words NEVER cut abruptly
-                silence(max(0.45, scene_pause if is_rekishi_doc else 0.45))
-            elif not b_punch or not b_punch[-1]:
-                eff_sp = scene_pause if is_rekishi_doc else min(scene_pause, 0.24 if use_aivis else 0.24)
-                silence(eff_sp)
-            intervals.append((start, position))
+                            if times is None and (warm or exact or is_rekishi_doc):
+                                try:
+                                    times = fallback_spoken_times(plain_text, query, duration)
+                                except (AttributeError, KeyError, TypeError, ValueError):
+                                    times = None
+                    captions += line_captions(chunks, position, duration, times, exact, pcm=raw_pcm, rate=rate)
+                    position += duration
+                    is_last = (b_idx == len(beats) - 1 and index == len(beat.lines) - 1)
+                    is_punch = index < len(b_punch) and bool(b_punch[index])
+                    eff_lp = line_pause if is_rekishi_doc else min(line_pause, 0.10 if line_is_aivis else 0.14)
+                    if is_punch and not is_last:
+                        silence(max(0.22, eff_lp * 2.2))
+                    elif not is_last:
+                        silence(eff_lp * (1.35 if index in beat.quotes else 1.0))
+                if b_idx == len(beats) - 1:
+                    # Cinema v6.2: give every video a clean 0.45s natural outro breath so final words NEVER cut abruptly
+                    silence(max(0.45, scene_pause if is_rekishi_doc else 0.45))
+                elif not b_punch or not b_punch[-1]:
+                    eff_sp = scene_pause if is_rekishi_doc else min(scene_pause, 0.24 if use_aivis else 0.24)
+                    silence(eff_sp)
+                intervals.append((start, position))
     finally:
         _ACTIVE_BASE_URL = prev_base
+        _THREAD_BASE_URL.url = prev_thread_base
     return intervals, captions

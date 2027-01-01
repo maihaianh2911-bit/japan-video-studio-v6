@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -194,8 +195,8 @@ def check_wrapped_rows(rows: list[str] | tuple[str, ...], where: str, style_name
     return out
 
 
-def check_subtitles_srt(srt_path: Path, story_data: dict | None = None) -> list[str]:
-    """Validate `subtitles.srt` cues and channel-specific on-screen row wrapping."""
+def check_subtitles_srt(srt_path: Path, story_data: dict | None = None, duration: float = 0.0) -> list[str]:
+    """Validate `subtitles.srt` cues, timeline coverage, and channel-specific on-screen row wrapping."""
     if not srt_path.is_file():
         return [f"missing subtitles.srt at {srt_path}"]
     cues, problems = parse_srt(srt_path.read_text(encoding="utf-8"))
@@ -203,6 +204,13 @@ def check_subtitles_srt(srt_path: Path, story_data: dict | None = None) -> list[
     for cue in cues:
         where = f"SRT #{cue['index']}"
         problems.extend(check_wrapped_rows(cue["rows"], where, style_name=style_name))
+    # Cinema v8.0 SRT timeline coverage guard: catch truncated/collapsed subtitle tracks
+    if cues and duration >= 20.0:
+        last_end = max(c["end"] for c in cues)
+        if last_end < duration * 0.72:
+            problems.append(
+                f"subtitles.srt ends prematurely at {last_end:.1f}s on a {duration:.1f}s video (< 72% coverage)"
+            )
 
     # Cross-card atomic tear check when a spoken sentence continues across cue[k] -> cue[k+1]
     SENTENCE_ENDS = ("。", "！", "？", "!", "?", "」", "』", "…")
@@ -610,19 +618,21 @@ def check_cover_and_stills(
     still_files: list[Path] = []
     if stills_dir and stills_dir.is_dir():
         still_files = sorted([*stills_dir.glob("shot-*.jpg"), *stills_dir.glob("scene-*.jpg")])
-        for sf in still_files:
+        story_date = str((story_data or {}).get("date") or "")
+        is_book_kotoba = style_name == "kotoba" and (
+            str((story_data or {}).get("kicker") or "").strip().lower() in ("book", "心理の窓", "心の処方箋")
+            or any("book_base" in str(q).lower() for q in ((story_data or {}).get("searches") or ()))
+        )
+
+        def _inspect_still(sf: Path) -> list[str]:
+            local_p: list[str] = []
             try:
                 with Image.open(sf) as im:
                     if im.size != exp_frame_size:
-                        problems.append(f"stills/{sf.name}: expected {exp_frame_size}, got {im.size}")
-                        continue
+                        return [f"stills/{sf.name}: expected {exp_frame_size}, got {im.size}"]
                     gray = np.asarray(im.convert("L"), dtype=np.float32)
                     if float(gray.std()) < 8.0:
-                        problems.append(f"stills/{sf.name}: frame looks blank/corrupt (luma std={gray.std():.1f})")
-                    # Channel 13 ('otona') body shots: check strictly inside the guaranteed core interior of the dark
-                    # frosted subtitle pill (x=390..690 always inside pill_w>=320 centered at 540; y=1234..1282 always
-                    # inside both y_center=1228 [1171..1285] and y_center=1288 [1231..1345]), preventing false positives
-                    # on sunlit shirts/bowls outside short 1-line gold quote pills while still catching missing backing.
+                        local_p.append(f"stills/{sf.name}: frame looks blank/corrupt (luma std={gray.std():.1f})")
                     if style_name == "otona" and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
                         band = gray[1336:1410, 390:690]
                         bright_mask = band >= 244.0
@@ -635,15 +645,31 @@ def check_cover_and_stills(
                             ])
                             med_bg = float(np.median(local_min[bright_mask]))
                             if med_bg > 140.0:
-                                problems.append(
+                                local_p.append(
                                     f"stills/{sf.name}: Channel 13 'otona' white subtitle lacks dark backing contrast (local min median={med_bg:.1f} > 140)"
                                 )
-                    # YuNet face-overlap guard on future renders (date >= 2026-12-30) when OpenCV face detector is available
-                    story_date = str((story_data or {}).get("date") or "")
-                    is_book_kotoba = style_name == "kotoba" and (
-                        str((story_data or {}).get("kicker") or "").strip().lower() in ("book", "心理の窓", "心の処方箋")
-                        or any("book_base" in str(q).lower() for q in ((story_data or {}).get("searches") or ()))
-                    )
+                    # Cinema v8.0 TikTok Right-Rail Subtitle Bleed Guard (9:16 body stills on date >= 2027-01-02):
+                    # Detects high-contrast white-on-black stroked text bleeding past x=950 into TikTok action buttons!
+                    if (
+                        exp_frame_size == (1080, 1920)
+                        and story_date >= "2027-01-02"
+                        and style_name in ("magazine", "fushi", "misuteri", "chiri", "kotoba", "otona")
+                        and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg"))
+                    ):
+                        rail = gray[1080:1460, 956:1066]
+                        # Subtitle ink signature: pure bright text (>=248) with adjacent thick dark outline (<=16)
+                        hi = rail >= 248.0
+                        if int(hi.sum()) > 1200:
+                            pad_r = np.pad(rail, 6, mode="edge")
+                            nbr_min = np.minimum.reduce([
+                                pad_r[6 + dy:6 + dy + rail.shape[0], 6 + dx:6 + dx + rail.shape[1]]
+                                for dy in (-6, 0, 6) for dx in (-6, 0, 6)
+                            ])
+                            stroked_ink = int(np.sum(hi & (nbr_min <= 16.0)))
+                            if stroked_ink >= 1400:
+                                local_p.append(
+                                    f"stills/{sf.name}: subtitle ink bleeds into TikTok right-rail UI zone x=956..1066 ({stroked_ink} stroked px)"
+                                )
                     if story_date >= "2026-12-30" and style_name in ("ura", "kotoba") and not is_book_kotoba and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
                         det_boxes = faces.find(im)
                         main_f = faces.main_faces(det_boxes or [])
@@ -653,15 +679,24 @@ def check_cover_and_stills(
                             fy_top_px = fb[1] * 1920.0
                             fy_mid_px = 0.5 * (fb[1] + fb[3]) * 1920.0
                             if style_name == "ura" and 0.22 <= fx_mid <= 0.78 and fy_top_px < 272.0:
-                                problems.append(
+                                local_p.append(
                                     f"stills/{sf.name}: Channel 5 'ura' top banner overlaps character forehead (face top y={fy_top_px:.0f}px < 272px)"
                                 )
                             elif style_name == "kotoba" and not has_upper_kotoba_face and 0.25 <= fx_mid <= 0.75 and 955.0 < fy_mid_px <= 1180.0:
-                                problems.append(
+                                local_p.append(
                                     f"stills/{sf.name}: Channel 12 'kotoba' face center dropped into lower caption zone (y={fy_mid_px:.0f}px > 955px; lock Upper-Third y=200..780)"
                                 )
             except Exception as exc:
-                problems.append(f"stills/{sf.name}: unreadable image ({exc})")
+                local_p.append(f"stills/{sf.name}: unreadable image ({exc})")
+            return local_p
+
+        if len(still_files) >= 3:
+            with ThreadPoolExecutor(max_workers=min(4, len(still_files))) as pool:
+                for res_p in pool.map(_inspect_still, still_files):
+                    problems.extend(res_p)
+        else:
+            for sf in still_files:
+                problems.extend(_inspect_still(sf))
 
     # Scan raw picked images in find_dir for stock watermarks or Channel 9 brand logos when RapidOCR is available
     if story_data and find_dir and (find_dir / "index.json").is_file():
@@ -750,7 +785,14 @@ def audit_single_render(
         else:
             problems.append(f"missing video.mp4 in {dist_dir}")
 
-    problems.extend(check_subtitles_srt(dist_dir / "subtitles.srt", story_data=story_data))
+    dur_known = 0.0
+    src_meta_p = dist_dir / "sources.json"
+    if src_meta_p.is_file():
+        try:
+            dur_known = float(json.loads(src_meta_p.read_text(encoding="utf-8")).get("duration_seconds") or 0.0)
+        except Exception:
+            dur_known = 0.0
+    problems.extend(check_subtitles_srt(dist_dir / "subtitles.srt", story_data=story_data, duration=dur_known))
     problems.extend(check_credits_and_sources(dist_dir, story_data=story_data, find_dir=find_dir))
     problems.extend(check_cover_and_stills(dist_dir, story_data=story_data, find_dir=find_dir, stills_override=stills_dir))
     # Cinema v5.1 TikTok Preflight Gate (broadcast loudness, Frame-0 motion, brightness, pacing, clean caption)

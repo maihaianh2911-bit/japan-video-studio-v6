@@ -1038,12 +1038,6 @@ def caption_chunks(line):
         return _jintai_v4_single_line_chunks(line)
     if style.kagaku or style.yasei or style.ura or style.okane or style.edo or style.shoku or style.jinja or style.tabi or getattr(style, "showa_cinema", False) or getattr(style, "kotoba", False) or getattr(style, "otona", False) or getattr(style, "chiri", False) or getattr(style, "misuteri", False) or style.layout == "magazine":
         return _kagaku_v4_punch_chunks(line)
-    if getattr(style, "kotoba", False):
-        from .jp_wrap import split_balanced_rows
-        return ["\n".join(split_balanced_rows(line, max_rows=3, max_chars_one=12, target_max_chars=11, strip_comma_at_break=False))]
-    if getattr(style, "otona", False) or getattr(style, "chiri", False):
-        from .jp_wrap import split_balanced_rows
-        return ["\n".join(split_balanced_rows(line, max_rows=3, max_chars_one=14, target_max_chars=14, strip_comma_at_break=False))]
     if is_clean_2tier_style() or style.yasei:
         return _kagaku_caption_chunks(line)
     cap_size = MAG_CAPTION_SIZE if style.layout == "magazine" else CAPTION_SIZE
@@ -1184,12 +1178,34 @@ def _magazine_highlight_spans(row: str) -> list[tuple[str, bool]]:
 
 def _draw_magazine_row(draw, cx: float, y_top: int, row: str, face, base_fill: str, accent_fill: str,
                        stroke_w: int = 0, precomputed_spans: list[tuple[str, bool]] | None = None):
-    """Draw one centered 'magazine' row with common ascender baseline so inline crimson keywords/numbers align seamlessly."""
+    """Draw one centered 'magazine' row with common ascender baseline (Skia sub-pixel AA when available)."""
     if not row:
         return
+    spans = precomputed_spans if precomputed_spans is not None else _magazine_highlight_spans(row)
+    from .skia_text import has_skia, render_multicolor_line_rgba
+    im_target = getattr(draw, "_image", None)
+    font_path = getattr(face, "path", "") or ""
+    f_size = int(getattr(face, "size", MAG_CAPTION_SIZE) or MAG_CAPTION_SIZE)
+    if has_skia() and im_target is not None and font_path and Path(font_path).is_file():
+        segs = tuple((seg, accent_fill if is_acc else base_fill) for seg, is_acc in spans if seg)
+        if segs:
+            line_im = render_multicolor_line_rgba(
+                segs, font_path, f_size,
+                stroke_fill=base_fill, stroke_width=max(0.0, float(stroke_w) * 0.6),
+                shadow_blur=0.0, shadow_offset=(0, 0), shadow_alpha=0, pad=10,
+            )
+            bbox = line_im.getbbox()
+            if bbox:
+                line_im = line_im.crop(bbox)
+            px = int(round(cx - line_im.width / 2.0))
+            py = int(round(y_top + max(0, (f_size - line_im.height) // 2)))
+            if im_target.mode == "RGBA":
+                im_target.alpha_composite(line_im, (max(0, px), max(0, py)))
+            else:
+                im_target.paste(line_im, (max(0, px), max(0, py)), line_im)
+            return
     asc_top = y_top - face.getbbox(row, anchor="la")[1]
     x = cx - face.getlength(row) / 2.0
-    spans = precomputed_spans if precomputed_spans is not None else _magazine_highlight_spans(row)
     for seg, is_accent in spans:
         col = accent_fill if is_accent else base_fill
         if stroke_w > 0:
@@ -5403,7 +5419,8 @@ def mix(first, second, share):
 
 
 def reading_weight(char):
-    """About how long a character takes to say, in morae: a kanji about two, a digit more, a comma a short pause."""
+    """Phonologically calibrated Japanese mora weight (Cinema v8.0): geminate `っ/ッ` = 1.0 full mora,
+    palatal glides `ゃゅょ...` = 0.25, digits = 1.45 (fixes 2.6x numeric over-weighting on years like 2026)."""
     if char in "「」『』（）()・ 　":
         return 0.0
     if char in "、，":
@@ -5411,11 +5428,13 @@ def reading_weight(char):
     if char in "。．！？!?…":
         return 0.8
     if char.isdigit():
-        return 2.6
+        return 1.45
     if "\u4e00" <= char <= "\u9fff" or char == "々":
         return 2.0
-    if char in "ゃゅょっぁぃぅぇぉャュョッァィゥェォ":
-        return 0.4
+    if char in "っッ":
+        return 1.0
+    if char in "ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ":
+        return 0.25
     return 1.0
 
 
@@ -7520,10 +7539,28 @@ def use_speaker(choice, beats=()):
     VOICE_CREDIT = voice_credit(choice, beats=beats)
 
 
+_FEMALE_VOICE_TOKENS = ("まお", "凛音エル", "No.7", "四国めたん", "冥鳴ひまり", "ずんだもん", "春日部つむぎ", "雨晴はう")
+
+
+def _voice_eq_chain() -> str:
+    """Gender-aware NHK broadcast voice EQ + soft sibilance de-esser (Cinema v8.0)."""
+    vc = str(VOICE_CREDIT or "")
+    is_female = bool(vc) and any(tok in vc for tok in _FEMALE_VOICE_TOKENS) and "青山龍星" not in vc and "阿井田" not in vc
+    if is_female:
+        return (
+            "highpass=f=110,equalizer=f=240:t=q:w=1.1:g=1.2,"
+            "equalizer=f=3800:t=q:w=1.8:g=-2.0,equalizer=f=7200:t=q:w=2.4:g=-2.2,"
+        )
+    return (
+        "highpass=f=75,equalizer=f=145:t=q:w=1.1:g=1.8,"
+        "equalizer=f=4200:t=q:w=1.8:g=-2.4,equalizer=f=6800:t=q:w=2.4:g=-1.8,"
+    )
+
+
 def loudness():
-    """Cinema v5.1 Broadcast Voice Chain (-14.5 LUFS, TP -1.5 dBTP, gentle safety limiter — zero +13.3dB noise pump).
-    Applies NHK Broadcast Voice EQ (warm 145Hz chest + soft -2.4dB 4.2kHz TTS de-harsh) before EBU R128 normalization."""
-    eq = "highpass=f=75,equalizer=f=145:t=q:w=1.1:g=1.8,equalizer=f=4200:t=q:w=1.8:g=-2.4,"
+    """Cinema v8.0 Broadcast Voice Chain (-14.5 LUFS, TP -1.5 dBTP, gentle safety limiter — zero +13.3dB noise pump).
+    Applies gender-aware NHK Broadcast Voice EQ + soft de-ess before EBU R128 normalization."""
+    eq = _voice_eq_chain()
     chain = eq + "loudnorm=I=-14.5:TP=-1.5:LRA=6"
     # Keep slight intentional boost (+0.0..+1.0 dB) when story sets voice > 1.0, never +13.3 dB brickwall slam
     if VOICE > 1.05:
@@ -7614,17 +7651,30 @@ UI_SWELL = (
     "aevalsrc=exprs='0.18*(0.6*sin(2*PI*523.25*t)+0.4*sin(2*PI*784*t))*sin(PI*t/0.34)*exp(-2.6*t)'"
     ":s=44100:d=0.34,highpass=f=420,aformat=sample_rates=44100:channel_layouts=mono"
 )
+# Cinema v8.0: Decoupled documentary harmonic bell (moved out of voice.wav onto [sfx_bus] so vocal EQ never touches it!)
+UI_DOC_CHIME = (
+    "aevalsrc=exprs='0.055*(0.62*sin(2*PI*528*t)+0.26*sin(2*PI*792*t)*exp(-1.2*t)+0.12*sin(2*PI*1056*t)*exp(-2.8*t))"
+    "*exp(-2.45*t)*min(1,t/0.038)*min(1,max(0,(1.65-t)/0.16))'"
+    ":s=44100:d=1.65,highpass=f=400,aformat=sample_rates=44100:channel_layouts=mono"
+)
+# Cinema v8.0: Warhammer-inspired cut-peaking rising air whoosh (zero sub-bass thud, peaks right on visual cut!)
+UI_CUT_WHOOSH = (
+    "aevalsrc=exprs='0.24*(2*random(0)-1)*pow(min(1,t/0.32),3)*exp(-max(0,t-0.32)/0.07)'"
+    ":s=44100:d=0.48,bandpass=f=1800:t=q:w=1.2,highpass=f=520,aformat=sample_rates=44100:channel_layouts=mono"
+)
 _SFX_SOURCES = {
     "pop": UI_POP,
     "whoosh": UI_WHOOSH,
     "chime": UI_CHIME,
     "tick": UI_TICK,
     "swell": UI_SWELL,
+    "doc_chime": UI_DOC_CHIME,
+    "cut_whoosh": UI_CUT_WHOOSH,
 }
 
 
 def sfx_graph(sfx_events):
-    """Build crisp high-passed (>420 Hz, zero sub-bass) studio micro-SFX (`whoosh`/`pop`/`chime`/`tick`/`swell`) ending in `[sfx_bus]`."""
+    """Build crisp high-passed (>400 Hz, zero sub-bass) studio micro-SFX (`whoosh`/`pop`/`chime`/`tick`/`swell`/`doc_chime`/`cut_whoosh`) ending in stereo `[sfx_bus]`."""
     cleaned = []
     last_t = -10.0
     for item in sorted(sfx_events or (), key=lambda x: float(x[0])):
@@ -7634,7 +7684,7 @@ def sfx_graph(sfx_events):
             continue
         cleaned.append((t, kind if kind in _SFX_SOURCES else "pop"))
         last_t = t
-        if len(cleaned) >= 14:
+        if len(cleaned) >= 18:
             break
     if not cleaned:
         return "", False
@@ -7646,31 +7696,32 @@ def sfx_graph(sfx_events):
         parts.append(f"{src},adelay={ms}:all=1[sx{idx}];")
         delayed_tags.append(f"[sx{idx}]")
     if len(delayed_tags) == 1:
-        parts.append(f"{delayed_tags[0]}anull[sfx_bus];")
+        parts.append(f"{delayed_tags[0]}aformat=sample_rates=44100:channel_layouts=stereo[sfx_bus];")
     else:
-        parts.append(f"{''.join(delayed_tags)}amix=inputs={len(delayed_tags)}:duration=longest:normalize=0[sfx_bus];")
+        parts.append(f"{''.join(delayed_tags)}amix=inputs={len(delayed_tags)}:duration=longest:normalize=0,aformat=sample_rates=44100:channel_layouts=stereo[sfx_bus];")
     return "".join(parts), True
 
 
 def music_args(music, duration, hits=(), sfx=()):
-    """Cinema v5.1/v6.2 Broadcast Vocal-First Audio Mixer (100% FFmpeg 6.1+ safe):
-    1. Applies NHK Voice EQ + zero-latency vocal compressor (+3 dB makeup at 44.1 kHz) BEFORE asplit/sidechain so
-       voice enters amix near -15.5 LUFS with zero sample-rate mismatch or 3s loudnorm lookahead deadlock.
-    2. Applies Vocal Pocket EQ (-3.5 dB @ 1.1 kHz, -2.5 dB @ 2.6 kHz, HPF 90 Hz, LPF 9.5 kHz) to BGM.
-    3. Keeps BGM cleanly 20-25 dB below voice (-36.5 to -35.0 LUFS, hard-capped <= -32.5 LUFS) with smooth
-       sidechain ducking (ratio 2.6, attack 35 ms, release 320 ms), optional high-passed studio UI SFX, and
-       aresample=44100 BEFORE alimiter=limit=0.80 so True Peak NEVER clips above -1.2 dBTP."""
+    """Cinema v8.0 Stereo Mid-Side Broadcast Vocal-First Audio Mixer (100% FFmpeg 6.1+ safe):
+    1. Applies gender-aware NHK Voice EQ + soft de-ess + zero-latency vocal compressor (+3 dB makeup at 44.1 kHz)
+       BEFORE sidechain so centered mono voice enters stereo mix near -15.5 LUFS.
+    2. Preserves FULL STEREO BGM width via Mid-Side (M/S) Vocal Pocket EQ: carves -4.0 dB @ 1.2 kHz and
+       -3.0 dB @ 2.8 kHz ONLY in the center Mid channel while keeping spacious stereo Side harmonics intact!
+    3. Dynamic `間` sidechain (`ratio=3.4, attack=18ms, release=580ms`): BGM breathes gently during pauses and
+       ducks cleanly under speech (`SNR05 >= 15 dB`), mixed with decoupled stereo `[sfx_bus]` and broadcast
+       `loudnorm=I=-14.5:TP=-1.5:LRA=6` (auto-upgraded to 2-pass `linear=true` in `news/sharded.py`!)."""
     if style.misuteri:
-        base_lufs = -36.5
-    elif style.kotoba or style.otona or style.fushi:
         base_lufs = -35.5
+    elif style.kotoba or style.otona or style.fushi:
+        base_lufs = -34.5
     elif style.chiri or style.kagaku or style.rekishi:
-        base_lufs = -35.0
+        base_lufs = -34.0
     else:
-        base_lufs = -35.0
+        base_lufs = -34.0
     ref_vol = 0.20 if style.yasei else 0.28
     vol_ratio = max(0.40, min(1.50, float(music.volume or ref_vol) / ref_vol))
-    level = min(-32.5, max(-40.0, base_lufs + 5.0 * math.log10(vol_ratio)))
+    level = min(-31.5, max(-39.5, base_lufs + 5.0 * math.log10(vol_ratio)))
     fade_out = max(0.0, duration - 2.4)
     start_sec = float(getattr(music, "start", 0) or 0.0)
     music_id_str = f"{getattr(music, 'path', '')} {getattr(music, 'title', '')}"
@@ -7679,25 +7730,30 @@ def music_args(music, duration, hits=(), sfx=()):
     voice_in = hit_graph(hits)
     sfx_chain, has_sfx = sfx_graph(sfx)
     voice_pre_eq = (
-        "highpass=f=75,equalizer=f=145:t=q:w=1.1:g=1.8,equalizer=f=4200:t=q:w=1.8:g=-2.4,"
+        f"{_voice_eq_chain()}"
         "acompressor=threshold=-20dB:ratio=2.2:attack=15:release=180:makeup=3dB,"
-        "aformat=sample_rates=44100:channel_layouts=mono"
+        "aformat=sample_rates=44100:channel_layouts=stereo"
     )
     is_tension_bgm = "kagaku-scifi-tension" in music_id_str
-    bgm_pocket_eq = (
-        "aformat=channel_layouts=mono,highpass=f=280,highpass=f=280,lowpass=f=9500,"
-        "equalizer=f=560:t=q:w=1.2:g=3.0,equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
+    bgm_pre = (
+        "aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=280,highpass=f=280,lowpass=f=9800,"
+        "equalizer=f=560:t=q:w=1.2:g=2.8"
         if is_tension_bgm
-        else "aformat=channel_layouts=mono,highpass=f=90,lowpass=f=9500,"
-             "equalizer=f=1100:t=q:w=1.2:g=-3.5,equalizer=f=2600:t=q:w=1.4:g=-2.5"
+        else "aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=85,lowpass=f=10500"
+    )
+    # True Stereo Mid-Side (M/S) Vocal Pocket: carve Mid (c0) around 1.2kHz & 2.8kHz, keep stereo Side (c1) spacious!
+    bgm_ms_pocket = (
+        f"[2:a]{bgm_pre},pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0-0.5*c1,channelsplit=channel_layout=stereo[bgm_m][bgm_s];"
+        "[bgm_m]equalizer=f=1200:t=q:w=1.2:g=-4.0,equalizer=f=2800:t=q:w=1.4:g=-3.0[bgm_m_eq];"
+        "[bgm_m_eq][bgm_s]join=inputs=2:channel_layout=stereo,pan=stereo|c0=c0+c1|c1=c0-c1,"
+        f"loudnorm=I={level:.1f}:TP=-8:LRA=9,aresample=44100,aformat=sample_rates=44100:channel_layouts=stereo,"
+        f"afade=t=in:st=0:d=0.30,afade=t=out:st={fade_out:.2f}:d=2.4,atrim=0:{duration:.2f}[bgm_raw];"
     )
     mix_inputs = "[v_main][music][sfx_bus]amix=inputs=3:duration=first:normalize=0," if has_sfx else "[v_main][music]amix=inputs=2:duration=first:normalize=0,"
     graph = (
         f"{voice_in}{sfx_chain}[voice]{voice_pre_eq},asplit=2[v_main][sc];"
-        f"[2:a]{bgm_pocket_eq},"
-        f"loudnorm=I={level:.1f}:TP=-8:LRA=9,aresample=44100,aformat=sample_rates=44100:channel_layouts=mono,"
-        f"afade=t=in:st=0:d=0.30,afade=t=out:st={fade_out:.2f}:d=2.4,atrim=0:{duration:.2f}[bgm_raw];"
-        "[bgm_raw][sc]sidechaincompress=threshold=0.03:ratio=2.6:attack=35:release=320:makeup=1[music];"
+        f"{bgm_ms_pocket}"
+        "[bgm_raw][sc]sidechaincompress=threshold=0.025:ratio=3.4:attack=18:release=580:makeup=1[music];"
         f"{mix_inputs}"
         "loudnorm=I=-14.5:TP=-1.5:LRA=6,aresample=44100,alimiter=limit=0.80:attack=2:release=50:level=disabled[mix]"
     )

@@ -143,9 +143,10 @@ def main() -> int:
     checks.append((
         "1280 - total_h // 2" in kot_sub_src
         and center_diff == 0 and lower_max > 180
-        and 'aivis_pitch = -0.08 if sp_aivis == "まお"' in voice_nar_src
+        and "aivis_pitch = 0.0" in voice_nar_src
+        and "tempoDynamicsScale" in voice_nar_src
         and voice.voice_name("voicevox:No.7/アナウンス") == ("No.7", "アナウンス"),
-        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched), deepens まお (-0.08) / 凛音エル (-0.04), and supports voicevox:No.7",
+        "K12 kotoba places subtitles cleanly in lower safe-zone (y~1280, face untouched), locks Aivis pitchScale=0.0 + tempoDynamicsScale, and supports voicevox:No.7",
     ))
 
     # 8. K01 `magazine` clean cover + warm newsprint #f5f1e8 + Broadcast -14.5 LUFS + SNR05 preflight gate
@@ -355,6 +356,45 @@ def main() -> int:
         and hasattr(chiri, "_CHIRI_PHOTO_RGB_CACHE")
         and hasattr(rekishi, "_REKISHI_PHOTO_RGB_CACHE"),
         "Cinema v8.0 Wave A locks 4-core Linux fork-sharded encoder, K12 FX.depth guard, clips tail cache, NumPy spherical shift & frozen-Photo caches",
+    ))
+
+    # 16. Cinema v8.0 Wave B: TTS user_dict + digit-boundary/wave-range/voiced-tail smoothing, Stereo M/S vocal pocket,
+    #     Skia seam-free multicolor, Katakana lock, Japanese OCR watermarks, black/freeze & click/dead-air Gate 4 Shield
+    from news import jp_wrap as _jpw, ocr_guard as _ocr, skia_text as _sk
+    _udict_p = ROOT / "data" / "tts_user_dict.json"
+    _sp_digit = voice._rekishi_aivis_spoken("41県で10〜20分、1県だけ太宰治と口裂け女が話題になった。", reading_map={"特殊語": "とくしゅご"})
+    _sp_rm = voice._rekishi_aivis_spoken("特殊語を確認する。", reading_map={"特殊語": "とくしゅご"})
+    # Voiced-tail click test: active tone [0..1.0s] followed by 0.25s silence padding -> voiced tail must taper cleanly
+    _vt_pcm = array.array("h", [10000] * 24000 + [0] * 6000).tobytes()
+    _vt_sm = array.array("h")
+    _vt_sm.frombytes(voice._smooth_pcm_edges(_vt_pcm, 24000))
+    _ms_src = inspect.getsource(render.music_args)
+    _sfx_b, _sfx_b_ok = render.sfx_graph([(1.0, "doc_chime"), (3.0, "cut_whoosh")])
+    _kata_spans = _jpw.atomic_phrases("グリーンランドとメルカトル図法の違い")
+    _ocr_pats = {lbl for lbl, _ in _ocr.STOCK_WATERMARK_PATTERNS}
+    _mc_im = _sk.render_multicolor_line_rgba((("前半", "#ffffff"), ("強調", "#ff6b6b")), "", 40)
+    _pf_bf_src = inspect.getsource(preflight.check_video_black_and_freeze)
+    _pf_snr_src = inspect.getsource(preflight.measure_audio_snr05)
+    _rk_hl_src = inspect.getsource(rekishi._draw_accent_highlighted_row)
+    checks.append((
+        _udict_p.is_file()
+        and "41県" in _sp_digit and "4いっけん" not in _sp_digit
+        and "10分から20分" in _sp_digit and "いっけんだけ" in _sp_digit
+        and "だざいおさむ" in _sp_digit and "くちさけおんな" in _sp_digit
+        and "とくしゅご" in _sp_rm
+        and abs(_vt_sm[23999]) < 400 and abs(_vt_sm[12000] - 10000) < 50
+        and render.reading_weight("っ") == 1.0 and render.reading_weight("ッ") == 1.0 and render.reading_weight("2") == 1.45
+        and "channelsplit=channel_layout=stereo[bgm_m][bgm_s]" in _ms_src
+        and "ratio=3.4:attack=18:release=580" in _ms_src
+        and _sfx_b_ok and "528*t" in _sfx_b and "1800" in _sfx_b
+        and any("グリーンランド" in tok for tok in _kata_spans)
+        and "写真AC/イラストAC" in _ocr_pats and "通信社透かし" in _ocr_pats
+        and _mc_im.width > 40
+        and "blackdetect" in _pf_bf_src and "freezedetect" in _pf_bf_src
+        and "click_count" in _pf_snr_src and "max_dead_air_s" in _pf_snr_src
+        and "for xi, ch, col in glyphs:" in _rk_hl_src
+        and hasattr(_sharded, "_upgrade_mux_loudnorm_2pass"),
+        "Cinema v8.0 Wave B locks TTS user_dict/digit-guard/voiced-tail fade, Stereo M/S pocket, Skia seam-free, Katakana lock, JP watermarks & Gate 4 black/freeze/click shield",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

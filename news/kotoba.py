@@ -688,7 +688,7 @@ def _cached_glass_pill_rows(clean: str, variant: str, fill_hex: str, keywords: t
 
 def _draw_glass_pill_caption(frame: Image.Image, text: str, variant: str, fill_hex: str, age: float,
                              reveal_share: float = 1.0, keywords: tuple[str, ...] = (),
-                             has_bottom_pill: bool = True) -> None:
+                             has_bottom_pill: bool = True, speaker_accent: tuple[int, int, int] | None = None) -> None:
     """Draw subtitle card for `otona` (`y_center = 1228..1288`) and `showa_cinema` (`y_center = 1366`)."""
     clean = (text or "").strip()
     if not clean:
@@ -719,6 +719,10 @@ def _draw_glass_pill_caption(frame: Image.Image, text: str, variant: str, fill_h
             outline=(212, 195, 163, 88),
             width=1,
         )
+        # Cinema v8.0: subtle 4px vertical speaker accent bar on 2-speaker K13 dialogues (warm amber vs cool slate-blue)
+        if speaker_accent is not None:
+            ar, ag, ab = speaker_accent
+            d.rounded_rectangle((6, 12, 10, pill_h - 12), radius=2, fill=(ar, ag, ab, 232))
 
     cur_y = 15
     for a_im in active_rows:
@@ -1241,14 +1245,20 @@ def _build_shot_timeline(beats, photos, intervals, captions, kicker: str = ""):
 
 
 def _line_style_table(beats, release):
-    """Build per-caption `(is_hook, fill_hex)` table aligned with `narration()` caption chunks."""
+    """Build per-caption `(is_hook, fill_hex, speaker_accent)` table aligned with `narration()` caption chunks."""
     from . import render as R
     extra = getattr(release, "extra", None) or {}
     yellows = extra.get("line_yellows") or ()
     variant = release.style
+    has_two_speakers = any(
+        bool(tok and str(tok).strip())
+        for b in beats
+        for tok in (getattr(b, "voice_roles", ()) or ())
+    )
     out = []
     for b_idx, beat in enumerate(beats):
         by = yellows[b_idx] if b_idx < len(yellows) else ()
+        v_roles = getattr(beat, "voice_roles", ()) or ()
         for l_idx, ln in enumerate(beat.lines):
             is_y = l_idx < len(by) and bool(by[l_idx])
             is_hook = (variant == "kotoba" and b_idx == 0 and l_idx == 0)
@@ -1258,8 +1268,13 @@ def _line_style_table(beats, release):
                 col = "#ffe066" if is_y else "#ffffff"
             else:
                 col = "#f4c87a" if is_y else "#f8f5ef"
+            sp_acc = None
+            if variant == "otona" and has_two_speakers:
+                rtok = str(v_roles[l_idx] if l_idx < len(v_roles) else "").strip().lower()
+                is_female_turn = (not rtok) or any(k in rtok for k in ("まお", "凛音", "no.7", "wife", "female", "woman", "妻", "女"))
+                sp_acc = (244, 200, 122) if is_female_turn else (147, 197, 253)
             for _ in R.caption_chunks(ln):
-                out.append((is_hook, col))
+                out.append((is_hook, col, sp_acc))
     return out
 
 
@@ -1540,7 +1555,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                 if captions[c_i].start - prev_c.end <= max_hold and (not is_kotoba or prev_c.end > book_cut_end + 0.05):
                     c_i = c_i - 1
             cap = captions[c_i]
-            _, fill_col = cap_styles[c_i] if c_i < len(cap_styles) else (False, "#ffffff")
+            _, fill_col, sp_acc = cap_styles[c_i] if c_i < len(cap_styles) else (False, "#ffffff", None)
             age = max(0.0, moment - cap.start)
             span = max(0.10, cap.end - cap.start)
             share = _read_share(getattr(cap, "marks", ()), clamp((age + 0.05) / span)) if moment < cap.end else 1.0
@@ -1551,7 +1566,10 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                     min_vis = max(0.0, book_cut_end - cap.start) if cap.start < book_cut_end else 0.0
                     _draw_book_story_caption(frame, cap.text, "#ffffff", age, keywords=story_keywords, span=span, min_visible_start=min_vis)
             else:
-                _draw_glass_pill_caption(frame, cap.text, variant, fill_col, age, reveal_share=share, keywords=story_keywords, has_bottom_pill=otona_pill_on)
+                _draw_glass_pill_caption(
+                    frame, cap.text, variant, fill_col, age, reveal_share=share,
+                    keywords=story_keywords, has_bottom_pill=otona_pill_on, speaker_accent=sp_acc,
+                )
         return frame
 
     cover_t = 0.04 if is_kotoba else min(1.2, duration * 0.15)

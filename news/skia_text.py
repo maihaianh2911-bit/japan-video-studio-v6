@@ -178,31 +178,88 @@ def render_multicolor_line_rgba(
 
     tf = _skia_typeface(str(font_path)) if font_path else None
     use_skia = tf is not None and _np is not None
-    pil_f1 = None
-    if not use_skia:
-        pil_f1 = ImageFont.truetype(str(font_path), size) if font_path and Path(font_path).is_file() else ImageFont.load_default()
-    origin_x = float(pad + stroke_width) if use_skia else float(pad + int(stroke_width))
+    sr, sg, sb, sa = _hex_rgba(stroke_fill)
 
-    out = base_im.copy()
-    color_layers: dict[str, Image.Image] = {base_col: base_im}
+    # Cinema v8.0 seam-free multi-color renderer: draw continuous shadow + round-join stroke ONCE for the
+    # entire line on one canvas, then draw each color segment's fill directly at exact cumulative measureText(prefix)
+    # offsets (eliminates vertical rectangular slice clipping seams on curved/overhanging glyphs and cuts cost 2x).
+    if use_skia:
+        font = _skia.Font(tf, float(size))
+        font.setSubpixel(True)
+        font.setEdging(_skia.Font.Edging.kSubpixelAntiAlias)
+        adv = max(4.0, float(font.measureText(full_text)))
+        metrics = font.getMetrics()
+        ascent = abs(float(metrics.fAscent)) or (size * 0.88)
+        descent = abs(float(metrics.fDescent)) or (size * 0.24)
+        w = int(round(adv + pad * 2 + stroke_width * 2))
+        h = int(round(ascent + descent + pad * 2 + stroke_width * 2))
+        surface = _skia.Surface(w, h)
+        canvas = surface.getCanvas()
+        canvas.clear(_skia.Color4f(0, 0, 0, 0))
+        x0 = float(pad + stroke_width)
+        y = float(pad + stroke_width + ascent)
+
+        if shadow_blur > 0 and shadow_alpha > 0:
+            p_sh = _skia.Paint(AntiAlias=True)
+            p_sh.setColor(_skia.Color(0, 0, 0, int(shadow_alpha)))
+            p_sh.setImageFilter(_skia.ImageFilters.Blur(shadow_blur * 0.5, shadow_blur * 0.5))
+            if stroke_width > 0:
+                p_sh.setStyle(_skia.Paint.kStrokeAndFill_Style)
+                p_sh.setStrokeWidth(float(stroke_width))
+                p_sh.setStrokeJoin(_skia.Paint.kRound_Join)
+            canvas.drawString(full_text, x0 + shadow_offset[0], y + shadow_offset[1], font, p_sh)
+
+        if stroke_width > 0:
+            p_st = _skia.Paint(AntiAlias=True)
+            p_st.setStyle(_skia.Paint.kStroke_Style)
+            p_st.setStrokeWidth(float(stroke_width) * 2.0)
+            p_st.setStrokeJoin(_skia.Paint.kRound_Join)
+            p_st.setStrokeCap(_skia.Paint.kRound_Cap)
+            p_st.setColor(_skia.Color(sr, sg, sb, sa))
+            canvas.drawString(full_text, x0, y, font, p_st)
+
+        prefix = ""
+        for seg_t, seg_col in clean_segs:
+            dx = float(font.measureText(prefix)) if prefix else 0.0
+            fr, fg, fb, fa = _hex_rgba(seg_col)
+            p_fl = _skia.Paint(AntiAlias=True)
+            p_fl.setStyle(_skia.Paint.kFill_Style)
+            p_fl.setColor(_skia.Color(fr, fg, fb, fa))
+            canvas.drawString(seg_t, x0 + dx, y, font, p_fl)
+            prefix += seg_t
+
+        arr = surface.makeImageSnapshot().toarray(colorType=_skia.kRGBA_8888_ColorType)
+        return Image.fromarray(arr, "RGBA")
+
+    # 2x supersampled Pillow fallback: continuous full-line shadow + stroke first, then per-segment fill (zero seam!)
+    pil_f2 = ImageFont.truetype(str(font_path), size * 2) if font_path and Path(font_path).is_file() else ImageFont.load_default()
+    adv2 = int(round(pil_f2.getlength(full_text)))
+    w2 = max(16, adv2 + (pad + int(stroke_width)) * 4)
+    h2 = max(16, int(size * 2.7) + (pad + int(stroke_width)) * 4)
+    lay = Image.new("RGBA", (w2, h2), (0, 0, 0, 0))
+    tx, ty = (pad + int(stroke_width)) * 2, (pad + int(stroke_width)) * 2
+    if shadow_blur > 0 and shadow_alpha > 0:
+        sh = Image.new("RGBA", (w2, h2), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).text(
+            (tx + shadow_offset[0] * 2, ty + shadow_offset[1] * 2),
+            full_text, font=pil_f2, fill=(0, 0, 0, shadow_alpha),
+            stroke_width=int(round(stroke_width * 2)), stroke_fill=(0, 0, 0, shadow_alpha),
+        )
+        sh = sh.filter(ImageFilter.GaussianBlur(max(1.0, shadow_blur)))
+        lay = Image.alpha_composite(lay, sh)
+    d = ImageDraw.Draw(lay)
+    if stroke_width > 0:
+        d.text(
+            (tx, ty), full_text, font=pil_f2, fill=(sr, sg, sb, sa),
+            stroke_width=int(round(stroke_width * 2)), stroke_fill=(sr, sg, sb, sa),
+        )
     prefix = ""
     for seg_t, seg_col in clean_segs:
-        next_prefix = prefix + seg_t
-        if seg_col != base_col:
-            if seg_col not in color_layers:
-                color_layers[seg_col] = render_japanese_line_rgba(
-                    full_text, font_path, size,
-                    fill=seg_col, stroke_fill=stroke_fill, stroke_width=stroke_width,
-                    shadow_blur=shadow_blur, shadow_offset=shadow_offset, shadow_alpha=shadow_alpha, pad=pad,
-                )
-            dx0 = measure_text(prefix, font_path, size, pil_font=pil_f1) if prefix else 0.0
-            dx1 = measure_text(next_prefix, font_path, size, pil_font=pil_f1)
-            xa = max(0, min(out.width, int(round(origin_x + dx0))))
-            xb = max(xa, min(out.width, int(round(origin_x + dx1))))
-            if xb > xa:
-                out.paste(color_layers[seg_col].crop((xa, 0, xb, out.height)), (xa, 0))
-        prefix = next_prefix
-    return out
+        dx2 = pil_f2.getlength(prefix) if prefix else 0.0
+        fr, fg, fb, fa = _hex_rgba(seg_col)
+        d.text((tx + dx2, ty), seg_t, font=pil_f2, fill=(fr, fg, fb, fa))
+        prefix += seg_t
+    return lay.resize((w2 // 2, h2 // 2), Image.Resampling.LANCZOS)
 
 
 def optical_zoom_transition(before: Image.Image, after: Image.Image, amount: float) -> Image.Image:

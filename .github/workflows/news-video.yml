@@ -632,6 +632,15 @@ jobs:
           done
           if [[ -n "$USED_DOCKER" ]]; then docker logs voicevox || true; else cat "${RUNNER_TEMP:-/tmp}/voicevox.log" || true; fi
           exit 1
+      - name: Bộ nhớ đệm dòng TTS (Per-Line SHA-256 Cache)
+        if: steps.plan.outputs.stage == 'render' || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/news-tts
+          key: news-tts-v8-${{ hashFiles('data/tts_user_dict.json') }}-${{ matrix.story || matrix.mode }}
+          restore-keys: |
+            news-tts-v8-${{ hashFiles('data/tts_user_dict.json') }}-
+            news-tts-v8-
       - name: Bộ nhớ đệm AivisSpeech 1.3.1 (Base Engine + BERT)
         if: steps.plan.outputs.aivis == 'yes'
         uses: actions/cache@v4
@@ -712,7 +721,7 @@ jobs:
                           raise
           PY
           find "$AV_DATA" -name "aivm_infos_cache.json" -delete 2>/dev/null || true
-          RUNNER_TRACKING_ID="" XDG_DATA_HOME="$XDG_DATA_HOME" nohup "$AV_BIN" --host 127.0.0.1 --port 10101 \
+          RUNNER_TRACKING_ID="" XDG_DATA_HOME="$XDG_DATA_HOME" nohup "$AV_BIN" --host 127.0.0.1 --port 10101 --cpu_num_threads 2 \
             </dev/null >"${RUNNER_TEMP:-/tmp}/aivisspeech.log" 2>&1 &
           for attempt in $(seq 1 90); do
             if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,os,sys; req={x.strip() for x in os.environ.get('AIVIS_NAMES','').split(',') if x.strip()}; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if (req.issubset(names) if req else bool(names)) else 1)" 2>/dev/null; then

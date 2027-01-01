@@ -203,6 +203,8 @@ EXPLICIT_LOCKED_RE = re.compile(
     r"|(?:建て|捨て|当て|育て|混ぜ|並べ|比べ|調べ|食べ|着せ|見せ|乗り|切り|すり|駆け|寝|老け|抱え|抑え|支え|備え|変え|伝え|考え|重ね|続け|抜け|開け|閉め|止め|集め|始め|決め|温め|冷め|見|出)"
     r"[一-龥々]{1,2}[ぁ-ん]{0,5}"
     r"|[一-龥々]{1,2}[いきぎしちびみり][一-龥々]{1,2}[ぁ-ん]{0,5}"
+    # Cinema v8.0: Lock Katakana loanwords (`グリーンランド`, `メルカトル`, `ナポレオン`, `コンテキスト`) intact
+    r"|[ァ-ヴー]{3,16}"
 )
 # Consecutive kanji compounds + optional polite prefix & okurigana (trimmed before any explicit locked span).
 KANJI_LOCKED_RE = re.compile(

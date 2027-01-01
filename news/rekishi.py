@@ -1348,7 +1348,18 @@ def build_live_3d_relief_plate(box: tuple[float, float, float, float], region: s
     ao = 1.0 - 0.30 * np.clip(slope / (math.pi * 0.38), 0.0, 1.0)
     hs = np.clip((0.60 * _sh(315.0, 35.0) + 0.24 * _sh(270.0, 26.0) + 0.16 * _sh(50.0, 58.0)) * ao, 0.0, 1.0)
 
-    h_norm = np.clip(elev / (580.0 if is_jp else 1450.0), 0.0, 1.0)[..., None]
+    if is_jp:
+        h_norm = np.clip(elev / 580.0, 0.0, 1.0)[..., None]
+    else:
+        # Cinema v8.0: Dynamic 2nd-98th percentile contrast normalization on non-JP world maps so flat plains
+        # (e.g. Russia/Europe) keep crisp relief gradation instead of uniform dark lowlands!
+        valid_el = elev[~nodata & (elev > -50.0)]
+        if valid_el.size >= 64:
+            p_lo, p_hi = float(np.percentile(valid_el, 2)), float(np.percentile(valid_el, 98))
+            span_el = max(180.0, p_hi - p_lo)
+            h_norm = np.clip((elev - p_lo) / span_el, 0.0, 1.0)[..., None]
+        else:
+            h_norm = np.clip(elev / 1450.0, 0.0, 1.0)[..., None]
     low_c = np.array([34.0, 36.0, 34.0] if is_jp else [34.0, 48.0, 46.0], dtype=np.float32)
     mid_c = np.array([58.0, 74.0, 50.0] if is_jp else [72.0, 78.0, 68.0], dtype=np.float32)
     hi_c = np.array([168.0, 136.0, 86.0] if is_jp else [174.0, 150.0, 114.0], dtype=np.float32)
@@ -1857,13 +1868,18 @@ def _draw_accent_highlighted_row(
                 mask[k] = True
             pos = at + len(hw)
 
-    for i, ch in enumerate(row):
-        xi = x0 + font_obj.getlength(row[:i])
-        col = (*accent_rgb, alpha) if mask[i] else (*base_rgb, alpha)
+    # Cinema v8.0: Strict 2-pass shadow+stroke THEN fill so glyph (i+1)'s black outline NEVER overlaps glyph i's fill!
+    glyphs = [
+        (x0 + font_obj.getlength(row[:i]), ch, (*accent_rgb, alpha) if mask[i] else (*base_rgb, alpha))
+        for i, ch in enumerate(row)
+    ]
+    for xi, ch, _ in glyphs:
         draw.text((xi, y_base + 4), ch, font=font_obj, fill=(0, 0, 0, int(alpha * 0.80)), anchor="ls",
                   stroke_width=stroke_w + 3, stroke_fill=(0, 0, 0, int(alpha * 0.80)))
-        draw.text((xi, y_base), ch, font=font_obj, fill=col, anchor="ls",
+        draw.text((xi, y_base), ch, font=font_obj, fill=(5, 7, 12, int(alpha * 0.96)), anchor="ls",
                   stroke_width=stroke_w, stroke_fill=(5, 7, 12, int(alpha * 0.96)))
+    for xi, ch, col in glyphs:
+        draw.text((xi, y_base), ch, font=font_obj, fill=col, anchor="ls")
 
 
 _HOOK_OVERLAY_CACHE: dict[tuple, Image.Image] = {}
@@ -2466,12 +2482,12 @@ def chapter_leads_of(release) -> tuple[float, ...]:
     return tuple(out)
 
 
-def _rekishi_ffmpeg_cmd(wav: Path, release, duration: float, out_mp4: Path) -> list[str]:
+def _rekishi_ffmpeg_cmd(wav: Path, release, duration: float, out_mp4: Path, sfx=()) -> list[str]:
     from . import render as R
     R.use_style("rekishi")
     R.use_voice(getattr(release, "voice", 2.4) or 2.4)
     music = getattr(release, "music", None)
-    inputs, mapping = R.music_args(music, duration) if music else ([], [])
+    inputs, mapping = R.music_args(music, duration, sfx=sfx) if music else ([], [])
     kbps = min(3200, R.video_kbps(duration))
     if R._has_nvenc():
         v_args = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "20",
@@ -2508,7 +2524,13 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
     cov_16x9.save(out / "cover.jpg", quality=93)
 
     duration = intervals[-1][1]
-    cmd = _rekishi_ffmpeg_cmd(wav, release, duration, out / "video.mp4")
+    # Cinema v8.0: Route 1.7s Chapter Card temple chimes onto decoupled [sfx_bus] (keeps voice.wav pure speech!)
+    chime_sfx = [
+        (intervals[s_i][0], "doc_chime")
+        for s_i in range(len(beats))
+        if s_i < len(intervals) and engine.chapter_lead_seconds(s_i) > 0.0
+    ]
+    cmd = _rekishi_ffmpeg_cmd(wav, release, duration, out / "video.mp4", sfx=chime_sfx)
     scene_fade = 0.24
     total_frames = math.ceil(duration * FPS)
     bg_dark_frame = Image.new("RGB", (W, H), engine.theme["bg"])
