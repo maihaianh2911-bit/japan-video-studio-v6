@@ -657,6 +657,71 @@ def main() -> int:
         "v8.0 Wave A Lock: Two-Tier Triage & panel_mode preserved, side_by_side qc_video fallback, stills-gate Batch-2 + exact fonts, sparse gate5, daily cleanup & per-voice Aivis cache",
     ))
 
+    # 40. v8.0 Wave C Lock: Gate 2 v8 (4W+5J, swap rotation, anti-LAW-12 rollback, SWAP_TOPIC), Gate 3 memory, Gate 5 full-res + fatal_flaws=0,
+    #     Gate 6 symmetric [-1.5, +1.5] + Cohen's kappa + hot/cold split, compile_story.py, topic_radar.py & Release MP4 archive
+    from tools import compile_story as cstory, topic_radar as tradar
+    stw_v8_src = (ROOT / "tools" / "script_tournament_workflow.py").read_text(encoding="utf-8")
+    compile(stw_v8_src, "script_tournament_workflow.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    t_v8 = kit.prepare_tournament_spec(
+        [{"channel_id": ch, "topic_brief": f"v8 テスト {ch}", "fact_pack": "一次資料: 1868年確認済"} for ch in sorted(expected_channels)],
+        mode="v8",
+    )
+    img_qc_mem = kit.build_image_qc_prompt("K11", Path("sheet.jpg"), "世界地図の錯覚")
+    with tempfile.TemporaryDirectory() as td_c:
+        td_cp = Path(td_c)
+        # Verify Short 9:16 stills_sheet.jpg injection & Long 16:9 FPS=0.5 medium
+        k01_d = td_cp / "K01"
+        k01_d.mkdir()
+        (k01_d / "cover.jpg").write_bytes(b"x")
+        (k01_d / "stills_sheet.jpg").write_bytes(b"x")
+        (k01_d / "video.mp4").write_bytes(b"x")
+        p_k01 = kit.build_blind_persona_prompt("K01", k01_d, "k01_sato_kenichi", "政治・皇室", "anchor", "本文", "cap", format_kind="short_9x16", duration_s=64.0)
+        d_k08 = kit.build_blind_director_prompt("K08", k01_d, "日本史", "anchor", "本文", "cap", format_kind="long_16x9", channel_id="K08", objective={"duration_s": 420.0})
+        # Symmetric calibration + kappa + hot/cold prune
+        harsh_mem = {"batches": [{"batch_id": f"b{i}"} for i in range(8)], "channel_pitfall_memory": {"K01": [f"p{i}" for i in range(7)]}}
+        pr_res = kit.prune_calibration_memory(harsh_mem, max_hot_batches=6, max_pitfalls_per_channel=5, archive_path=td_cp / "ARC.json")
+        # compile_story.py smoke test
+        st_c, cap_c, _ = cstory.compile_channel_story(
+            "K12",
+            {
+                "final_title_ja": "優しい人ほど黙る理由",
+                "final_cover_headline_ja": "優しい人ほど\n黙る理由",
+                "final_script_ja": "本当に優しい人ほど、怒鳴りません。静かに距離を置きます。",
+                "final_caption_ja": "心当たりありませんか？\n#心理 #人間関係 #言葉 #大人",
+                "tts_reading_map": {"距離": "きょり"},
+            },
+            date_str="2027-01-02",
+            slug="2027-01-02-kenh12-test",
+        )
+        # topic_radar.py dedup test
+        rad_res = tradar.audit_candidates(
+            [
+                {"channel_id": "K01", "topic_brief": "佐藤栄作 沖縄返還 核抜き密約"},
+                {"channel_id": "K01", "topic_brief": "明治時代の全く新しい鉄道建設秘話"},
+            ],
+            existing=[{"source": "DA-LAM.md", "channel": "K01", "title": "K01 佐藤栄作と沖縄返還の密約"}],
+        )
+        checks.append((
+            t_v8["mode"] == "v8"
+            and sum(len(c["writers"]) for c in t_v8["channels"]) == 36
+            and sum(len(c["judges"]) for c in t_v8["channels"]) == 45
+            and "1868年確認済" in t_v8["channels"][0]["writers"][0]["prompt"]
+            and "過去の実測失敗" in img_qc_mem
+            and kit.PERSONA_VERDICT_SCHEMA["properties"]["fatal_flaws"]["minItems"] == 0
+            and "polish_suggestions" in kit.PERSONA_VERDICT_SCHEMA["properties"]
+            and "stills_sheet.jpg" in p_k01
+            and "FPS=0.5" in d_k08 and "MediaResolution='medium'" in d_k08
+            and "label_map" in stw_v8_src and "ANTI_LAW12_DUEL_SCHEMA" in stw_v8_src
+            and "SWAP_TOPIC_TO_GATE_1" in stw_v8_src and "Giỏ A" not in stw_v8_src
+            and pr_res["archived_count"] == 2 and len(harsh_mem["batches"]) == 6
+            and len(harsh_mem["channel_pitfall_memory"]["K01"]) == 5 and (td_cp / "ARC.json").is_file()
+            and st_c["style"] == "kotoba" and st_c["tts_reading_map"] == {"距離": "きょり"} and "#心理" in cap_c
+            and rad_res["rejected_count"] == 1 and rad_res["accepted_count"] == 1
+            and "gh release upload" in wf_src and "gh\", \"release\", \"download" in g5_src
+            and "releases/tags/batch-" in deliv_src,
+            "v8.0 Wave C Lock: Gate 2 v8 (4W+5J, swap rotation, anti-LAW-12, SWAP_TOPIC), Gate 3 memory, Gate 5 full-res+stills, Gate 6 symmetric/kappa/hot-cold, compile_story, topic_radar & Release archive",
+        ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

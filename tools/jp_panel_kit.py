@@ -633,7 +633,8 @@ PERSONA_VERDICT_SCHEMA: dict[str, Any] = {
         "would_share": {"type": "boolean"},
         "would_comment": {"type": "boolean"},
         "predicted_jp_comment": {"type": "string"},
-        "fatal_flaws": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "fatal_flaws": {"type": "array", "items": {"type": "string"}, "minItems": 0},
+        "polish_suggestions": {"type": "array", "items": {"type": "string"}},
         "audio_flaws": {"type": "array", "items": {"type": "string"}},
         "visual_flaws": {"type": "array", "items": {"type": "string"}},
         "script_caption_flaws": {"type": "array", "items": {"type": "string"}},
@@ -719,12 +720,37 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
     rms = np.sqrt(np.mean(framed * framed, axis=1) + 1e-12)
     rms_db = 20.0 * np.log10(rms + 1e-12)
 
-    non_silent = rms_db[rms_db > -75.0]
-    if len(non_silent) < 8:
+    nz = np.flatnonzero(rms_db > -75.0)
+    if len(nz) < 8:
         non_silent = rms_db
+        interior = rms_db
+    else:
+        non_silent = rms_db[nz]
+        interior = rms_db[nz[0] : nz[-1] + 1]
     speech_db = float(np.percentile(non_silent, 85))
-    bed_floor_db = float(np.percentile(non_silent, 5))
+    bed_floor_db = float(np.percentile(interior, 5))
     snr_db = speech_db - bed_floor_db
+
+    # Unified Gate 4/Gate 5 dead-air & digital click metrics (exact parity with tools/tiktok_preflight.py)
+    max_dead_f, cur_dead = 0, 0
+    for val in interior:
+        if val <= -62.0:
+            cur_dead += 1
+            if cur_dead > max_dead_f:
+                max_dead_f = cur_dead
+        else:
+            cur_dead = 0
+    max_dead_air_s = round(max_dead_f * 0.1, 2)
+    click_count = 0
+    if len(samples) >= 320:
+        d2 = np.abs(samples[2:] - 2.0 * samples[1:-1] + samples[:-2])
+        c_hop = 800
+        n_c = len(d2) // c_hop
+        if n_c > 0:
+            d2_w = d2[: n_c * c_hop].reshape(n_c, c_hop)
+            s_w = samples[1 : 1 + n_c * c_hop].reshape(n_c, c_hop)
+            w_rms = np.sqrt(np.mean(s_w * s_w, axis=1) + 1e-8)
+            click_count = int(np.sum(np.max(d2_w, axis=1) > np.maximum(0.35, w_rms * 8.0)))
 
     bed_mask = rms_db <= (bed_floor_db + 3.0)
     bed_frames = framed[bed_mask]
@@ -741,6 +767,8 @@ def _measure_pcm_snr_and_hiss(video_path: Path, ffmpeg_bin: str) -> dict[str, fl
         "speech_to_bed_snr_db": round(snr_db, 2),
         "bed_hf_hiss_ratio": round(hf_e / total_e, 4),
         "bed_low_drone_ratio": round(low_drone_e / total_e, 4),
+        "click_count": click_count,
+        "max_dead_air_s": max_dead_air_s,
     }
 
 
@@ -892,6 +920,10 @@ def analyze_video_objective(
         flags.append(
             f"AUDIO_LOW_SNR_NOISE_RISK (SNR05={pcm['speech_to_bed_snr_db']:.1f} dB < 13.0 dB, bed={pcm['bed_floor_rms_db']:.1f} dBFS)"
         )
+    if pcm and pcm.get("click_count", 0) >= 12:
+        flags.append(f"AUDIO_CLICK_STORM ({pcm['click_count']} digital PCM clicks >= 12)")
+    if pcm and eff_fmt != "long_16x9" and pcm.get("max_dead_air_s", 0.0) > 3.2:
+        flags.append(f"AUDIO_DEAD_AIR ({pcm['max_dead_air_s']:.1f}s interior silence > 3.2s)")
     if eff_fmt != "long_16x9" and motion.get("delta_0_06s", 99.0) < 0.85:
         flags.append(f"FRAME0_STATIC_FREEZE (delta_0_06s={motion['delta_0_06s']})")
     if eff_fmt == "short_9x16" and dur > 74.5:
@@ -1070,51 +1102,50 @@ def build_blind_persona_prompt(
             stills_sheet = (packet_dir / "stills" / "sheet.jpg").resolve()
         sheet_step = (
             f"   ※ 高精細スチル一覧 `{stills_sheet}`（ImageOptions: MediaResolution='high'）も同時に開き、"
-            "章カード（第一章〜第五章）の有無や立体地形図の小文字・漢字表記（例: `立体地形図`）を低解像度プロキシの誤認なく正確に確認せよ。\n"
-            if (format_kind == "long_16x9" and stills_sheet.is_file())
+            "小文字・字幕の漢字表記・クレジット余白・画像品質をプロキシ解像度の誤認なく正確に確認せよ。\n"
+            if stills_sheet.is_file()
             else ""
         )
         if format_kind == "long_16x9":
             if duration_s > 0 and duration_s <= 210.0:
                 mid_end_ms = max(30000, int(round(duration_s * 1000)))
-                mid_fps = min(0.25, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                mid_fps = min(0.5, max(0.25, round(90.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3)))
                 media_steps = (
-                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.5・空白0秒）】\n"
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編高精細カバー v8.0・空白0秒）】\n"
                     + cov_step
                     + sheet_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                    + f"3. `read_file` で本編後半 `{video_path}`（25000〜{mid_end_ms}ms, FPS={mid_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を最後まで隙間なく確認せよ。\n"
+                    + f"3. `read_file` で本編後半 `{video_path}`（25000〜{mid_end_ms}ms, FPS={mid_fps}, ContentLayers=['frames', 'audio'], MediaResolution='medium'）を最後まで隙間なく確認せよ。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
             else:
                 end_ms = max(220000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 540000
-                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                late_fps = min(0.5, max(0.3, round(100.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
                 tail_start_ms = max(210000, end_ms - 20000)
                 media_steps = (
-                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編フルカバー v7.5・空白0秒）】\n"
+                    "【必須の視聴手順 — テキストだけで採点してはいけません（全編高精細カバー v8.0・空白0秒）】\n"
                     + cov_step
                     + sheet_step
                     + f"2. `read_file` で冒頭フック `{video_path}`（0〜25000ms）を映像＋音声つきで視聴せよ：\n"
                     "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 25000, 'FPS': 1, 'MediaResolution': 'medium'}`\n"
-                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.25, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
-                    + f"4. `read_file` で後半 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='low'）を確認せよ。\n"
-                    + f"5. `read_file` で結末20秒 `{video_path}`（{tail_start_ms}〜{end_ms}ms, FPS=1, ContentLayers=['frames', 'audio'], MediaResolution='low'）を必ず確認し、最終文の完走と余韻まで正確に判定せよ（FPS<1による末尾切捨て誤認を防止）。\n"
+                    + f"3. `read_file` で前半〜中盤 `{video_path}`（25000〜210000ms, FPS=0.5, ContentLayers=['frames', 'audio'], MediaResolution='medium'）を確認せよ（0:25〜3:30を隙間なく網羅）。\n"
+                    + f"4. `read_file` で後半 `{video_path}`（210000〜{end_ms}ms, FPS={late_fps}, ContentLayers=['frames', 'audio'], MediaResolution='medium'）を確認せよ。\n"
+                    + f"5. `read_file` で結末20秒 `{video_path}`（{tail_start_ms}〜{end_ms}ms, FPS=1, ContentLayers=['frames', 'audio'], MediaResolution='medium'）を必ず確認し、最終文の完走と余韻まで正確に判定せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
                 )
         else:
             short_end_ms = max(15000, int(math.ceil(duration_s)) * 1000) if duration_s > 0 else 78000
-            is_critical = p.get("archetype") == "critical_factchecker"
-            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.2, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
-            body_res = "medium" if is_critical else "low"
+            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.25, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
             media_steps = (
                 "【必須の視聴手順 — テキストだけで採点してはいけません】\n"
                 + cov_step
+                + sheet_step
                 + f"2. `read_file` で実際の動画 `{video_path}` の**最初の10秒（0〜10000ms）を映像＋音声つき**で必ず見聞きせよ：\n"
                 "   `VideoOptions={'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}`\n"
                 + f"3. 続いて `{video_path}` の**本編（10000ms〜{short_end_ms}ms）**も映像＋音声つきで確認せよ：\n"
-                + f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': '{body_res}'}}`\n"
-                + "※ 重要: 上記3つの `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
+                + f"   `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': 'medium'}}`\n"
+                + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、シェルコマンドやPython解析は一切実行せず、確認完了後ただちに `finish` ツールでJSONを返せ。\n"
             )
 
     cal_block = f"\n【過去の校正メモ】\n{calibration_notes}\n" if calibration_notes else ""
@@ -1143,7 +1174,7 @@ def build_blind_persona_prompt(
    - 6.0〜7.4点: 悪くはないが中盤で飽きる・保存やコメントの決め手に欠ける。
    - 7.5〜8.4点: 普通に面白く最後まで見る。バズ候補。
    - 8.5〜9.5点: 思わずいいね・保存・コメント・LINE共有したくなる完成度。
-3. **最低2つ以上（推奨3つ）の具体的な致命的／減点ポイント（秒数・画面部位・具体的な日本語フレーズ）を必ず挙げよ**。
+3. **本当の致命的欠陥だけを `fatal_flaws` に挙げよ（完ぺきな8.8点以上の動画で欠陥を捏造するな：`fatal_flaws=[]` も可）。代わりに改善の余地・磨き込み提案は必ず1つ以上 `polish_suggestions` に具体記載せよ**。
 4. **日本語の違和感（翻訳調・ChatGPT臭・漢字読みミス・誤植）**を0〜10で厳格に採点せよ（0=完全ネイティブ、10=不自然なAI）。
 5. **もし本当にコメント欄を開くなら書くであろうリアルな日本語コメント**を1文で書け（書く気が起きなければ `""`）。
 {cal_block}{ch_mem_block}
@@ -1193,42 +1224,43 @@ def build_blind_director_prompt(
             stills_sheet = (packet_dir / "stills" / "sheet.jpg").resolve()
         sheet_step = (
             f"   ※ 高精細スチル一覧 `{stills_sheet}`（ImageOptions: MediaResolution='high'）も必ず並列で開き、"
-            "章カード（第一章〜第五章）の存在・3D地図ヘッダー漢字（`立体地形図`等）を高解像度で裏付け確認せよ（低FPSプロキシによる誤認を根絶）。\n"
-            if (format_kind == "long_16x9" and stills_sheet.is_file())
+            "章カード・地図ヘッダー漢字・字幕の切れ/被り・画像品質を高解像度で裏付け確認せよ（プロキシ誤認を根絶）。\n"
+            if stills_sheet.is_file()
             else ""
         )
         if format_kind == "long_16x9":
             if dur_s > 0 and dur_s <= 210.0:
                 mid_end_ms = max(30000, int(round(dur_s * 1000)))
-                mid_fps = min(0.25, round(54.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3))
+                mid_fps = min(0.5, max(0.25, round(90.0 / max(1.0, (mid_end_ms - 25000) / 1000.0), 3)))
                 watch_spec = (
                     cov_step
                     + sheet_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-                    + f"3. `read_file` で `{video_path}` の本編25000〜{mid_end_ms}ms（FPS={mid_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を最後まで検品せよ。\n"
+                    + f"3. `read_file` で `{video_path}` の本編25000〜{mid_end_ms}ms（FPS={mid_fps}, ContentLayers=['frames','audio'], MediaResolution='medium'）を最後まで検品せよ。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
             else:
                 end_ms = max(220000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 540000
-                late_fps = min(0.25, max(0.15, round(54.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
+                late_fps = min(0.5, max(0.3, round(100.0 / max(1.0, (end_ms - 210000) / 1000.0), 3)))
                 tail_start_ms = max(210000, end_ms - 20000)
                 watch_spec = (
                     cov_step
                     + sheet_step
                     + f"2. `read_file` で `{video_path}` の冒頭0〜25000ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
-                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.25, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴（0:25〜3:30を隙間なく検品）。\n"
-                    + f"4. `read_file` で `{video_path}` の後半210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴。\n"
-                    + f"5. `read_file` で `{video_path}` の結末20秒{tail_start_ms}〜{end_ms}ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='low'）を視聴し、最終文の完走と余韻まで正確に検品せよ（FPS<1による末尾切捨て誤認を防止）。\n"
+                    + f"3. `read_file` で `{video_path}` の前半〜中盤25000〜210000ms（FPS=0.5, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴（0:25〜3:30を隙間なく検品）。\n"
+                    + f"4. `read_file` で `{video_path}` の後半210000〜{end_ms}ms（FPS={late_fps}, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴。\n"
+                    + f"5. `read_file` で `{video_path}` の結末20秒{tail_start_ms}〜{end_ms}ms（FPS=1, ContentLayers=['frames','audio'], MediaResolution='medium'）を視聴し、最終文の完走と余韻まで正確に検品せよ（FPS<1による末尾切捨て誤認を防止）。\n"
                     + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
                 )
         else:
             short_end_ms = max(15000, int(math.ceil(dur_s)) * 1000) if dur_s > 0 else 80000
-            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.2, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
+            body_fps = 1 if (short_end_ms - 10000) <= 120000 else min(0.5, max(0.25, round(540.0 / max(1.0, (short_end_ms - 10000) / 1000.0), 3)))
             watch_spec = (
                 cov_step
+                + sheet_step
                 + f"2. `read_file` で `{video_path}` の**0〜10000ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 0, 'EndTime': 10000, 'FPS': 2, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
                 + f"3. `read_file` で `{video_path}` の**10000〜{short_end_ms}ms**を `VideoOptions={{'ContentLayers': ['frames', 'audio'], 'StartTime': 10000, 'EndTime': {short_end_ms}, 'FPS': {body_fps}, 'MediaResolution': 'medium'}}` で視聴せよ。\n"
-                + "※ 重要: 上記3回の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
+                + "※ 重要: 上記の `read_file` は1ターン目で並列実行し、追加のシェルコマンドやPython解析は実行せず、確認完了後直ちに `finish` ツールを呼び出せ。"
             )
         watch_section = f"\n【必須のマルチモーダル実視聴手順】\n{watch_spec}\n"
     else:
@@ -1654,36 +1686,65 @@ def evaluate_backtest(
         }
 
     persona_errors: dict[str, list[float]] = {}
+    kappa_pairs: list[tuple[int, int]] = []
     for it in items:
         cid = str(it["cid"])
         ch = str(it.get("channel") or cid).upper()
         actual = it.get("actual") or {}
         aw = float(actual.get("avg_watch_s") or 0.0)
+        fw = float(actual.get("full_watch_pct") or 0.0)
+        h3 = float(actual.get("hold_3s_pct") or 0.0)
+        v_tot = max(1.0, float(actual.get("views") or 0.0))
+        eng_rate = (float(actual.get("saves") or 0) + float(actual.get("comments") or 0)) / v_tot
         has_flag = bool(actual.get("quality_flags"))
         is_long = fmt_by_cid.get(cid) == "long_16x9" or CHANNEL_ROUTING.get(ch, {}).get("format") == "long_16x9"
+        # Tokyo Studio v8.0 Multi-KPI Target Score (watch + 3s hold + full-watch + save/comment engagement)
         if is_long:
-            target_score = min(9.2, max(2.8, 2.3 + 0.032 * aw - (1.2 if has_flag else 0.0)))
+            base_sc = 2.3 + 0.032 * aw
+            kpi_adj = (0.45 * ((fw - 20.0) / 30.0) if fw > 0 else 0.0) + (0.35 * ((h3 - 65.0) / 25.0) if h3 > 0 else 0.0)
         else:
-            target_score = min(9.2, max(2.8, 2.3 + 0.27 * aw - (1.2 if has_flag else 0.0)))
+            base_sc = 2.3 + 0.27 * aw
+            kpi_adj = (0.40 * ((fw - 20.0) / 30.0) if fw > 0 else 0.0) + (0.30 * ((h3 - 68.0) / 22.0) if h3 > 0 else 0.0)
+        eng_adj = min(0.45, eng_rate * 8.0) if float(actual.get("views") or 0) >= 50 else 0.0
+        target_score = min(9.4, max(2.5, base_sc + max(-0.5, min(0.6, kpi_adj)) + eng_adj - (1.2 if has_flag else 0.0)))
         rv = raw_verdicts.get(cid) or {}
+        p_pass_votes, p_tot = 0, 0
         for pv in rv.get("personas") or []:
             if isinstance(pv, dict):
                 pid = pv.get("persona_id", "")
                 if pid:
                     persona_errors.setdefault(pid, []).append(float(pv.get("overall_score", 5.0)) - target_score)
+                p_tot += 1
+                if str(pv.get("verdict") or "").upper() == "PASS":
+                    p_pass_votes += 1
         dv = rv.get("director")
         if isinstance(dv, dict) and dv.get("persona_id"):
             persona_errors.setdefault(str(dv["persona_id"]), []).append(float(dv.get("overall_score", 5.0)) - target_score)
+            if p_tot > 0:
+                kappa_pairs.append((1 if p_pass_votes * 2 >= p_tot else 0, 1 if str(dv.get("verdict") or "").upper() == "PASS" else 0))
 
+    # Inter-rater Cohen's kappa between Personas majority and Specialist Director
+    inter_rater_kappa: float | None = None
+    if len(kappa_pairs) >= 2:
+        n_kp = len(kappa_pairs)
+        po = sum(1 for a, b in kappa_pairs if a == b) / n_kp
+        pa1 = sum(a for a, _ in kappa_pairs) / n_kp
+        pb1 = sum(b for _, b in kappa_pairs) / n_kp
+        pe = pa1 * pb1 + (1.0 - pa1) * (1.0 - pb1)
+        inter_rater_kappa = round((po - pe) / (1.0 - pe), 3) if abs(1.0 - pe) > 1e-9 else 1.0
+
+    # Symmetric [-1.5, +1.5] Empirical-Bayes calibration (calibrates BOTH overly lenient and overly harsh judges!)
     persona_adjustments: dict[str, dict[str, Any]] = {}
     for pid, errs in persona_errors.items():
+        n_e = len(errs)
         mean_err = round(statistics.mean(errs), 2)
-        offset = round(-0.5 * mean_err, 2) if mean_err >= 1.0 else 0.0
-        offset = max(-1.5, min(0.0, offset))
+        eb_shrink = n_e / (n_e + 1.0)
+        offset = round(-0.55 * mean_err * eb_shrink, 2) if abs(mean_err) >= 0.8 else 0.0
+        offset = max(-1.5, min(1.5, offset))
         persona_adjustments[pid] = {
             "mean_error_vs_truth": mean_err,
             "recommended_bias_offset": offset,
-            "n_samples": len(errs),
+            "n_samples": n_e,
         }
 
     rows.sort(key=lambda r: float(r.get("actual_rank_retention") or 999))
@@ -1695,6 +1756,7 @@ def evaluate_backtest(
         "spearman_rho_score_vs_retention": compute_spearman_rho(pred_score_map, ret_target_map),
         "spearman_rho_watch_vs_retention": compute_spearman_rho(pred_watch_target, ret_target_map),
         "spearman_rho_score_vs_views": compute_spearman_rho(pred_score_map, true_views_map),
+        "inter_rater_kappa": inter_rater_kappa,
         "by_format": by_format,
         "top1_hit": best_pred_cid == best_true_cid,
         "top1_predicted": best_pred_cid,
@@ -1742,7 +1804,7 @@ def apply_calibration_to_memory(
             eff_offset = round(0.6 * base_offset + 0.4 * new_offset, 2)
         else:
             eff_offset = round(new_offset, 2)
-        entry["score_bias_offset"] = max(-1.5, min(0.0, eff_offset))
+        entry["score_bias_offset"] = max(-1.5, min(1.5, eff_offset))
         entry["notes"] = f"Calibrated via {eff_batch} (mean_err={adj['mean_error_vs_truth']:+.2f}, n={n_samp})"
 
     history = mem.setdefault("backtest_history", [])
@@ -1800,9 +1862,49 @@ def apply_calibration_to_memory(
         if not b_replaced:
             batches.append(b_rec)
 
+    prune_calibration_memory(mem, archive_path=memory_path.with_name("CALIBRATION-ARCHIVE.json"))
     memory_path.parent.mkdir(parents=True, exist_ok=True)
     memory_path.write_text(json.dumps(mem, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return mem
+
+
+def prune_calibration_memory(
+    mem: dict[str, Any],
+    *,
+    max_hot_batches: int = 6,
+    max_pitfalls_per_channel: int = 5,
+    archive_path: Path | None = None,
+) -> dict[str, Any]:
+    """Tokyo Studio v8.0 Hot/Cold Memory Split: keeps `CALIBRATION-MEMORY.json` lean (<=15 KB, max 5 pitfalls/channel)
+    while archiving older batch history into `CALIBRATION-ARCHIVE.json`."""
+    pitfalls = mem.get("channel_pitfall_memory")
+    if isinstance(pitfalls, dict):
+        for ch, items_p in list(pitfalls.items()):
+            if isinstance(items_p, list) and len(items_p) > max_pitfalls_per_channel:
+                pitfalls[ch] = items_p[-max_pitfalls_per_channel:]
+    batches = mem.get("batches")
+    archived: list[dict[str, Any]] = []
+    if isinstance(batches, list) and len(batches) > max_hot_batches:
+        overflow = batches[:-max_hot_batches]
+        mem["batches"] = batches[-max_hot_batches:]
+        archived = overflow
+        if archive_path is not None:
+            existing: list[dict[str, Any]] = []
+            if archive_path.is_file():
+                try:
+                    existing = json.loads(archive_path.read_text(encoding="utf-8")).get("archived_batches") or []
+                except Exception:
+                    existing = []
+            seen_ids = {b.get("batch_id") for b in existing if isinstance(b, dict)}
+            for b in overflow:
+                if isinstance(b, dict) and b.get("batch_id") not in seen_ids:
+                    existing.append(b)
+            archive_path.parent.mkdir(parents=True, exist_ok=True)
+            archive_path.write_text(
+                json.dumps({"archived_batches": existing}, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+    return {"archived_count": len(archived)}
 
 
 def _normalize_channel_code(raw: Any) -> str:
@@ -1891,8 +1993,14 @@ def build_script_tournament_prompts(
         ("WRITER_B_HUMAN_DRAMA", "実話ドラマ・当事者目線フック型（具体的な場面・会話・本音から一気に感情移入させ、余韻で保存させる構成）"),
         ("WRITER_C_COMPARISON_SAVE", "徹底比較・保存版データフック型（比較表・ランキング・対比構図で『後で見返したい』保存欲を最大化する構成）"),
     ]
-    if str(mode or "full").strip().lower() == "lean":
+    eff_m = str(mode or "full").strip().lower()
+    if eff_m == "lean":
         angles = angles[:2]
+    elif eff_m in ("v8", "quad"):
+        angles.append((
+            "WRITER_D_CONTRARIAN_MYTHBUST",
+            "常識破壊・通説検証フック型（世間の誤解・意外な裏ルールを冒頭で真っ向否定し、一次資料で鮮やかに証明する構成）",
+        ))
     jobs: list[dict[str, str]] = []
     for wid, angle_desc in angles:
         prompt = f"""あなたは日本のトップTikTok／YouTube構成作家（担当スタイル: {angle_desc}）です。
@@ -2080,9 +2188,10 @@ def build_image_qc_prompt(
             "1. 以下の全コンタクトシート画像を1ターン目で並列 `read_file`（ImageOptions: MediaResolution='high'）で確認せよ（外部コマンド不要）：\n"
             + bullets
         )
+    ch_mem_block = _format_channel_memory_brief(channel_id)
     return f"""あなたは「{d['name_ja']}（{d['age']}歳・{d['role_ja']}）」です。
 本レンダリング（MP4書き出し）に入る前の **Gate 3（画像・素材・時代考証チェック）** を担当します。
-
+{ch_mem_block}
 【必須手順】
 {read_instr}
 2. 以下を厳格査定し、2ターン目で直ちに `finish` ツールにJSONを返せ：
@@ -2149,8 +2258,9 @@ def prepare_image_qc_spec(items: list[dict[str, Any]], *, verify_exists: bool = 
 
 
 def prepare_tournament_spec(topics: list[dict[str, str]], mode: str = "full") -> dict[str, Any]:
-    """Build Gate 2 multi-channel tournament spec (`full`: 3W+5J, `lean` v7.5: 2W+2J [Director+FactChecker] + Hard Floor 7.5/7.8)."""
-    eff_mode = "lean" if str(mode or "full").strip().lower() == "lean" else "full"
+    """Build Gate 2 multi-channel tournament spec (`v8`/`quad`: 4W+5J unlimited-quota mode, `full`: 3W+5J, `lean`: 2W+2J)."""
+    raw_m = str(mode or "full").strip().lower()
+    eff_mode = "lean" if raw_m == "lean" else ("v8" if raw_m in ("v8", "quad") else "full")
     mem = load_calibration_memory()
     floors_cfg = mem.get("script_gate_floors") or {}
     channels_out: list[dict[str, Any]] = []
@@ -2165,7 +2275,8 @@ def prepare_tournament_spec(topics: list[dict[str, str]], mode: str = "full") ->
         script_floor = float(fl.get("winner_avg_min", 7.8 if fmt == "long_16x9" else 7.5))
         max_ai = float(fl.get("max_ai_smell", 3.0 if fmt == "long_16x9" else 3.5))
         ch_mem_block = _format_channel_memory_brief(ch, mem)
-        writers = build_script_tournament_prompts(ch, item["topic_brief"], item.get("research_notes", ""), mode=eff_mode)
+        fact_notes = str(item.get("fact_pack") or item.get("research_notes") or "").strip()
+        writers = build_script_tournament_prompts(ch, item["topic_brief"], fact_notes, mode=eff_mode)
         judges: list[dict[str, str]] = []
         persona_ids = (
             [pid for pid in cfg["personas"] if PERSONAS.get(pid, {}).get("archetype") == "critical_factchecker"][:1]
@@ -2360,7 +2471,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pt = sub.add_parser("prepare-tournament")
     p_pt.add_argument("--topics", required=True)
     p_pt.add_argument("--out", required=True)
-    p_pt.add_argument("--mode", choices=["full", "lean"], default="lean")
+    p_pt.add_argument("--mode", choices=["v8", "full", "lean"], default="v8")
     p_pt.set_defaults(func=_cmd_prepare_tournament)
 
     p_iq = sub.add_parser("prepare-image-qc")

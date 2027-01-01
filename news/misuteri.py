@@ -862,7 +862,7 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
     for sh in shots:
         if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
             fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.42))
-            _get_oversized_mystery(sh[2].image, fx_x, fx_y)
+            _get_oversized_graded(sh[2].image, fx_x, fx_y)
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
     sharded.encode_video(

@@ -47,6 +47,7 @@ WRITER_SCHEMA = {
         "script_ja": {"type": "string", "minLength": 50},
         "caption_ja": {"type": "string", "minLength": 1},
         "scene_notes": {"type": "array", "items": {"type": "string"}},
+        "tts_reading_map": {"type": "object"},
     },
 }
 
@@ -70,6 +71,13 @@ def _make_rank_schema(opt_labels):
                 "required": list(opt_labels),
                 "properties": {
                     lbl: {"type": "number", "minimum": 1.0, "maximum": 10.0}
+                    for lbl in opt_labels
+                },
+            },
+            "option_ai_smell": {
+                "type": "object",
+                "properties": {
+                    lbl: {"type": "number", "minimum": 0.0, "maximum": 10.0}
                     for lbl in opt_labels
                 },
             },
@@ -144,6 +152,31 @@ FINAL_REWRITE_SCHEMA = {
         "final_script_ja": {"type": "string", "minLength": 50},
         "final_caption_ja": {"type": "string", "minLength": 1},
         "tts_reading_map": {"type": "object"},
+    },
+}
+
+ANTI_LAW12_DUEL_SCHEMA = {
+    "type": "object",
+    "required": ["channel_id", "winner_label", "score_a", "score_b", "natural_rhythm_note"],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "winner_label": {"type": "string", "enum": ["A", "B"]},
+        "score_a": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "score_b": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "natural_rhythm_note": {"type": "string"},
+    },
+}
+
+ROUND2_REJUDGE_SCHEMA = {
+    "type": "object",
+    "required": ["channel_id", "score", "ai_smell", "binary_ok", "verdict", "note"],
+    "properties": {
+        "channel_id": {"type": "string"},
+        "score": {"type": "number", "minimum": 1.0, "maximum": 10.0},
+        "ai_smell": {"type": "number", "minimum": 0.0, "maximum": 10.0},
+        "binary_ok": {"type": "boolean"},
+        "verdict": {"type": "string", "enum": ["PASS", "SWAP_TOPIC_TO_GATE_1"]},
+        "note": {"type": "string"},
     },
 }
 
@@ -244,6 +277,18 @@ async def run_judge(jjob):
             )
             if not isinstance(res, dict) or not isinstance(res.get("option_scores"), dict):
                 raise ValueError(f"Judge {ch}/{jid} returned non-dict or missing option_scores")
+            # Tokyo Studio v8.0: De-rotate per-judge swap-augmented option labels back to canonical OPT_1..OPT_N
+            lmap = jjob.get("label_map") or {}
+            if lmap:
+                if res.get("winner_option") in lmap:
+                    res["winner_option"] = lmap[res["winner_option"]]
+                res["option_scores"] = {
+                    lmap.get(k, k): v for k, v in (res.get("option_scores") or {}).items()
+                }
+                if isinstance(res.get("option_ai_smell"), dict):
+                    res["option_ai_smell"] = {
+                        lmap.get(k, k): v for k, v in res["option_ai_smell"].items()
+                    }
             res["channel_id"] = ch
             res["judge_id"] = jid
             ranks_list = [
@@ -330,24 +375,31 @@ async def execute_tournament(scope):
         n_opts = len(opt_labels)
 
         done_jids = {r.get("judge_id") for r in state["rankings"].get(ch, []) if isinstance(r, dict)}
-        bundle_parts = []
-        for opt_key, wid in opt_map.items():
-            dr = drafts_by_w[wid]
-            bundle_parts.append(
-                f"=== {opt_key} ===\n"
-                f"タイトル案: {dr.get('title_ja', '')}\n"
-                f"冒頭0.0秒1文目: {dr.get('hook_0s_line', '')}\n"
-                f"ナレーション全文:\n{dr.get('script_ja', '')}\n"
-                f"キャプション案:\n{dr.get('caption_ja', '')}\n"
-            )
-        bundle_text = "\n".join(bundle_parts)
+        canon_pairs = list(opt_map.items())
 
-        for jbase in ch_cfg["judges"]:
+        for j_idx, jbase in enumerate(ch_cfg["judges"]):
             if jbase["judge_id"] in done_jids:
                 continue
+            # Tokyo Studio v8.0: Per-judge swap-augmented rotation eliminates LLM first-position bias!
+            j_shift = j_idx % n_opts
+            rotated_pairs = canon_pairs[j_shift:] + canon_pairs[:j_shift]
+            label_map = {}
+            bundle_parts = []
+            for p_i, (canon_key, wid) in enumerate(rotated_pairs):
+                disp_key = opt_labels[p_i]
+                label_map[disp_key] = canon_key
+                dr = drafts_by_w[wid]
+                bundle_parts.append(
+                    f"=== {disp_key} ===\n"
+                    f"タイトル案: {dr.get('title_ja', '')}\n"
+                    f"冒頭0.0秒1文目: {dr.get('hook_0s_line', '')}\n"
+                    f"ナレーション全文:\n{dr.get('script_ja', '')}\n"
+                    f"キャプション案:\n{dr.get('caption_ja', '')}\n"
+                )
+            bundle_text = "\n".join(bundle_parts)
             full_prompt = (
                 jbase["prompt_prefix"]
-                + f"\n【完全ブラインド比較対象（{n_opts}案の執筆者・順序はシャッフル済み）】\n"
+                + f"\n【完全ブラインド比較対象（{n_opts}案の執筆者・提示順序は審査員ごとにシャッフル済み）】\n"
                 + bundle_text
                 + f"\n上記{n_opts}案（{opt_list_str}）を厳格比較し、`channel_id`=\"{ch}\"、`judge_id`=\"{jbase['judge_id']}\" を入れて指定JSONスキーマで `finish` を呼べ（外部コマンド不要）。"
             )
@@ -357,6 +409,7 @@ async def execute_tournament(scope):
                 "role": jbase["role"],
                 "prompt": full_prompt,
                 "schema": j_schema,
+                "label_map": label_map,
             })
 
     log(f"Launching {len(all_jjobs)} pending specialist Japanese judges across {len(opt_maps)} channels (max_concurrent={max_concurrent})...")
@@ -378,16 +431,17 @@ async def execute_tournament(scope):
         totals = {k: 0.0 for k in opt_map}
         w_sum = 0.0
         votes = {k: 0 for k in opt_map}
-        fixes = []
-        body_fixes = []
-        caption_fixes = []
+        dir_fixes, per_fixes = [], []
+        dir_body_fixes, per_body_fixes = [], []
+        dir_caption_fixes, per_caption_fixes = [], []
         tts_warns = []
         comments = []
         ai_smells = []
         all_bin_ok = True
         for r in ranks:
             jid = r.get("judge_id", "")
-            w = 1.35 if jid.startswith("director_") else 1.0
+            is_dir = jid.startswith("director_")
+            w = 1.35 if is_dir else 1.0
             w_sum += w
             win = r.get("winner_option", "")
             if win in votes:
@@ -400,13 +454,17 @@ async def execute_tournament(scope):
             bchk = r.get("binary_checks") or {}
             if bchk and not all(bool(bchk.get(bk, False)) for bk in ("fact_quote_year_ok", "tts_and_subtitle_ok", "spoken_rhythm_ok", "save_comment_ai_ok")):
                 all_bin_ok = False
-            fixes.extend(r.get("winner_mandatory_fixes") or [])
-            body_fixes.extend(r.get("body_spoken_fixes") or [])
-            caption_fixes.extend(r.get("caption_footnote_fixes") or [])
+            # Tokyo Studio v8.0: Prioritize Specialist Director fixes ahead of persona fixes before slicing!
+            (dir_fixes if is_dir else per_fixes).extend(r.get("winner_mandatory_fixes") or [])
+            (dir_body_fixes if is_dir else per_body_fixes).extend(r.get("body_spoken_fixes") or [])
+            (dir_caption_fixes if is_dir else per_caption_fixes).extend(r.get("caption_footnote_fixes") or [])
             tts_warns.extend(r.get("tts_homophone_warnings") or [])
             cmt = (r.get("predicted_jp_comment") or "").strip()
             if cmt:
                 comments.append(f"[{jid}] {cmt}")
+        fixes = dir_fixes + per_fixes
+        body_fixes = dir_body_fixes + per_body_fixes
+        caption_fixes = dir_caption_fixes + per_caption_fixes
         means = {k: round(totals[k] / max(w_sum, 1e-6), 2) for k in opt_map}
         champ_opt = max(means.items(), key=lambda kv: kv[1])[0]
         champ_wid = opt_map[champ_opt]
@@ -557,8 +615,8 @@ async def execute_tournament(scope):
                 if pkey in pdata:
                     state["champions"][ch][pkey] = pdata[pkey]
 
-    # Phase 4 (v7.5): Final Rewrite & Lock — merges Hook Lab + Debate CTA + Bucket A (spoken body) + Bucket B (caption) into locked final_script_ja
-    phase(f"Phase 4 (v7.5): Final Rewrite & Lock (Anti-Patch-Overload 2-Bucket Merge, max_concurrent={max_concurrent})")
+    # Phase 4 (v8.0): Final Rewrite & Lock — pure Japanese 2-Bucket Merge + Anti-LAW-12 Blind A/B Duel & Rollback
+    phase(f"Phase 4 (v8.0): Final Rewrite & Lock (Anti-Patch-Overload 2-Bucket Merge, max_concurrent={max_concurrent})")
     rewrite_jobs = []
     for ch in active_chs:
         champ = state["champions"][ch]
@@ -572,6 +630,12 @@ async def execute_tournament(scope):
         dk = champ.get("debate_kana") or {}
         is_long = cm.get("format") == "long_16x9"
         char_target = "2,050〜2,320文字（5章構成）" if is_long else "455〜500文字（3〜4の自然な会話ビート）"
+        round2_note = (
+            "\n【重要: Round 2 救済リライト】Phase 2でフロア基準未達だったため、専任ディレクターの必須修正をすべて解決し、"
+            f"フロア {champ.get('script_floor')} 以上・AI臭 {cm.get('max_ai_smell', 3.5)} 以下を達成せよ。\n"
+            if champ.get("hard_floor_verdict") == "REWRITE_ROUND_2"
+            else ""
+        )
         rewrite_jobs.append({
             "kind": "final_rewrite",
             "channel_id": ch,
@@ -580,15 +644,16 @@ async def execute_tournament(scope):
             "schema": FINAL_REWRITE_SCHEMA,
             "prompt": (
                 f"あなたは {ch}（{cm.get('genre_jp', '')}）専任の最終仕上げ編集長です。\n"
-                "以下の優勝原稿・Hook Lab・Debate Room・2バスケット修正指示を統合し、レンダリング直前の完全最終稿（final_script_ja）を仕上げてください。\n\n"
+                "以下の優勝原稿・Hook Lab・Debate Room・2区分修正指示を統合し、レンダリング直前の完全最終稿（final_script_ja）を仕上げてください。\n"
+                f"{round2_note}\n"
                 "【鉄則 — Anti-Patch-Overload（LAW-12）】\n"
                 f"- 読み上げ本文（`final_script_ja`）は **{char_target}** に収め、人間が聴いて気持ちいい話し言葉リズムを維持せよ。\n"
-                "- 【Giỏ A: 読み上げ本文の修正】のみを本文へ自然に反映し、【Giỏ B: 詳細注記・法務例外・寸法レンジ】は必ず `final_caption_ja` へ逃がして電報調・Wikipedia化を防げ。\n"
+                "- 【本文修正（話し言葉）】のみを本文へ自然に反映し、【キャプション補足（注記・詳細）】は必ず `final_caption_ja` へ逃がして電報調・Wikipedia化を防げ。\n"
                 "- 本文は正しい漢字表記（平仮名逃げ厳禁）、読み注意語は `tts_reading_map` に分離せよ。\n\n"
                 f"【元原稿】\nタイトル: {dr.get('title_ja', '')}\n本文:\n{dr.get('script_ja', '')}\n\n"
                 f"【Hook Lab 採用案】\n冒頭フック: {hl.get('winning_hook_0s', dr.get('hook_0s_line', ''))}\nカバー見出し: {hl.get('winning_cover_headline', '')}\n\n"
-                f"【Giỏ A: 読み上げ本文の修正】\n{json.dumps(champ.get('body_spoken_fixes') or champ.get('mandatory_fixes') or [], ensure_ascii=False)}\n\n"
-                f"【Giỏ B: キャプション補足へ逃がす詳細注記】\n{json.dumps(champ.get('caption_footnote_fixes') or [], ensure_ascii=False)}\n\n"
+                f"【本文修正（話し言葉）】\n{json.dumps(champ.get('body_spoken_fixes') or champ.get('mandatory_fixes') or [], ensure_ascii=False)}\n\n"
+                f"【キャプション補足（注記・詳細）】\n{json.dumps(champ.get('caption_footnote_fixes') or [], ensure_ascii=False)}\n\n"
                 f"【Debate CTA / Kana修正】\n締めCTA: {dk.get('upgraded_closing_cta_ja', '')}\nキャプション案: {dk.get('upgraded_caption_ja', dr.get('caption_ja', ''))}\nKana/Fact注意: {json.dumps((dk.get('kana_homophone_fixes') or []) + (dk.get('fact_check_flags') or []), ensure_ascii=False)}\n\n"
                 f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
             ),
@@ -604,13 +669,102 @@ async def execute_tournament(scope):
         if pdata.get("champion_writer") == state["champions"][ch]["champion_writer"] and "final_rewrite" in pdata:
             state["champions"][ch]["final_rewrite"] = pdata["final_rewrite"]
 
+    # Phase 4.5 (v8.0): Blind Anti-LAW-12 A/B Duel & Round-2 Floor Gate Enforcement
+    phase(f"Phase 4.5 (v8.0): Blind Anti-LAW-12 Duel & Hard-Floor Gate (max_concurrent={max_concurrent})")
+    duel_jobs = []
+    rejudge_jobs = []
+    for ch in active_chs:
+        champ = state["champions"][ch]
+        champ_wid = champ["champion_writer"]
+        done_p = state["polish"].get(ch) or {}
+        fr = champ.get("final_rewrite")
+        if not isinstance(fr, dict) or not (fr.get("final_script_ja") or "").strip():
+            continue
+        cm = ch_meta[ch]
+        dr = champ["champion_draft"]
+        if "anti_law12_duel" not in done_p:
+            # Deterministic blind A/B flip per channel to avoid position bias
+            orig_is_a = (sum(ord(c) for c in ch) % 2 == 0)
+            txt_a = dr.get("script_ja", "") if orig_is_a else fr.get("final_script_ja", "")
+            txt_b = fr.get("final_script_ja", "") if orig_is_a else dr.get("script_ja", "")
+            duel_jobs.append({
+                "kind": "anti_law12_duel",
+                "channel_id": ch,
+                "champion_writer": champ_wid,
+                "orig_is_a": orig_is_a,
+                "role": f"{ch} | Anti-LAW-12 Blind A/B Duel",
+                "schema": ANTI_LAW12_DUEL_SCHEMA,
+                "prompt": (
+                    f"あなたは {ch}（{cm.get('genre_jp', '')}）専任のブラインド構成審査官です。\n"
+                    "以下の2本の原稿（A / B）は同じ企画の別バージョンです。どちらが『人間が聴いて自然で引き込まれる話し言葉リズム（LAW-12: 電報調・Wikipedia化なし）』かを完全ブラインドで判定せよ。\n\n"
+                    f"=== A ===\n{txt_a}\n\n=== B ===\n{txt_b}\n\n"
+                    f"`channel_id`=\"{ch}\" を入れ、A/Bの10点満点スコアと勝者（A or B）を指定JSONで直ちに `finish` せよ。"
+                ),
+            })
+        if champ.get("hard_floor_verdict") == "REWRITE_ROUND_2" and "round2_rejudge" not in done_p:
+            floor_min = float(champ.get("script_floor") or 7.5)
+            max_ai = float(cm.get("max_ai_smell") or 3.5)
+            rejudge_jobs.append({
+                "kind": "round2_rejudge",
+                "channel_id": ch,
+                "champion_writer": champ_wid,
+                "role": f"{ch} | Round-2 Hard Floor Re-Judge",
+                "schema": ROUND2_REJUDGE_SCHEMA,
+                "prompt": (
+                    f"あなたは {ch}（{cm.get('genre_jp', '')}）専任ディレクターです。\n"
+                    f"以下の Round-2 修正稿が Gate 2 ハードフロア（スコア >= {floor_min}、AI臭 <= {max_ai}、事実/誤読/リズム/保存の4基準合格）を満たしたか最終判定せよ。\n"
+                    "基準未達なら妥協せず `verdict=\"SWAP_TOPIC_TO_GATE_1\"` を出せ。\n\n"
+                    f"タイトル: {fr.get('final_title_ja', '')}\n本文:\n{fr.get('final_script_ja', '')}\nキャプション:\n{fr.get('final_caption_ja', '')}\n\n"
+                    f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` せよ。"
+                ),
+            })
+
+    if duel_jobs or rejudge_jobs:
+        combined_v8 = duel_jobs + rejudge_jobs
+        log(f"Launching {len(duel_jobs)} Anti-LAW-12 duels + {len(rejudge_jobs)} Round-2 floor re-judges...")
+        await pipeline(
+            _chunks(combined_v8, max_concurrent),
+            lambda batch: parallel(batch, run_polish) if len(batch) > 1 else run_polish(batch[0]),
+        )
+    for ch in active_chs:
+        champ = state["champions"][ch]
+        pdata = state["polish"].get(ch) or {}
+        if pdata.get("champion_writer") != champ["champion_writer"]:
+            continue
+        duel = pdata.get("anti_law12_duel")
+        if isinstance(duel, dict) and isinstance(champ.get("final_rewrite"), dict):
+            orig_is_a = (sum(ord(c) for c in ch) % 2 == 0)
+            orig_sc = float(duel["score_a"] if orig_is_a else duel["score_b"])
+            rew_sc = float(duel["score_b"] if orig_is_a else duel["score_a"])
+            orig_won = (duel.get("winner_label") == ("A" if orig_is_a else "B"))
+            champ["anti_law12_duel"] = {**duel, "orig_score": orig_sc, "rewritten_score": rew_sc, "rolled_back": False}
+            if orig_won and orig_sc > rew_sc + 0.25 and champ.get("hard_floor_verdict") == "PASS":
+                # Auto-rollback body to the smoother original champion while preserving tts_reading_map & caption!
+                champ["final_rewrite"]["final_script_ja_discarded"] = champ["final_rewrite"]["final_script_ja"]
+                champ["final_rewrite"]["final_script_ja"] = champ["champion_draft"]["script_ja"]
+                champ["anti_law12_duel"]["rolled_back"] = True
+                log(f"ROLLBACK {ch}: Anti-LAW-12 duel preferred ORIG ({orig_sc:.2f} vs {rew_sc:.2f}); preserved smoother champion body.")
+        rj = pdata.get("round2_rejudge")
+        if isinstance(rj, dict):
+            champ["round2_rejudge"] = rj
+            floor_min = float(champ.get("script_floor") or 7.5)
+            max_ai = float(ch_meta[ch].get("max_ai_smell") or 3.5)
+            r2_pass = (
+                rj.get("verdict") == "PASS"
+                and float(rj.get("score", 0.0)) >= floor_min
+                and float(rj.get("ai_smell", 10.0)) <= max_ai
+                and bool(rj.get("binary_ok", False))
+            )
+            champ["hard_floor_verdict"] = "PASS_ROUND_2" if r2_pass else "SWAP_TOPIC_TO_GATE_1"
+            champ["champion_score"] = max(float(champ.get("champion_score", 0.0)), round(float(rj.get("score", 0.0)), 2))
+
     log("Total tournament tokens:", tokens_used(scope))
 
 
 try:
     await with_budget(
         execute_tournament,
-        max_agents=len(channels) * 24 + 8,
+        max_agents=len(channels) * 32 + 12,
         max_seconds=max_seconds,
     )
 except BudgetExceeded:

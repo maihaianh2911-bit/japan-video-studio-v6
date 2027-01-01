@@ -118,6 +118,14 @@ jobs:
                   p = d / fn
                   if p.is_file():
                       shutil.copy2(p, dst / fn)
+              # Cinema v8.0: Fall back to GitHub Release `batch-<DATE_PREFIX>` asset if video.mp4 was pruned from renders
+              if not (dst / "video.mp4").is_file() and os.environ.get("MODE", "prepare") == "prepare":
+                  import subprocess
+                  rel_tag = f"batch-{prefix}"
+                  pat = f"{d.name}__video.mp4"
+                  res_dl = subprocess.run(["gh", "release", "download", rel_tag, "--pattern", pat, "--dir", str(dst)], capture_output=True)
+                  if res_dl.returncode == 0 and (dst / pat).is_file():
+                      (dst / pat).replace(dst / "video.mp4")
               scr = d / "script-ja.txt"
               if scr.is_file():
                   shutil.copy2(scr, dst / "script.txt")

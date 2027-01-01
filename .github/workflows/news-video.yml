@@ -786,6 +786,14 @@ jobs:
           if [[ "${LOCAL_SYNCED:-}" == "yes" && "$ONLY_FILE" != "yes" && -f pictures/index.json ]]; then
             OUTCOME=ok tools/publish.sh "$STORY/find" pictures find
           fi
+          # Cinema v8.0: Mirror rendered MP4 to rolling GitHub Release `batch-<YYYY-MM-DD>` for fast CDN download & zero git bloat
+          BATCH_TAG=$(python3 -c "import re,sys; m=re.match(r'^(\d{4}-\d{2}-\d{2})', sys.argv[1]); print('batch-' + m.group(1) if m else 'batch-misc')" "$STORY" 2>/dev/null || echo "batch-misc")
+          if [[ -f dist/video.mp4 ]]; then
+            gh release view "$BATCH_TAG" >/dev/null 2>&1 || gh release create "$BATCH_TAG" --title "Renders $BATCH_TAG" --notes "Cinema v8.0 automated batch MP4 archive" --prerelease || true
+            cp -f dist/video.mp4 "/tmp/${STORY}__video.mp4"
+            gh release upload "$BATCH_TAG" "/tmp/${STORY}__video.mp4" --clobber || true
+            rm -f "/tmp/${STORY}__video.mp4"
+          fi
           echo "Video: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY/video.mp4" >> "$GITHUB_STEP_SUMMARY"
       - name: 'Phiếu: video đã dựng'
         if: steps.render.outputs.ready == 'true' && matrix.mode == 'story' && env.ISSUE != ''

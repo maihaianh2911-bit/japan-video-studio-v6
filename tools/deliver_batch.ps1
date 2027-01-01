@@ -143,6 +143,16 @@ if (-not $BatchName) {
 $archiveDir = Join-Path $DownloadsDir "${BatchName}_9_videos"
 New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
 
+$releaseAssets = @{}
+if ($DatePrefix) {
+    try {
+        $relObj = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/batch-${DatePrefix}" -Headers $apiHeaders
+        foreach ($a in ($relObj.assets | Where-Object { $_ -ne $null })) {
+            $releaseAssets[$a.name] = $a.browser_download_url
+        }
+    } catch { }
+}
+
 $results = @()
 foreach ($slug in $Slugs) {
     $ch = Resolve-ChannelCode -Slug $slug -Headers $rawHeaders
@@ -151,8 +161,10 @@ foreach ($slug in $Slugs) {
     $byName = @{}
     foreach ($e in $entries) { $byName[$e.name] = $e }
 
-    if (-not $byName.ContainsKey("video.mp4")) {
-        Write-Warning "Skipping $slug ($ch): video.mp4 not found on renders branch."
+    $relAssetName = "${slug}__video.mp4"
+    $hasReleaseMp4 = $releaseAssets.ContainsKey($relAssetName)
+    if (-not $byName.ContainsKey("video.mp4") -and -not $hasReleaseMp4) {
+        Write-Warning "Skipping $slug ($ch): video.mp4 not found on renders branch or batch Release."
         continue
     }
 
@@ -168,11 +180,15 @@ foreach ($slug in $Slugs) {
     $origMp4 = Join-Path $archiveDir "${ch}_${slug}.mp4"
     $wc = New-Object System.Net.WebClient
     $wc.Headers.Add("Authorization", "Bearer $token")
-    $wc.Headers.Add("User-Agent", "tokyo-studio-deliver-v77")
+    $wc.Headers.Add("User-Agent", "tokyo-studio-deliver-v80")
     try {
-        $dlUrl = if ($byName["video.mp4"].download_url) { $byName["video.mp4"].download_url } else { "https://api.github.com/repos/$Repo/contents/${slug}/video.mp4?ref=renders" }
-        if ($dlUrl -like "https://api.github.com/*") {
-            $wc.Headers.Add("Accept", "application/vnd.github.raw+json")
+        if ($hasReleaseMp4) {
+            $dlUrl = $releaseAssets[$relAssetName]
+        } else {
+            $dlUrl = if ($byName["video.mp4"].download_url) { $byName["video.mp4"].download_url } else { "https://api.github.com/repos/$Repo/contents/${slug}/video.mp4?ref=renders" }
+            if ($dlUrl -like "https://api.github.com/*") {
+                $wc.Headers.Add("Accept", "application/vnd.github.raw+json")
+            }
         }
         $wc.DownloadFile($dlUrl, $origMp4)
     } finally {
