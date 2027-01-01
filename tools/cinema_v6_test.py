@@ -298,6 +298,7 @@ def main() -> int:
     _ch_1 = chiri.draw_caption_and_credit(_ch_base, "人口は約115万人です", ("人口",), "地図・航空写真：国土地理院 / AivisSpeech:阿井田 茂")
     _ch_2 = chiri.draw_caption_and_credit(_ch_base, "人口は約115万人です", ("人口",), "地図・航空写真：国土地理院 / AivisSpeech:阿井田 茂")
     _rk_base = Image.new("RGB", (rekishi.W, rekishi.H), (22, 26, 34))
+    _rk_base_before = _rk_base.tobytes()
     _rk_sub = rekishi.draw_rekishi_subtitle_bar(
         _rk_base, "なぜ関ヶ原は半日で終わったのか", [[("なぜ関ヶ原は半日で終わったのか", "")]], rekishi.THEMES["nihonshi"],
     )
@@ -309,7 +310,7 @@ def main() -> int:
         and _ch_1.tobytes() == _ch_2.tobytes()
         and hasattr(chiri, "_TURN_RIBBON_CACHE")
         and "frame.crop((bx0, by0, bx1, by1))" in _ch_poly_src
-        and _rk_sub.size == (rekishi.W, rekishi.H) and _rk_sub.tobytes() != _rk_base.tobytes()
+        and _rk_sub.size == (rekishi.W, rekishi.H) and _rk_sub.tobytes() != _rk_base_before
         and 'os.environ.get("NEWS_X264_PRESET") or "faster"' in _rk_cmd_src
         and 'os.environ.get("NEWS_X264_PRESET") or "faster"' in _ren_codec_src
         and 'os.environ.get("NEWS_X264_CRF") or "19"' in _ren_codec_src,
