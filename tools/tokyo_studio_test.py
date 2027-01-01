@@ -857,33 +857,48 @@ def main() -> int:
         "v8.2 TTS User Dict Integrity Lock: >=1000 pure-Hiragana multi-char entries, verified historical readings & zero destructive homographs",
     ))
 
-    # 47. v8.2 compile_story 9-Channel Schema Parity & K13 Role Parsing Lock
+    # 47. v8.2 compile_story 9-Channel Schema Parity, K13 Pure-Aivis Role & Bracket-Safe Quote Lock
     _cs_ok_all = True
     for _ch9 in sorted(expected_channels):
-        _sample_script = (
-            "[夫]「皿洗い、手伝おうか？」\n[妻]「ねえ、それ手伝うなの？」\n静かな食卓に湯気だけが揺れていた。"
-            if _ch9 == "K13"
-            else "第一の事実がここにある。第二の転換点が起きる。第三の裏付けを示す。第四の比較が続く。第五の結論が見える。第六の余韻が残る。第七の問いかけを残す。"
-        )
-        _st9, _, _ = cstory.compile_channel_story(
-            _ch9,
-            {"final_title_ja": f"{_ch9} テスト", "final_cover_headline_ja": f"{_ch9}見出し", "final_script_ja": _sample_script, "final_caption_ja": "テスト？\n#日本 #歴史 #解説 #雑学"},
-            date_str="2027-01-03",
-            slug=f"2027-01-03-test-{_ch9.lower()}",
-        )
+        if _ch9 == "K13":
+            _sample_script = "[夫]「疲れてるだろ？皿洗い、手伝おうか？」\n[妻]「ねえ、それ手伝うなの？」\n静かな食卓に湯気だけが揺れていた。"
+        elif _ch9 in ("K06", "K08"):
+            _sample_script = "なぜ最強の軍が崩れたのか。\n【第一章 開戦】\n第一の事実がある。第二の転換点が起きる。\n【第二章 崩壊】\n第三の結末が残る。"
+        else:
+            _sample_script = "第一の事実がここにある。第二の転換点が起きる。第三の裏付けを示す。第四の比較が続く。第五の結論が見える。第六の余韻が残る。第七の問いかけを残す。第八の視点を示す。第九のまとめを置く。"
+        _fd9 = {
+            "final_title_ja": f"{_ch9} テストタイトル",
+            "final_cover_headline_9x16": f"{_ch9}縦見出し" if _ch9 in ("K06", "K08") else "",
+            "final_cover_headline_ja": f"{_ch9}見出し",
+            "final_script_ja": _sample_script,
+            "final_caption_ja": "テストです？\n#日本 #歴史 #解説 #雑学",
+        }
+        _st9, _cap9, _ = cstory.compile_channel_story(_ch9, _fd9, date_str="2027-01-03", slug=f"2027-01-03-test-{_ch9.lower()}")
         if _ch9 in ("K01", "K05", "K10", "K11", "K12", "K13", "K14") and _st9["voice"] < 2.0:
             _cs_ok_all = False
         if not _st9.get("music") or not _st9.get("searches") or "stories/media/music/" not in _st9["searches"][0]:
             _cs_ok_all = False
-        if _ch9 in ("K11", "K14") and len(_st9["scenes"]) < 7:
+        if "画像出典" not in _cap9:
             _cs_ok_all = False
+        if _ch9 in ("K11", "K14") and len(_st9["scenes"]) < 9:
+            _cs_ok_all = False
+        if _ch9 in ("K06", "K08"):
+            if _st9["masthead"] != f"{_ch9}縦見出し" or not any((s.get("rekishi") or {}).get("kind") == "chapter" for s in _st9["scenes"]):
+                _cs_ok_all = False
         if _ch9 == "K13":
             _l0 = _st9["scenes"][0]["lines"][0]
-            if _l0.get("voice_role") != "husband" or "[夫]" in _l0.get("text", ""):
+            _l1 = _st9["scenes"][1]["lines"][0] if len(_st9["scenes"]) > 1 else {}
+            if (
+                _st9["speaker"] != "aivis:凛音エル/ノーマル"
+                or _l0.get("voice_role") != "aivis:阿井田 茂/Calm"
+                or "手伝おうか？」" not in _l0.get("text", "")
+                or "[夫]" in _l0.get("text", "")
+                or _l1.get("voice_role")
+            ):
                 _cs_ok_all = False
     checks.append((
         _cs_ok_all,
-        "v8.2 compile_story 9-Channel Parity Lock: valid voice>=2.4 Shorts, real stories/media/music BGM, >=7 chiri scenes & K13 [夫]/[妻] -> voice_role parsing",
+        "v8.2 compile_story 9-Channel Parity Lock: voice>=2.4 Shorts, real BGM, >=9 chiri scenes, K06/K08 chapters+9x16 cover, K13 pure-Aivis & unsplit quotes",
     ))
 
     # 48. v8.2 topic_radar Forward Fallback + jp_panel_kit fact_pack Propagation Lock
@@ -915,6 +930,14 @@ def main() -> int:
         and len(_k13_sl) >= 1 and _k13_sl[0].get("has_dialogue") is True
         and any("fyp" in x.lower() for x in _fw_tag),
         "v8.2 Visual/Growth/Panel Micro-Bug Lock: character sheet 'desc', K13 'voice_role', duplicate hashtag fail & full-width ＃ spam guard",
+    ))
+
+    # 50. v8.2.1 Gate 3 Sheet Invalidation + gate5-prep MODE Lock
+    _iqc_src = (ROOT / "tools" / "image_qc_workflow.py").read_text(encoding="utf-8")
+    checks.append((
+        "_sheet_sig" in _iqc_src and "rerun_channels" in _iqc_src
+        and g5_src.count("MODE: ${{ inputs.mode }}") >= 2,
+        "v8.2.1 Gate 3 & Gate 5 Workflow Lock: image_qc_workflow sheet mtime+size cache invalidation & gate5-prep finalize MODE env",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

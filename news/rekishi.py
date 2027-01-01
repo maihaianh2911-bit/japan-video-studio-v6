@@ -2757,10 +2757,17 @@ def rekishi_problems(data: dict) -> list[str]:
         if sc0_lines:
             l0_raw = sc0_lines[0]
             l0_txt = (l0_raw if isinstance(l0_raw, str) else str(l0_raw.get("text") or "")).strip()
-            if len(l0_txt) > 58 or not re.search(r"(?:なぜ|どうして|いかに|のか|？|\?)", l0_txt):
+            l1_txt = ""
+            if len(sc0_lines) >= 2:
+                l1_raw = sc0_lines[1]
+                l1_txt = (l1_raw if isinstance(l1_raw, str) else str(l1_raw.get("text") or "")).strip()
+            v82_rk = d_str[:10] >= "2027-01-02"
+            hook_cap = 64 if v82_rk else 58
+            hook_probe = (l0_txt + " " + l1_txt) if v82_rk else l0_txt
+            if len(l0_txt) > hook_cap or not re.search(r"(?:なぜ|どうして|いかに|のか|？|\?)", hook_probe):
                 problems.append(
-                    'scene 1, line 1: Long-02 ("rekishi" theme="sekaishi" Cinema v5.0) requires firing a 1-sentence '
-                    'direct paradox question at 0.0s (<= 58 chars, e.g. "なぜ中国史上初の統一王朝『秦』は、わずか15年で滅び去ったのか。"); '
+                    f'scene 1, line 1: Long-02 ("rekishi" theme="sekaishi" Cinema v5.0) requires firing a crisp '
+                    f'direct paradox hook at 0.0s (<= {hook_cap} chars, e.g. "なぜ中国史上初の統一王朝『秦』は、わずか15年で滅び去ったのか。"); '
                     'multi-sentence preambles before the collapse question are banned'
                 )
 

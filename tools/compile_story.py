@@ -88,7 +88,7 @@ CHANNEL_DEFAULTS: dict[str, dict] = {
     },
     "K13": {
         "style": "otona",
-        "speaker": "aivis:まお/おちつき",
+        "speaker": "aivis:凛音エル/ノーマル",
         "pace": {"speed": 1.13, "line_pause": 0.22, "scene_pause": 0.36},
         "voice": 2.4,
         "kicker": "夫婦の静かな本音",
@@ -106,21 +106,57 @@ CHANNEL_DEFAULTS: dict[str, dict] = {
     },
 }
 
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？!?])(?![」』）)])")
 _K13_ROLE_PREFIX_RE = re.compile(r"^\s*\[(夫|妻|母|父|娘|息子|A|B)\]\s*")
-_K13_ROLE_MAP = {"夫": "husband", "父": "husband", "息子": "husband", "A": "husband", "妻": "wife", "母": "wife", "娘": "wife", "B": "wife"}
+# K13 otona uses AivisSpeech female default (`aivis:凛音エル/ノーマル`): male roles switch cleanly to Aivis male
+# (`aivis:阿井田 茂/Calm`), female roles inherit default speaker ("") — zero VOICEVOX engine switch & zero 1.9GB pack!
+_K13_ROLE_MAP = {
+    "夫": "aivis:阿井田 茂/Calm",
+    "父": "aivis:阿井田 茂/Calm",
+    "息子": "aivis:阿井田 茂/Calm",
+    "A": "aivis:阿井田 茂/Calm",
+    "妻": "",
+    "母": "",
+    "娘": "",
+    "B": "",
+}
+_CHAPTER_HDR_RE = re.compile(r"^\s*【\s*(第[一二三四五六七八九十0-9０-９]+章[^】]*)\s*】\s*$")
+_OPEN_BR = frozenset("「『（(")
+_CLOSE_BR = frozenset("」』）)")
+_TERM_P = frozenset("。！？!?")
 
 
 def _split_sentences(script_ja: str) -> list[str]:
+    """Bracket-depth-aware sentence splitter so multi-sentence dialogue quotes like
+    `[夫]「疲れてるだろ？皿洗い、手伝おうか？」` stay intact on ONE line with their speaker role."""
     lines: list[str] = []
     for raw_p in re.split(r"\r?\n+", (script_ja or "").strip()):
         p = raw_p.strip()
         if not p or re.fullmatch(r"[-=＝━─#＃【】\[\]]+", p):
             continue
-        for sent in _SENTENCE_SPLIT_RE.split(p):
-            s = sent.strip()
-            if s:
-                lines.append(s)
+        if _CHAPTER_HDR_RE.match(p):
+            lines.append(p)
+            continue
+        buf: list[str] = []
+        depth = 0
+        n = len(p)
+        for i, ch in enumerate(p):
+            buf.append(ch)
+            if ch in _OPEN_BR:
+                depth += 1
+            elif ch in _CLOSE_BR:
+                depth = max(0, depth - 1)
+            elif ch in _TERM_P and depth == 0:
+                j = i + 1
+                while j < n and p[j].isspace():
+                    j += 1
+                if j < n and p[j] not in _TERM_P and p[j] not in _CLOSE_BR:
+                    seg = "".join(buf).strip()
+                    if seg:
+                        lines.append(seg)
+                    buf = []
+        tail = "".join(buf).strip()
+        if tail:
+            lines.append(tail)
     return lines
 
 
@@ -161,38 +197,72 @@ def compile_channel_story(
     cfg = CHANNEL_DEFAULTS[ch]
 
     title = str(final_data.get("final_title_ja") or final_data.get("title_ja") or slug).strip()
-    cover_h = str(final_data.get("final_cover_headline_ja") or title).strip()
+    cover_h = str(
+        final_data.get("final_cover_headline_9x16")
+        or final_data.get("final_cover_headline_ja")
+        or title
+    ).strip()
     script_ja = str(final_data.get("final_script_ja") or final_data.get("script_ja") or "").strip()
     caption_ja = str(final_data.get("final_caption_ja") or final_data.get("caption_ja") or "").strip()
+    if caption_ja and "画像出典" not in caption_ja:
+        caption_ja = caption_ja.rstrip() + "\n\n画像出典: 編集部制作・公的資料より作成"
     reading_map = final_data.get("tts_reading_map") if isinstance(final_data.get("tts_reading_map"), dict) else {}
 
-    lines = _split_sentences(script_ja)
+    raw_lines = _split_sentences(script_ja)
     is_long = cfg["style"] == "rekishi"
-    target_scenes = 10 if is_long else (7 if cfg["style"] in ("kotoba", "otona", "chiri") else 6)
-    grouped = _group_into_scenes(lines, target_scenes)
 
+    # Extract explicit 【第○章 ...】 headers on Long rekishi scripts into structured chapter scenes
     scenes: list[dict] = []
-    for idx, sc_lines in enumerate(grouped, 1):
-        line_objs: list[dict] = []
-        for ln in sc_lines:
-            clean_ln = ln
-            role_val = ""
-            if ch == "K13":
-                m_r = _K13_ROLE_PREFIX_RE.match(clean_ln)
-                if m_r:
-                    role_val = _K13_ROLE_MAP.get(m_r.group(1), "")
-                    clean_ln = clean_ln[m_r.end():].strip()
-            item_ln: dict = {"text": clean_ln}
-            if role_val:
-                item_ln["voice_role"] = role_val
-            line_objs.append(item_ln)
-        sc_obj: dict = {
-            "headline": cover_h.replace("\n", "")[:24] if idx == 1 else f"展開 {idx}",
-            "lines": line_objs,
-        }
-        if is_long and idx == 1:
-            sc_obj["rekishi"] = {"kind": "hook", "hook_layout": "left_stage"}
-        scenes.append(sc_obj)
+    if is_long and any(_CHAPTER_HDR_RE.match(x) for x in raw_lines):
+        cur_title = ""
+        cur_buf: list[str] = []
+        blocks_rk: list[tuple[str, list[str]]] = []
+        for x in raw_lines:
+            m_ch = _CHAPTER_HDR_RE.match(x)
+            if m_ch:
+                if cur_buf:
+                    blocks_rk.append((cur_title, cur_buf))
+                    cur_buf = []
+                cur_title = m_ch.group(1).strip()
+            else:
+                cur_buf.append(x)
+        if cur_buf:
+            blocks_rk.append((cur_title, cur_buf))
+        for idx, (ch_hdr, sc_lines) in enumerate(blocks_rk, 1):
+            sc_obj: dict = {
+                "headline": (ch_hdr or cover_h.replace("\n", ""))[:24],
+                "lines": [{"text": ln} for ln in sc_lines],
+            }
+            if idx == 1 and not ch_hdr:
+                sc_obj["rekishi"] = {"kind": "hook", "hook_layout": "left_stage"}
+            elif ch_hdr:
+                sc_obj["rekishi"] = {"kind": "chapter", "chapter_title": ch_hdr}
+            scenes.append(sc_obj)
+    else:
+        lines = [x for x in raw_lines if not _CHAPTER_HDR_RE.match(x)]
+        target_scenes = 10 if is_long else (9 if cfg["style"] == "chiri" else (7 if cfg["style"] in ("kotoba", "otona") else 6))
+        grouped = _group_into_scenes(lines, target_scenes)
+        for idx, sc_lines in enumerate(grouped, 1):
+            line_objs: list[dict] = []
+            for ln in sc_lines:
+                clean_ln = ln
+                role_val = ""
+                if ch == "K13":
+                    m_r = _K13_ROLE_PREFIX_RE.match(clean_ln)
+                    if m_r:
+                        role_val = _K13_ROLE_MAP.get(m_r.group(1), "")
+                        clean_ln = clean_ln[m_r.end():].strip()
+                item_ln: dict = {"text": clean_ln}
+                if role_val:
+                    item_ln["voice_role"] = role_val
+                line_objs.append(item_ln)
+            sc_obj = {
+                "headline": cover_h.replace("\n", "")[:24] if idx == 1 else f"展開 {idx}",
+                "lines": line_objs,
+            }
+            if is_long and idx == 1:
+                sc_obj["rekishi"] = {"kind": "hook", "hook_layout": "left_stage"}
+            scenes.append(sc_obj)
 
     bgm_entry = cfg.get("bgm") or ""
     story: dict = {
@@ -209,9 +279,11 @@ def compile_channel_story(
     }
     if bgm_entry:
         story["music"] = {"pick": "1-1", "volume": float(cfg.get("bgm_volume", 0.24))}
-    # K01 magazine requires short <=12-char masthead (or omitted) + valid K1_SEALS kicker; K05/K13 also expect kicker
+    # K01 magazine requires <=12-char masthead + valid K1_SEALS kicker; all styles enforce <=45-char masthead
     if cfg["style"] == "magazine":
         story["masthead"] = cover_h.replace("\n", "")[:12]
+    elif len(cover_h) > 44:
+        story["masthead"] = cover_h[:44]
     else:
         story["masthead"] = cover_h
     if cfg.get("kicker"):

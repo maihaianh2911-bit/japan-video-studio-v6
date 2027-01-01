@@ -129,7 +129,7 @@ class Clip:
         frac = exact_f - number
         last = max(0, int(self.seconds * src_rate) - 1)
         number = min(number, last)
-        if number in self._tail_cache:
+        if number in self._tail_cache and (frac <= 0.05 or number >= last or (number + 1) in self._tail_cache):
             base_im = self._tail_cache[number]
             nxt_im = self._tail_cache.get(min(last, number + 1))
             if nxt_im is not None and nxt_im is not base_im:

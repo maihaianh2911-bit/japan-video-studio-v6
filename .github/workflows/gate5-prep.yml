@@ -94,6 +94,7 @@ jobs:
       - name: Assemble packets from renders branch
         env:
           DATE_PREFIX: ${{ inputs.date_prefix }}
+          MODE: ${{ inputs.mode }}
         run: |
           python3 - <<'PY'
           import json, os, re, shutil

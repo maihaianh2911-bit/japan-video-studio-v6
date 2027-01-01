@@ -800,6 +800,24 @@ def _apply_ruby_readings(line: str, ruby_markup: str, fallback_say: str = "") ->
     return line
 
 
+def _apply_reading_map(text: str, reading_map: dict[str, str] | None) -> str:
+    """Apply explicit story-level `tts_reading_map` overrides (longest key first, digit-boundary safe)
+    across BOTH AivisSpeech and VOICEVOX lines (including 1-char keys & symbols like `鍵`/`🌙`)."""
+    out = text or ""
+    if not out or not isinstance(reading_map, dict) or not reading_map:
+        return out
+    for k_rm, v_rm in sorted(
+        ((str(k).strip(), str(v).strip()) for k, v in reading_map.items() if str(k).strip() and str(v).strip()),
+        key=lambda kv: len(kv[0]),
+        reverse=True,
+    ):
+        if k_rm[0].isdigit() or "０" <= k_rm[0] <= "９":
+            out = re.sub(r"(?<![0-9０-９,，.．])" + re.escape(k_rm), v_rm, out)
+        else:
+            out = out.replace(k_rm, v_rm)
+    return out
+
+
 def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = "",
                           reading_map: dict[str, str] | None = None) -> str:
     """Prepare natural Japanese Kanji+Kana text for AivisSpeech Style-Bert-VITS2 (DeBERTa).
@@ -820,16 +838,7 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
     # Expand generalized wave-dash numeric ranges (`4〜6月` -> `4月から6月`, `10〜20分` -> `10分から20分`)
     text = _WAVE_RANGE_RE.sub(r"\1\3から\2\3", text)
     # Apply explicit story-level `tts_reading_map` overrides first (longest key first, digit-boundary safe)
-    if isinstance(reading_map, dict) and reading_map:
-        for k_rm, v_rm in sorted(
-            ((str(k).strip(), str(v).strip()) for k, v in reading_map.items() if str(k).strip() and str(v).strip()),
-            key=lambda kv: len(kv[0]),
-            reverse=True,
-        ):
-            if k_rm[0].isdigit() or "０" <= k_rm[0] <= "９":
-                text = re.sub(r"(?<![0-9０-９,，.．])" + re.escape(k_rm), v_rm, text)
-            else:
-                text = text.replace(k_rm, v_rm)
+    text = _apply_reading_map(text, reading_map)
     # Single-pass rare-reading substitution with digit lookbehind & kanji boundary guards
     text = _RARE_LONG_PAT.sub(lambda m: _RARE_READING_MAP[m.group(0)], text)
     if _RARE_DIGIT_PAT is not None:
@@ -1307,7 +1316,8 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                         raw_say = beat.say[index] if beat.say and index < len(beat.say) else ""
                         spoken = _rekishi_aivis_spoken(line, raw_say, ruby_markup=ruby_mk, reading_map=reading_map)
                     else:
-                        spoken = sanitize_spoken_ja(beat.say[index] if beat.say else line, source_line=line)
+                        raw_vv = beat.say[index] if (beat.say and index < len(beat.say) and beat.say[index]) else line
+                        spoken = sanitize_spoken_ja(_apply_reading_map(raw_vv, reading_map), source_line=line)
                     if is_rekishi_doc:
                         q_spd = max(1.00, speed * 0.98) if index in beat.quotes else speed
                         q_ovr = dict(

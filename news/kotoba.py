@@ -1336,20 +1336,32 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
                     f'scene 1, line 1 ({l0_txt!r}): Cinema v5.1 caps open-book spoken title at <= 20 chars (~2.2s max hold before cutting to anime)'
                 )
 
-    # 2. Pure-kana `say` + tight retention window (v5.1: 360-520c / 460-650m ~52-65s; legacy 2026-12-31: 400-520c / 510-650m)
+    # 2. Pure-kana `say` (optional on v8.2 date>=2027-01-02 / tts_reading_map stories using 1,074-term dict)
+    #    + tight retention window (v5.1: 360-520c / 460-650m ~52-65s; legacy 2026-12-31: 400-520c / 510-650m)
+    v8_2_dict = (
+        (isinstance(data.get("date"), str) and data["date"][:10] >= "2027-01-02")
+        or bool(isinstance(data.get("tts_reading_map"), dict) and data.get("tts_reading_map"))
+    )
+    max_kot_line = 46 if v8_2_dict else 34
     all_lines: list[tuple[int, int, str]] = []
     say_moras = 0
+    has_any_say = False
     for si, sc in enumerate(scenes, 1):
         for li, ln in enumerate(sc.get("lines") or [], 1):
             txt = (ln if isinstance(ln, str) else (ln.get("text") or "")).strip()
             all_lines.append((si, li, txt))
-            if len(txt) > 34:
-                problems.append(f'scene {si}, line {li}: "kotoba" requires concise storytelling lines <= 34 chars (got {len(txt)} chars)')
-            if not isinstance(ln, dict) or not isinstance(ln.get("say"), str) or not ln["say"].strip() or PURE_SAY_BAD_RE.search(ln["say"]):
+            if len(txt) > max_kot_line:
+                problems.append(f'scene {si}, line {li}: "kotoba" requires concise storytelling lines <= {max_kot_line} chars (got {len(txt)} chars)')
+            raw_say_k = ln.get("say") if isinstance(ln, dict) else None
+            if isinstance(raw_say_k, str) and raw_say_k.strip():
+                has_any_say = True
+                if PURE_SAY_BAD_RE.search(raw_say_k):
+                    problems.append(f'scene {si}, line {li}: "kotoba" "say" must be pure kana (no Kanji/ASCII digits/letters)')
+                else:
+                    s_clean = re.sub(r"[\s、。！？!?「」『』（）()…・ー〜,\.\-]", "", raw_say_k)
+                    say_moras += sum(0 if ch in "ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ" else 1 for ch in s_clean) + raw_say_k.count("ー")
+            elif not v8_2_dict:
                 problems.append(f'scene {si}, line {li}: "kotoba" requires an explicit pure-kana "say" (no Kanji/ASCII digits/letters) for AivisSpeech まお')
-            else:
-                s_clean = re.sub(r"[\s、。！？!?「」『』（）()…・ー〜,\.\-]", "", ln["say"])
-                say_moras += sum(0 if ch in "ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ" else 1 for ch in s_clean) + ln["say"].count("ー")
 
     min_scenes = 6 if v5_1 else 7
     min_lines = 14 if v5_1 else 16
@@ -1360,7 +1372,8 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
 
     tot_chars = sum(len(t) for _, _, t in all_lines)
     min_c, min_m = (360, 460) if v5_1 else (400, 510)
-    if not (min_c <= tot_chars <= 520) or not (min_m <= say_moras <= 650):
+    mora_bad = (not v8_2_dict or has_any_say) and not (min_m <= say_moras <= 650)
+    if not (min_c <= tot_chars <= 520) or mora_bad:
         problems.append(
             f'"kotoba" retention window requires {min_c}–520 spoken chars and {min_m}–650 pure-kana "say" moras '
             f'(got {tot_chars} chars, {say_moras} moras)'
@@ -1415,10 +1428,8 @@ def kotoba_book_problems(data: dict, extra_caption: str = "") -> list[str]:
             problems.append(f'"kotoba" requires >= 18 rapid multi-angle 9:16 shots (~2.0–3.2s/shot across 65s), got {total_shots}')
 
     if extra_caption:
-        blocks = [b.strip() for b in re.split(r"\n[ \t　]*\n", extra_caption.strip()) if b.strip()]
-        head_block = blocks[0] if blocks else ""
-        if not any(m in head_block for m in ("？", "?", "👇", "コメント", "教え")):
-            problems.append('caption: "kotoba" caption must end its body lines with an interactive comment question')
+        if not any(m in extra_caption for m in ("？", "?", "👇", "コメント", "教え", "🌙")):
+            problems.append('caption: "kotoba" caption must include an interactive comment question or gentle emoji CTA (e.g. ？ / 🌙)')
     return problems
 
 

@@ -92,7 +92,7 @@ function Resolve-ChannelCode {
     }
     try {
         $rawStory = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/contents/stories/${Slug}.json?ref=main" -Headers $Headers
-        $j = $rawStory | ConvertFrom-Json
+        $j = if ($rawStory -is [string]) { $rawStory | ConvertFrom-Json } else { $rawStory }
         $st = "$($j.style)".ToLower()
         switch ($st) {
             "magazine" { return "K01" }

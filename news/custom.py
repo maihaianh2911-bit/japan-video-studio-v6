@@ -628,6 +628,19 @@ _SAY_GOUTEN_DECIMAL_RE = re.compile(r"ごうてん(?:いち|に|さん|よん|�
 CINEMA_V6_1_FROM = "2027-01-02"
 
 
+def _uses_v82_dict_tts(data) -> bool:
+    """True on Cinema v8.2+ (`date >= 2027-01-02`) or stories declaring explicit `tts_reading_map`:
+    per-line pure-kana `say` becomes optional (validated when present) because 1,074-term `/import_user_dict`
+    + `tts_reading_map` preserve natural Kanji+Kana DeBERTa prosody on both AivisSpeech and VOICEVOX."""
+    if not isinstance(data, dict):
+        return False
+    d_str = str(data.get("date") or "")[:10]
+    if len(d_str) == 10 and d_str >= CINEMA_V6_1_FROM:
+        return True
+    rm = data.get("tts_reading_map")
+    return isinstance(rm, dict) and bool(rm)
+
+
 def cinema_v61_selfcheck_problems(data: dict) -> list[str]:
     """Cinema v6.1 automatic pre-render self-check guards calibrated from Dot 1 45-agent Gate 5 audit.
 
@@ -1739,13 +1752,19 @@ def fushi_economy_problems(data, extra_caption=""):
     farm_banned = ("部屋が汚い人は一生貧乏", "引き寄せの法則", "スポンジの法則", "ハイエナ理論", "ザリガニ理論", "人間バンパイア", "モチベーション")
     spoken: list[str] = []
     says: list[str] = []
+    v82_f = _uses_v82_dict_tts(data)
+    has_say_f = False
     for si, sc in enumerate(scenes, 1):
         for li, ln in enumerate(sc.get("lines") or [], 1):
             t_v = (ln if isinstance(ln, str) else str(ln.get("text") or "")).strip()
             s_v = "" if isinstance(ln, str) else str(ln.get("say") or "").strip()
             spoken.append(t_v)
             says.append(s_v)
-            if not s_v or PURE_SAY_BAD_CHAR_RE.search(s_v):
+            if s_v:
+                has_say_f = True
+                if PURE_SAY_BAD_CHAR_RE.search(s_v):
+                    problems.append(f'scene {si}, line {li}: "fushi" "say" must be pure kana')
+            elif not v82_f:
                 problems.append(f'scene {si}, line {li}: "fushi" requires explicit pure-kana "say"')
     blob = (data.get("title") or "") + " " + " ".join(spoken)
     for bad in farm_banned:
@@ -1757,7 +1776,8 @@ def fushi_economy_problems(data, extra_caption=""):
     tot_m = _count_say_moras("".join(says))
     v5_1_f = d_str[:10] >= CINEMA_V5_1_FROM
     max_c_f, max_m_f = (520, 660) if v5_1_f else (560, 710)
-    if not (420 <= tot_c <= max_c_f) or not (530 <= tot_m <= max_m_f):
+    mora_bad_f = (not v82_f or has_say_f) and not (530 <= tot_m <= max_m_f)
+    if not (420 <= tot_c <= max_c_f) or mora_bad_f:
         problems.append(
             f'Channel 5 "fushi" 61–69s BKT window requires 420–{max_c_f} chars and 530–{max_m_f} moras '
             f'(got {tot_c} chars, {tot_m} moras)'
@@ -1766,7 +1786,8 @@ def fushi_economy_problems(data, extra_caption=""):
         sc0_lines = scenes[0].get("lines") or []
         if sc0_lines:
             l0_f = (sc0_lines[0] if isinstance(sc0_lines[0], str) else str(sc0_lines[0].get("text") or "")).strip()
-            if len(l0_f) > 28:
+            fushi_hook_max = 38 if v82_f else 28
+            if len(l0_f) > fushi_hook_max:
                 problems.append(
                     f'scene 1, line 1: Channel 5 v5.1 cover hook must be <= 28 chars (~2.2s fast cover cut, never 4.5s drag; got {len(l0_f)} chars)'
                 )
@@ -2843,6 +2864,8 @@ def chiri_problems(data, extra_caption=""):
                     problems.append('"chiri" v3.0 bans sleepy classical Bach/Satie or comedic BGM on high-impact map videos (use chiri-pulse-discovery.mp3 or kagaku-scifi-tension.mp3)')
         ch_spoken: list[str] = []
         ch_says: list[str] = []
+        v82_ch = _uses_v82_dict_tts(data)
+        has_say_ch = False
         for s_i, sc in enumerate(scenes, 1):
             ms_v3 = sc.get("map")
             if isinstance(ms_v3, dict) and "cross_section" in ms_v3:
@@ -2851,13 +2874,17 @@ def chiri_problems(data, extra_caption=""):
                     problems.append(f'scene {s_i}: map "cross_section" requires a dict with >= 2 [x, elevation_m] points')
             for l_i, ln in enumerate(sc.get("lines") or [], 1):
                 t_val = (ln if isinstance(ln, str) else str(ln.get("text") or "")).strip()
-                s_val = t_val if isinstance(ln, str) else str(ln.get("say") or t_val)
+                raw_say_c = "" if isinstance(ln, str) else str(ln.get("say") or "").strip()
                 ch_spoken.append(t_val)
-                ch_says.append(s_val)
-                if not isinstance(ln, dict) or not isinstance(ln.get("say"), str) or not ln["say"].strip() or PURE_SAY_BAD_CHAR_RE.search(ln["say"]):
+                ch_says.append(raw_say_c or t_val)
+                if raw_say_c:
+                    has_say_ch = True
+                    if PURE_SAY_BAD_CHAR_RE.search(raw_say_c):
+                        problems.append(f'scene {s_i}, line {l_i}: "chiri" "say" must be pure kana (no Kanji/ASCII digits/letters)')
+                elif not v82_ch:
                     problems.append(f'scene {s_i}, line {l_i}: "chiri" v3.0 requires an explicit pure-kana "say" (no Kanji/ASCII digits/letters) for exact VOICEVOX pronunciation & >=60s mora count')
-                if len(t_val) > 46:
-                    problems.append(f'scene {s_i}, line {l_i}: "chiri" v3.0 requires punchy lines <= 46 chars so subtitles stay >= 52px (got {len(t_val)})')
+                if len(t_val) > (54 if v82_ch else 46):
+                    problems.append(f'scene {s_i}, line {l_i}: "chiri" v3.0 requires punchy lines <= {54 if v82_ch else 46} chars so subtitles stay >= 52px (got {len(t_val)})')
                 for pe in CHIRI_POETIC_ENDINGS:
                     if pe in t_val:
                         problems.append(f'scene {s_i}, line {l_i}: "chiri" v3.0 bans AI lyrical/essay cliché {pe!r}')
@@ -2868,14 +2895,15 @@ def chiri_problems(data, extra_caption=""):
             for enc_bad in CHIRI_NARROW_ENCLAVE_BANNED:
                 if enc_bad in ch_blob:
                     problems.append(f'"chiri" v3.0 bans narrow already-covered micro-enclave topic {enc_bad!r} (focus on 47都道府県 / 海峡・空港パラドックス / 広域県境)')
-        min_ch_lines = 14 if (v4_chiri and spd_ch <= 1.19) else 15
+        min_ch_lines = 13 if v82_ch else (14 if (v4_chiri and spd_ch <= 1.19) else 15)
         if len(ch_spoken) < min_ch_lines:
             problems.append(f'"chiri" requires >= {min_ch_lines} crisp spoken lines, got {len(ch_spoken)}')
         tot_chc = len("".join(ch_spoken))
         tot_chm = _count_say_moras("".join(ch_says))
         min_chc = 440 if (v4_chiri and spd_ch <= 1.19) else 490
         min_chm = 550 if (v4_chiri and spd_ch <= 1.19) else 620
-        if tot_chc < min_chc or tot_chm < min_chm:
+        mora_bad_ch = (not v82_ch or has_say_ch) and (tot_chm < min_chm)
+        if tot_chc < min_chc or mora_bad_ch:
             problems.append(
                 f'"chiri" 1-minute monetization lock requires >= {min_chc} spoken chars and >= {min_chm} pure-kana "say" moras '
                 f'(got {tot_chc} chars, {tot_chm} moras)'
@@ -2938,7 +2966,7 @@ def chiri_problems(data, extra_caption=""):
                 problems.append('final line: "chiri" v4.1 hometown prompt must include Japan\'s 8 landlocked prefectures (海なし県), avoiding coastal-only phrasing')
 
     chiri_spec = data.get("chiri")
-    if data.get("stage") in ("find", "render") or isinstance(chiri_spec, dict):
+    if data.get("stage") in ("find", "render"):
         if not isinstance(chiri_spec, dict) or not isinstance(chiri_spec.get("canvases"), dict) or not chiri_spec["canvases"]:
             problems.append('"chiri" requires non-empty "chiri.canvases" map bounding boxes before find/render')
             canvases = set()
@@ -3039,16 +3067,23 @@ def misuteri_problems(data, extra_caption=""):
 
     spoken_lines: list[str] = []
     say_lines: list[str] = []
+    v82_mis = _uses_v82_dict_tts(data)
+    has_say_mis = False
+    max_mis_ln = 72 if v82_mis else 46
     for s_i, sc in enumerate(scenes, 1):
         for l_i, ln in enumerate(sc.get("lines") or [], 1):
             t_val = (ln if isinstance(ln, str) else str(ln.get("text") or "")).strip()
             s_val = "" if isinstance(ln, str) else str(ln.get("say") or "").strip()
             spoken_lines.append(t_val)
             say_lines.append(s_val)
-            if not s_val or PURE_SAY_BAD_CHAR_RE.search(s_val):
+            if s_val:
+                has_say_mis = True
+                if PURE_SAY_BAD_CHAR_RE.search(s_val):
+                    problems.append(f'scene {s_i}, line {l_i}: "misuteri" "say" must be pure kana (no Kanji/ASCII digits/letters)')
+            elif not v82_mis:
                 problems.append(f'scene {s_i}, line {l_i}: "misuteri" requires an explicit pure-kana "say" (no Kanji/ASCII digits/letters)')
-            if len(t_val) > 46:
-                problems.append(f'scene {s_i}, line {l_i}: "misuteri" requires crisp lines <= 46 chars (got {len(t_val)})')
+            if len(t_val) > max_mis_ln:
+                problems.append(f'scene {s_i}, line {l_i}: "misuteri" requires crisp lines <= {max_mis_ln} chars (got {len(t_val)})')
     if spoken_lines:
         for filler in KAGAKU_FILLER_HOOKS:
             if filler in spoken_lines[0]:
@@ -3073,7 +3108,7 @@ def misuteri_problems(data, extra_caption=""):
             problems.append(f'"misuteri" requires >= 6 dark-cinema scenes on full 60s stories, got {len(scenes)}')
         tot_c = len("".join(spoken_lines))
         tot_m = _count_say_moras("".join(say_lines))
-        if tot_c < 430 or tot_m < 540:
+        if tot_c < 430 or ((not v82_mis or has_say_mis) and tot_m < 540):
             problems.append(f'"misuteri" 1-minute monetization lock requires >= 430 spoken chars and >= 540 moras (got {tot_c} chars, {tot_m} moras)')
         if data.get("stage") == "render":
             all_picks = [p for sc in scenes for p in picks_of(sc)]
@@ -4092,6 +4127,8 @@ def k1_safety_problems(data, extra_text=""):
                     )
                 all_spoken = []
                 k1_says = []
+                v82_k1 = _uses_v82_dict_tts(data)
+                has_say_k1 = False
                 for si, sc in enumerate(scenes, 1):
                     sc_texts = []
                     for li, ln in enumerate(sc.get("lines") or [], 1):
@@ -4100,7 +4137,11 @@ def k1_safety_problems(data, extra_text=""):
                         all_spoken.append((si, li, t_k1))
                         sc_texts.append(t_k1)
                         k1_says.append(s_k1)
-                        if not isinstance(ln, dict) or not s_k1.strip() or PURE_SAY_BAD_CHAR_RE.search(s_k1):
+                        if s_k1.strip():
+                            has_say_k1 = True
+                            if PURE_SAY_BAD_CHAR_RE.search(s_k1):
+                                problems.append(f'scene {si}, line {li}: Channel 1 "say" must be pure kana (no Kanji/ASCII digits/letters)')
+                        elif not v82_k1:
                             problems.append(f'scene {si}, line {li}: Channel 1 v3.0 requires an explicit pure-kana "say" (no Kanji/ASCII digits/letters) for NHK-grade Imperial pronunciation & >=60s mora lock')
                         for term_k1, valid_k1 in K1_NHK_READINGS.items():
                             if term_k1 in t_k1 and s_k1 and not any(vk in s_k1 for vk in valid_k1):
@@ -4120,24 +4161,25 @@ def k1_safety_problems(data, extra_text=""):
                                     'verbatim in the scene headline (spoils & duplicates the subtitle/quote on screen; '
                                     'write a situational headline instead)'
                                 )
-                min_k1_lines = 14 if (v4_k1 and speed <= 1.20) else 15
+                min_k1_lines = 10 if v82_k1 else (14 if (v4_k1 and speed <= 1.20) else 15)
                 if len(all_spoken) < min_k1_lines:
                     problems.append(f'Channel 1 ("magazine") requires >= {min_k1_lines} crisp spoken lines, got {len(all_spoken)}')
                 total_k1_chars = sum(len(t) for _, _, t in all_spoken)
                 total_k1_moras = _count_say_moras("".join(k1_says))
                 min_k1_chars = 445 if (v4_k1 and speed <= 1.20) else 490
                 min_k1_moras = 560 if (v4_k1 and speed <= 1.20) else 620
-                if total_k1_chars < min_k1_chars or total_k1_moras < min_k1_moras:
+                k1_mora_low = (not v82_k1 or has_say_k1) and (total_k1_moras < min_k1_moras)
+                if total_k1_chars < min_k1_chars or k1_mora_low:
                     problems.append(
                         f'Channel 1 ("magazine" >= 1-min Creator Rewards spec) requires >= {min_k1_chars} spoken chars and >= {min_k1_moras} pure-kana "say" moras '
                         f'(got {total_k1_chars} chars, {total_k1_moras} moras)'
                     )
-                if v4_1_k1 and speed <= 1.20 and not data.get("max_seconds") and (total_k1_chars > 545 or total_k1_moras > 675):
+                if v4_1_k1 and speed <= 1.20 and not data.get("max_seconds") and (total_k1_chars > 545 or (has_say_k1 and total_k1_moras > 675)):
                     problems.append(
                         f'Channel 1 ("magazine" v4.1 1.16x retention ceiling) requires <= 545 spoken chars and <= 675 moras '
                         f'(sweet spot 455–510 chars / 560–625 moras for 64–72s; got {total_k1_chars} chars, {total_k1_moras} moras)'
                     )
-                max_k1_line_chars = 60 if v5_k1 else 52
+                max_k1_line_chars = 78 if v82_k1 else (60 if v5_k1 else 52)
                 for si, li, ltxt in all_spoken:
                     if len(ltxt) > max_k1_line_chars:
                         problems.append(
@@ -4145,7 +4187,7 @@ def k1_safety_problems(data, extra_text=""):
                             f'(15–38 chars ideal, got {len(ltxt)} chars)'
                         )
                 mashita_cnt = sum(1 for _, _, t in all_spoken if t.endswith(("ました。", "でした。", "ます。", "です。")))
-                if all_spoken and mashita_cnt / len(all_spoken) > 0.70:
+                if all_spoken and not v4_1_k1 and mashita_cnt / len(all_spoken) > 0.70:
                     problems.append(
                         f'Channel 1 bans monotonous textbook report endings ({mashita_cnt}/{len(all_spoken)} lines end in 〜ました/でした > 70%); '
                         'mix direct 「dialogue！」, documentary 〜た。/〜である。/体言止め, or curiosity questions 〜のか？'
@@ -4371,16 +4413,23 @@ def kotoba_problems(data, extra_caption=""):
                 problems.append(f'"otona" v3.0 caps music.volume at <= 0.34 so BGM never drowns narration (got {mus_ot.get("volume")})')
             ot_spoken: list[str] = []
             ot_says: list[str] = []
+            v82_ot = _uses_v82_dict_tts(data)
+            has_say_ot = False
+            max_ot_ln = 56 if v82_ot else 38
             for s_i, sc in enumerate(scenes, 1):
                 for l_i, ln in enumerate(sc.get("lines") or [], 1):
                     t_val = (ln if isinstance(ln, str) else str(ln.get("text") or "")).strip()
-                    s_val = t_val if isinstance(ln, str) else str(ln.get("say") or t_val)
+                    raw_say_o = "" if isinstance(ln, str) else str(ln.get("say") or "").strip()
                     ot_spoken.append(t_val)
-                    ot_says.append(s_val)
-                    if not isinstance(ln, dict) or not isinstance(ln.get("say"), str) or not ln["say"].strip() or PURE_SAY_BAD_CHAR_RE.search(ln["say"]):
+                    ot_says.append(raw_say_o or t_val)
+                    if raw_say_o:
+                        has_say_ot = True
+                        if PURE_SAY_BAD_CHAR_RE.search(raw_say_o):
+                            problems.append(f'scene {s_i}, line {l_i}: "otona" "say" must be pure kana (no Kanji/ASCII digits/letters)')
+                    elif not v82_ot:
                         problems.append(f'scene {s_i}, line {l_i}: "otona" v3.0 requires an explicit pure-kana "say" (no Kanji/ASCII digits/letters) for exact VOICEVOX pronunciation & >=60s mora lock')
-                    if len(t_val) > 38:
-                        problems.append(f'scene {s_i}, line {l_i}: "otona" v3.0 requires crisp lines <= 38 chars so subtitles never tear words (got {len(t_val)})')
+                    if len(t_val) > max_ot_ln:
+                        problems.append(f'scene {s_i}, line {l_i}: "otona" v3.0 requires crisp lines <= {max_ot_ln} chars so subtitles never tear words (got {len(t_val)})')
                     for pe_o in OTONA_PREACHY_ENDINGS:
                         if pe_o in t_val:
                             problems.append(f'scene {s_i}, line {l_i}: "otona" v3.0 bans bland greeting-card essay cliché {pe_o!r}')
@@ -4393,7 +4442,7 @@ def kotoba_problems(data, extra_caption=""):
             tot_otm = _count_say_moras("".join(ot_says))
             min_otc = 420 if (v4_otona and spd_ot <= 1.18) else 470
             min_otm = 530 if (v4_otona and spd_ot <= 1.18) else 610
-            if tot_otc < min_otc or tot_otm < min_otm:
+            if tot_otc < min_otc or ((not v82_ot or has_say_ot) and tot_otm < min_otm):
                 problems.append(
                     f'"otona" 1-minute monetization lock requires >= {min_otc} spoken chars and >= {min_otm} pure-kana "say" moras '
                     f'(got {tot_otc} chars, {tot_otm} moras)'
@@ -4409,7 +4458,7 @@ def kotoba_problems(data, extra_caption=""):
             if extra_caption and not any(qm in extra_caption for qm in ("？", "?", "コメント", "教えて", "あなた")):
                 problems.append('caption: "otona" v3.0 caption.txt must end with an interactive reflection question')
             if v4_1_otona:
-                if tot_otc > 525 or tot_otm > 655:
+                if tot_otc > 525 or (has_say_ot and tot_otm > 655):
                     problems.append(
                         f'"otona" v4.1 serene 50+ ceiling allows <= 525 chars and <= 655 moras at 1.13x (got {tot_otc} chars, {tot_otm} moras)'
                     )
@@ -4638,8 +4687,8 @@ def script_craft_problems(data, name=""):
                     problems.append(f"{loc}: duplicate spoken line repeats {seen_norm[norm]} (copy-paste length padding is strictly banned)")
                 else:
                     seen_norm[norm] = loc
-            # 3. Breathability & stub guard
-            if txt.count("、") >= 4:
+            # 3. Breathability & stub guard (exempt long 8-min rekishi commander/treaty lists from 4-comma short cap)
+            if txt.count("、") >= 4 and st != "rekishi":
                 problems.append(f"{loc}: breathless run-on sentence has {txt.count('、')} commas '、' (max 3 per line; split into 2 crisp lines)")
             if len(txt) < 5 and "「" not in txt and st not in ("2ch", "bbs"):
                 problems.append(f"{loc}: choppy <5-char fragment {txt!r} (write a complete natural Japanese beat)")

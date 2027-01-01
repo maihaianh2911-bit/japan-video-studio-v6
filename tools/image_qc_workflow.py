@@ -87,6 +87,30 @@ _ch_counts = {}
 for _j in all_jobs:
     _ch_counts[_j["channel_id"]] = _ch_counts.get(_j["channel_id"], 0) + 1
 
+_rerun_set = {
+    str(c).strip().upper()
+    for c in (args.get("rerun_channels") or args.get("channel_ids") or [])
+    if str(c).strip()
+}
+
+
+def _sheet_sig(job) -> str:
+    """Compute mtime_ns+size fingerprint of all sheet images so regenerating a rejected sheet auto-invalidates cache."""
+    if "sheet_paths" in job and job["sheet_paths"] is not None:
+        raw_p = job["sheet_paths"]
+        paths = [str(p).strip() for p in (raw_p if isinstance(raw_p, list) else [raw_p]) if str(p).strip()]
+    else:
+        sp = str(job.get("sheet_path") or "").strip()
+        paths = [sp] if sp else []
+    bits = []
+    for p_str in sorted(paths):
+        try:
+            st = Path(p_str).stat()
+            bits.append(f"{Path(p_str).name}:{st.st_size}:{st.st_mtime_ns}")
+        except OSError:
+            bits.append(f"{Path(p_str).name}:missing")
+    return "|".join(bits)
+
 
 def _resolved_result(job):
     val = results.get(job["_key"])
@@ -101,7 +125,15 @@ def _resolved_result(job):
 
 
 def _is_done(job):
-    return _resolved_result(job) is not None
+    if _rerun_set and str(job.get("channel_id") or "").strip().upper() in _rerun_set:
+        return False
+    prev = _resolved_result(job)
+    if prev is None:
+        return False
+    prev_sig = prev.get("_sheet_sig")
+    if prev_sig and prev_sig != _sheet_sig(job):
+        return False
+    return True
 
 
 pending = [j for j in all_jobs if not _is_done(j)]
@@ -136,6 +168,7 @@ async def run_one(job):
             if not isinstance(res, dict):
                 raise ValueError(f"Gate 3 {jkey} returned non-dict verdict")
             res["channel_id"] = ch
+            res["_sheet_sig"] = _sheet_sig(job)
             results[jkey] = res
             errors[:] = [
                 e for e in errors

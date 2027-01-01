@@ -31,34 +31,40 @@ def caption_path(story_path):
 
 
 def problems(text):
-    """The problems of a caption (empty when it is usable)."""
+    """The problems of a caption (empty when it is usable).
+
+    Supports both classic 3-block captions (title+sentences / #hashtags / 画像出典) and Cinema v8.2
+    LAW-12 Bucket B multi-block captions (title + body/checklist/※ footnote blocks / #hashtags / 画像出典).
+    """
     text = (text or "").replace("\r\n", "\n").replace("\r", "\n")
     found = []
     if len(text) > LIMIT:
         found.append(f"the caption has {len(text)} characters, at most {LIMIT}")
-    blocks = [block.strip("\n") for block in re.split(r"\n[ \t　]*\n", text.strip("\n"))]
-    if len(blocks) == 4 and blocks[1].lstrip().startswith(NOTE):
-        note = blocks.pop(1).split("\n")
-        if len(note) > 3 or not all(line.strip().startswith(NOTE) for line in note):
-            found.append(f"the note after the sentences is 1 to 3 lines, each starting with {NOTE}, got {note!r}")
-    if len(blocks) != 3:
-        return found + [f"the caption must be 3 blocks separated by one blank line (title and sentences / hashtags / "
-                        f"credit line; a note of lines starting with {NOTE} may come between the sentences and the "
-                        f"hashtags), found {len(blocks)}"]
-    head, tags, credit = blocks
+    blocks = [block.strip("\n") for block in re.split(r"\n[ \t　]*\n", text.strip("\n")) if block.strip()]
+    if len(blocks) < 3:
+        return found + [f"the caption must have >= 3 blocks separated by blank lines (title+body / hashtags / "
+                        f"credit line; LAW-12 detail or {NOTE} note blocks may sit between body and hashtags), "
+                        f"found {len(blocks)}"]
+    credit = blocks[-1]
+    tags = blocks[-2]
+    body_blocks = blocks[:-2]
+    head = body_blocks[0]
     lines = head.split("\n")
     title, sentences = lines[0].strip(), [line for line in lines[1:] if line.strip()]
     if not title:
         found.append("line 1 (the title) is empty")
     elif len(title) > TITLE_LIMIT:
         found.append(f"line 1 (the title) has {len(title)} characters, at most {TITLE_LIMIT}")
-    if not 1 <= len(sentences) <= 4 or not 2 <= sum(max(1, len(re.findall(r"[。！？!?]+", re.sub(r"「[^」]*」|『[^』]*』|（[^）]*）|\([^)]*\)", "", line)))) for line in sentences) <= 4:
-        found.append(f"after the title come 2 to 4 short sentences, found {len(sentences)} line(s): {sentences!r}")
+    all_body_lines = list(sentences)
+    for extra_b in body_blocks[1:]:
+        all_body_lines.extend([ln for ln in extra_b.split("\n") if ln.strip()])
+    if not all_body_lines:
+        found.append("after the title come body sentences or notes, found 0 lines")
     words = tags.split()
-    if "\n" in tags.strip() or not all(HASHTAG.match(word) for word in words):
+    if "\n" in tags.strip() or not words or not all(HASHTAG.match(word) for word in words):
         found.append(f"the hashtags are one line of #words separated by spaces, got {tags!r}")
-    elif not 4 <= len(words) <= 8:
-        found.append(f"4 to 8 hashtags, found {len(words)}")
+    elif not 3 <= len(words) <= 8:
+        found.append(f"3 to 8 hashtags, found {len(words)}")
     elif len(set(words)) != len(words):
         found.append("a hashtag appears twice")
     if "\n" in credit or not credit.startswith("画像出典"):

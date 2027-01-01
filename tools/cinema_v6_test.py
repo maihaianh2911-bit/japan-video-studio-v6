@@ -488,6 +488,33 @@ def main() -> int:
         "Cinema v8.1.2 Forensic Hardening: comma-price & 纏 guard, 14-field UserDictWord, bracket-safe Aivis split, forward clip lookahead, monotonic cuts, RGBA-safe transitions, deadlock-free shards & 48kHz/-60dB Gate 4",
     ))
 
+    # 19. Cinema v8.2.1 Final Convergence Lock: VOICEVOX tts_reading_map (1-char/emoji), clips _tail_cache 60fps fix,
+    #     LAW-12 Bucket B multi-block captions, 2027-01-02 say-optional custom/kotoba/rekishi parity, gate5-prep MODE & deliver_batch PS5.1
+    from news import captions as _caps_mod
+    _vv_rm = voice._apply_reading_map("玄関の鍵と🌙", {"鍵": "かぎ", "🌙": "つきのまーく"})
+    _law12_cap = (
+        "【保存版】178万円の壁と社会保険の落とし穴\n税金がゼロでも社会保険料が引かれます。\n\n"
+        "【チェックリスト】\n① 週20時間未満か確認\n② 年収130万円の扶養基準を確認\n\n"
+        "#社会保険料 #手取り #税金 #会社員\n\n"
+        "画像出典: 編集部制作・公的資料より作成"
+    )
+    _bad_dup_cap = "タイトル\n本文です。\n\n#税金 #税金 #手取り #会社員\n\n画像出典: 編集部制作"
+    _kot_prob_src = inspect.getsource(kotoba.kotoba_book_problems)
+    _g5_yml = (ROOT / ".github" / "workflows" / "gate5-prep.yml").read_text(encoding="utf-8")
+    _deliv_ps = (ROOT / "tools" / "deliver_batch.ps1").read_text(encoding="utf-8")
+    checks.append((
+        _vv_rm == "玄関のかぎとつきのまーく"
+        and "_apply_reading_map(raw_vv, reading_map)" in voice_nar_src
+        and "(number + 1) in self._tail_cache" in _clip_src
+        and _caps_mod.problems(_law12_cap) == []
+        and len(_caps_mod.problems(_bad_dup_cap)) >= 1
+        and custom._uses_v82_dict_tts({"date": "2027-01-02"}) is True
+        and '"🌙"' in _kot_prob_src
+        and _g5_yml.count("MODE: ${{ inputs.mode }}") >= 2
+        and "-is [string]" in _deliv_ps,
+        "Cinema v8.2.1 Final Convergence Lock: VOICEVOX reading_map, clips 60fps tail lookahead, LAW-12 multi-block captions, 2027-01-02 say-optional & workflow/PS5.1 fixes",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")
