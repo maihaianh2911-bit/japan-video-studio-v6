@@ -19,11 +19,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 _NON_JA_RE = re.compile(r"[^\u3040-\u30ff\u4e00-\u9fff々]+")
+_YEAR_PREFIX_RE = re.compile(r"[0-9０-９一二三四五六七八九十百千]+(?:年間?|か月|ヶ月|ヵ月|月|日|世紀|年代)")
 _KW_RE = re.compile(r"[一-龥々]{2,}|[ァ-ヴー]{3,}")
 
 
 def _norm_ja(text: str) -> str:
-    return _NON_JA_RE.sub("", (text or "").strip())
+    cleaned = _YEAR_PREFIX_RE.sub("", (text or "").strip())
+    return _NON_JA_RE.sub("", cleaned)
 
 
 def _bigrams(text: str) -> set[str]:
@@ -34,7 +36,8 @@ def _bigrams(text: str) -> set[str]:
 
 
 def _keywords(text: str) -> set[str]:
-    return {m.group(0).lower() for m in _KW_RE.finditer(text or "") if len(m.group(0)) >= 2}
+    cleaned = _YEAR_PREFIX_RE.sub(" ", text or "")
+    return {m.group(0).lower() for m in _KW_RE.finditer(cleaned) if len(m.group(0)) >= 2}
 
 
 def load_existing_topics(root: Path = ROOT) -> list[dict[str, str]]:

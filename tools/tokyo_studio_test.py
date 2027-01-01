@@ -893,7 +893,7 @@ def main() -> int:
             "topics": [
                 {"channel_id": "K01", "batch_priority": 2, "title_ja": "明治の古い鉄道計画", "topic_brief": "明治の古い鉄道計画", "viral_score_est": 9.8},
                 {"channel_id": "K01", "batch_priority": 3, "title_ja": "佐藤栄作 沖縄返還 核抜き密約", "topic_brief": "佐藤栄作 沖縄返還 核抜き密約", "viral_score_est": 9.5},
-                {"channel_id": "K01", "batch_priority": 4, "title_ja": "昭和の新しい外交文書公開", "topic_brief": "昭和の新しい外交文書公開", "viral_score_est": 8.9},
+                {"channel_id": "K01", "batch_priority": 4, "title_ja": "海上保安庁創設と巡視船配備の舞台裏", "topic_brief": "海上保安庁創設と巡視船配備の舞台裏", "viral_score_est": 8.9},
             ]
         }, ensure_ascii=False), encoding="utf-8")
         _fb_res = tradar.pick_batch_from_bank(_mock_bank_p, batch_priority=3, channels=["K01"])
