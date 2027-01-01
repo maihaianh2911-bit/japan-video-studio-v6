@@ -1,7 +1,7 @@
-name: Pre-Render Stills & Validator Gate (60s Fast Preflight)
+name: Pre-Render Stills & Validator Gate (30s Fast Preflight)
 
-# Cinema v7.1 Fast Gate 3.5: Validates ALL stories/captions and renders offline `stills/sheet.jpg`
-# contact sheets in ~60 seconds on Cloud BEFORE burning 10-15 minutes of MP4 rendering!
+# Cinema v8.0 Fast Gate 3.5: Validates ALL stories/captions/local media and renders offline
+# `stills/sheet.jpg` using EXACT production fonts + Skia + OpenCV in ~25-35s BEFORE MP4 encoding!
 on:
   workflow_dispatch:
     inputs:
@@ -21,6 +21,8 @@ jobs:
   stills_gate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -28,41 +30,97 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Checkout renders branch (reuse existing find/ folders if present)
-        uses: actions/checkout@v4
-        with:
-          ref: renders
-          path: renders_src
-          fetch-depth: 1
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
 
-      - name: Install lightweight dependencies & JP fonts
+      - name: Bộ nhớ đệm FFmpeg tĩnh & phông chữ Noto CJK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/noto-cjk
+            ~/.cache/ffmpeg-static
+          key: deps-ffmpeg71-notocjk-linux-v1
+          restore-keys: |
+            noto-cjk-ttc-v1
+
+      - name: Bộ nhớ đệm pip hiệu ứng hình (opencv/skia/rapidocr)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip-fx
+          key: pip-fx-py312-cv5-ort129-ocr310-skia-v1
+
+      - name: Phông chữ của hiệu ứng hình (Shippori Mincho / Noto Serif / MPLUS)
+        uses: actions/cache@v4
+        with:
+          path: fonts
+          key: fonts-shippori-noto-mplus-v2
+
+      - name: Install exact production dependencies & display fonts
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
-          pip install -q -r requirements.txt
+          python -m pip install -q -r requirements.txt
+          bash tools/install_deps.sh
+          PIP_CACHE_DIR="$HOME/.cache/pip-fx" python -m pip install -q \
+            numpy==2.5.3 opencv-python-headless==5.0.0.93 onnxruntime==1.29.0 rapidocr==3.10.1 skia-python \
+            || echo "::warning::optional fx wheel install partial"
+          mkdir -p fonts
+          [[ -s fonts/ShipporiMinchoB1-ExtraBold.ttf ]] || curl -fsSL --retry 3 --max-time 120 -o fonts/ShipporiMinchoB1-ExtraBold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/shipporiminchob1/ShipporiMinchoB1-ExtraBold.ttf || true
+          [[ -s fonts/NotoSerifJP-wght.ttf ]] || curl -fsSL --retry 3 --max-time 180 -o fonts/NotoSerifJP-wght.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifjp/NotoSerifJP%5Bwght%5D.ttf" || true
+          [[ -s fonts/MPLUS1p-Black.ttf ]] || curl -fsSL --retry 3 --max-time 120 -o fonts/MPLUS1p-Black.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/mplus1p/MPLUS1p-Black.ttf || true
 
-      - name: Validate all target stories + captions & render offline stills/sheet.jpg
+      - name: Sparse-checkout matching find/ folders from renders (if any)
+        env:
+          DATE_PREFIX: ${{ inputs.date_prefix }}
+          STORIES_CSV: ${{ inputs.stories }}
+        run: |
+          mkdir -p renders_src
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git ls-remote --exit-code --heads "$URL" renders >/dev/null 2>&1; then
+            exit 0
+          fi
+          rm -rf renders_src
+          git clone -q --filter=blob:none --no-checkout --no-tags --depth 1 --single-branch --branch renders "$URL" renders_src || { mkdir -p renders_src; exit 0; }
+          PATHS=$(python3 - <<'PY'
+          import os
+          from pathlib import Path
+          csv_raw = os.environ.get("STORIES_CSV", "").strip()
+          if csv_raw:
+              slugs = [s.strip().removesuffix(".json") for s in csv_raw.split(",") if s.strip()]
+          else:
+              pref = os.environ.get("DATE_PREFIX", "2027-01-01").strip()
+              slugs = [p.stem for p in sorted(Path("stories").glob(f"{pref}-*.json"))]
+          print("\n".join(f"{s}/find" for s in slugs))
+          PY
+          )
+          if [[ -n "$PATHS" ]]; then
+            git -C renders_src sparse-checkout init --cone
+            echo "$PATHS" | xargs -r git -C renders_src sparse-checkout set
+            git -C renders_src checkout -q renders || true
+          fi
+
+      - name: Validate all target stories + captions + pre-render gate & render 4-way parallel stills
         env:
           DATE_PREFIX: ${{ inputs.date_prefix }}
           STORIES_CSV: ${{ inputs.stories }}
         run: |
           python3 - <<'PY'
-          import json, os, re, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor
+          import json, os, re, shutil, subprocess, sys
           from pathlib import Path
 
           sys.path.insert(0, str(Path.cwd()))
+          from news import captions as cap_mod
           from news import custom
 
           stories_dir = Path("stories")
           captions_dir = Path("captions")
           renders_src = Path("renders_src")
           out_root = Path("stills_gate_out")
+          work_pics = Path("/tmp/stills_gate_pics")
           out_root.mkdir(parents=True, exist_ok=True)
+          work_pics.mkdir(parents=True, exist_ok=True)
 
           csv_raw = os.environ.get("STORIES_CSV", "").strip()
           if csv_raw:
@@ -72,43 +130,78 @@ jobs:
               targets = sorted(p for p in stories_dir.glob(f"{prefix}-*.json"))
 
           assert targets, "No target story JSON files matched!"
-          failures = []
-          summary_rows = []
 
-          for sp in targets:
+          def process_story(sp: Path):
               slug = sp.stem
               data = json.loads(sp.read_text(encoding="utf-8"))
-              probs = list(custom.validate(data))
+              probs = list(custom.validate(data, name=slug))
+              probs.extend(custom.local_file_problems(data, sp))
               probs.extend(custom.tts_homophone_and_typo_problems(data))
               probs.extend(custom.cinema_v61_selfcheck_problems(data))
               cap_p = captions_dir / f"{slug}.txt"
               if cap_p.is_file():
-                  probs.extend(custom.caption_v51_problems(cap_p.read_text(encoding="utf-8"), data))
+                  cap_txt = cap_p.read_text(encoding="utf-8")
+                  probs.extend(cap_mod.problems(cap_txt))
+                  probs.extend(custom.caption_v51_problems(cap_txt, data))
               else:
                   probs.append(f"Missing caption file: {cap_p}")
 
               if probs:
-                  failures.append((slug, probs))
-                  print(f"[FAIL VALIDATION] {slug}: {len(probs)} issue(s)")
-                  for pr in probs:
-                      print(f"    - {pr}")
-                  continue
+                  return ("fail_val", slug, probs, None)
 
-              m = re.search(r"kenh(\d{2})", slug)
+              m = re.search(r"(?:^|[-_])(?:kenh|k)(\d{2})(?:[-_]|$)", slug, re.IGNORECASE)
               label = f"K{m.group(1)}_{slug}" if m else slug
               dst = out_root / label
+              pic_dir = work_pics / slug
+              if pic_dir.exists():
+                  shutil.rmtree(pic_dir)
+              pic_dir.mkdir(parents=True, exist_ok=True)
+
+              existing_find = renders_src / slug / "find"
+              searches = data.get("searches") or []
+              only_file = bool(searches) and all(
+                  (lambda p: p[0] == "file" or (p[0] == "music" and p[1].startswith("file:")))(custom.search_parts(str(q)))
+                  for q in searches
+              )
+              if existing_find.is_dir() and (existing_find / "index.json").is_file() and not only_file:
+                  shutil.copytree(existing_find, pic_dir, dirs_exist_ok=True)
+                  subprocess.run([sys.executable, "tools/sync_local_media.py", str(sp), str(pic_dir)], capture_output=True, text=True)
+              elif only_file or searches:
+                  # Brand-new Batch 2 local file: stories resolve index.json directly without renders/<slug>/find!
+                  fproc = subprocess.run([sys.executable, "-m", "news.find", str(sp), str(pic_dir)], capture_output=True, text=True)
+                  if fproc.returncode not in (0, 3) and not (pic_dir / "index.json").is_file():
+                      return ("fail_find", slug, [f"news.find failed: {(fproc.stderr or fproc.stdout).strip()[-300:]}"], None)
+
               cmd = [sys.executable, "-m", "news", "--story", str(sp), "--stills", str(dst)]
-              find_dir = renders_src / slug / "find"
-              if find_dir.is_dir():
-                  cmd.extend(["--pictures", str(find_dir)])
+              if (pic_dir / "index.json").is_file():
+                  cmd.extend(["--pictures", str(pic_dir)])
               proc = subprocess.run(cmd, capture_output=True, text=True)
               if proc.returncode != 0:
-                  failures.append((slug, [f"stills render failed: {(proc.stderr or proc.stdout).strip()[-400:]}"]))
-                  print(f"[FAIL STILLS] {slug}")
-                  continue
+                  return ("fail_stills", slug, [f"stills render failed: {(proc.stderr or proc.stdout).strip()[-400:]}"], None)
+
+              # Run mathematical pre-render gate on generated stills + story chunks
+              gate_cmd = [sys.executable, "tools/post_render_gate.py", "--pre-render", "--story", str(sp), "--stills", str(dst)]
+              if (pic_dir / "index.json").is_file():
+                  gate_cmd.extend(["--pictures", str(pic_dir)])
+              gproc = subprocess.run(gate_cmd, capture_output=True, text=True)
+              if gproc.returncode != 0:
+                  return ("fail_gate", slug, [f"pre-render gate failed: {(gproc.stderr or gproc.stdout).strip()[-400:]}"], None)
+
               sheet = dst / "sheet.jpg"
-              summary_rows.append({"slug": slug, "sheet": str(sheet), "ok": sheet.is_file()})
-              print(f"[OK STILLS] {slug} -> {sheet} ({sheet.stat().st_size // 1024 if sheet.is_file() else 0} KB)")
+              return ("ok", slug, [], {"slug": slug, "label": label, "sheet": str(sheet), "ok": sheet.is_file(), "kb": sheet.stat().st_size // 1024 if sheet.is_file() else 0})
+
+          failures = []
+          summary_rows = []
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              for status, slug, probs, info in ex.map(process_story, targets):
+                  if status == "ok":
+                      summary_rows.append(info)
+                      print(f"[OK STILLS+GATE] {slug} -> {info['sheet']} ({info['kb']} KB)")
+                  else:
+                      failures.append((slug, probs))
+                      print(f"[{status.upper()}] {slug}: {len(probs)} issue(s)")
+                      for pr in probs:
+                          print(f"    - {pr}")
 
           (out_root / "summary.json").write_text(
               json.dumps({"ok": summary_rows, "failures": failures}, ensure_ascii=False, indent=2),
@@ -117,7 +210,7 @@ jobs:
           if failures:
               print(f"\nPRE-RENDER STILLS GATE FAILED: {len(failures)}/{len(targets)} stories had issues.")
               sys.exit(1)
-          print(f"\nPRE-RENDER STILLS GATE PASSED: {len(summary_rows)}/{len(targets)} stories validated + stills ready!")
+          print(f"\nPRE-RENDER STILLS GATE PASSED: {len(summary_rows)}/{len(targets)} stories validated + exact-font stills ready!")
           PY
 
       - name: Upload stills-gate artifact
@@ -127,5 +220,6 @@ jobs:
           name: stills-gate-${{ inputs.date_prefix }}
           path: |
             stills_gate_out/**/sheet.jpg
+            stills_gate_out/**/scene-01*.jpg
             stills_gate_out/summary.json
           retention-days: 3

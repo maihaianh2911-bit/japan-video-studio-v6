@@ -105,6 +105,9 @@ def _grade_caricature(img: Image.Image) -> Image.Image:
     return ImageEnhance.Color(ImageEnhance.Contrast(Image.fromarray(arr, "RGB")).enhance(1.04)).enhance(1.03)
 
 
+_OVERSIZED_ND_CACHE: dict[tuple, tuple[Image.Image, np.ndarray]] = {}
+
+
 def _get_oversized_graded(raw_im: Image.Image, tw: int, th: int, fx_x: float = 0.5, fx_y: float = 0.5,
                           cacheable: bool = True) -> Image.Image:
     """Grade once and LANCZOS-upscale once per persistent source image.
@@ -126,6 +129,9 @@ def _get_oversized_graded(raw_im: Image.Image, tw: int, th: int, fx_x: float = 0
         if len(_OVERSIZED_CACHE) >= 32:
             _OVERSIZED_CACHE.pop(next(iter(_OVERSIZED_CACHE)))
         _OVERSIZED_CACHE[key] = (raw_im, cropped)
+        if len(_OVERSIZED_ND_CACHE) >= 32:
+            _OVERSIZED_ND_CACHE.pop(next(iter(_OVERSIZED_ND_CACHE)))
+        _OVERSIZED_ND_CACHE[id(cropped)] = (cropped, np.ascontiguousarray(cropped, dtype=np.uint8))
     return cropped
 
 
@@ -151,8 +157,10 @@ def _warp_viewport(over: Image.Image, out_w: int, out_h: int, z_a: float, z_b: f
         tx = x0 + 0.5 * (sx - 1.0)
         ty = y0 + 0.5 * (sy - 1.0)
         mat = np.array([[sx, 0.0, tx], [0.0, sy, ty]], dtype=np.float32)
+        cached_nd = _OVERSIZED_ND_CACHE.get(id(over))
+        arr_over = cached_nd[1] if (cached_nd is not None and cached_nd[0] is over) else np.asarray(over, dtype=np.uint8)
         warped = _cv2.warpAffine(
-            np.asarray(over, dtype=np.uint8), mat, (out_w, out_h),
+            arr_over, mat, (out_w, out_h),
             flags=_cv2.INTER_CUBIC | _cv2.WARP_INVERSE_MAP,
             borderMode=_cv2.BORDER_REPLICATE,
         )
@@ -490,6 +498,27 @@ def _render_fushi_stat_card(card_spec: dict) -> Image.Image:
     return card
 
 
+@lru_cache(maxsize=32)
+def _cached_fushi_scrim(pw: int, ph: int) -> Image.Image:
+    scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(scrim)
+    sd.rounded_rectangle((16, 14, pw - 16, ph - 14), radius=30, fill=(10, 12, 16, 168))
+    return scrim.filter(ImageFilter.GaussianBlur(radius=14.0))
+
+
+def _paste_rgba_tight(frame: Image.Image, overlay: Image.Image, x0: int, y0: int) -> None:
+    """Alpha-composite `overlay` onto `frame` strictly within its tight bounding box (zero full-frame RGBA roundtrip)."""
+    ow, oh = overlay.size
+    rx0, ry0 = max(0, x0), max(0, y0)
+    rx1, ry1 = min(W, x0 + ow), min(H, y0 + oh)
+    if rx1 <= rx0 or ry1 <= ry0:
+        return
+    crop_ov = overlay if (rx0 == x0 and ry0 == y0 and rx1 == x0 + ow and ry1 == y0 + oh) else overlay.crop((rx0 - x0, ry0 - y0, rx1 - x0, ry1 - y0))
+    patch = frame.crop((rx0, ry0, rx1, ry1)).convert("RGBA")
+    patch.alpha_composite(crop_ov)
+    frame.paste(patch.convert("RGB"), (rx0, ry0))
+
+
 def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: float, span: float = 0.0, y_center: int = 1325) -> None:
     """Draw instant 100%-opacity Heavy Mincho subtitle backed by a soft dark contrast pillow (never washes out on gold art)."""
     clean = (text or "").strip()
@@ -520,23 +549,28 @@ def _draw_fushi_caption(frame: Image.Image, text: str, red_glow: bool, age: floa
     sy0 = max(200, y_top - 22)
     sx1 = min(916, sx0 + sc_w)
     sy1 = min(1456, sy0 + sc_h)
-    pw, ph = sx1 - sx0, sy1 - sy0
-    if pw > 40 and ph > 30:
-        scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-        sd = ImageDraw.Draw(scrim)
-        sd.rounded_rectangle((16, 14, pw - 16, ph - 14), radius=30, fill=(10, 12, 16, 168))
-        scrim = scrim.filter(ImageFilter.GaussianBlur(radius=14.0))
-        patch = frame.crop((sx0, sy0, sx1, sy1)).convert("RGBA")
-        patch.alpha_composite(scrim)
-        frame.paste(patch.convert("RGB"), (sx0, sy0))
 
-    rgba = frame.convert("RGBA")
+    # Composite cached scrim + all subtitle rows inside ONE tight crop (zero full-screen 1080x1920 RGBA churn!)
+    row_positions = []
     cur_y = y_top
+    bx0, by0, bx1, by1 = sx0, sy0, sx1, sy1
     for im in row_ims:
         rx = max(124, min(916 - im.width, 540 - im.width // 2))
-        rgba.alpha_composite(im, (rx, cur_y))
+        row_positions.append((im, rx, cur_y))
+        bx0 = min(bx0, rx)
+        by0 = min(by0, cur_y)
+        bx1 = max(bx1, min(W, rx + im.width))
+        by1 = max(by1, min(H, cur_y + im.height))
         cur_y += line_step
-    frame.paste(rgba.convert("RGB"))
+    bx0, by0 = max(0, bx0), max(0, by0)
+    bx1, by1 = min(W, bx1), min(H, by1)
+    patch = frame.crop((bx0, by0, bx1, by1)).convert("RGBA")
+    pw, ph = sx1 - sx0, sy1 - sy0
+    if pw > 40 and ph > 30:
+        patch.alpha_composite(_cached_fushi_scrim(pw, ph), (sx0 - bx0, sy0 - by0))
+    for im, rx, ry in row_positions:
+        patch.alpha_composite(im, (rx - bx0, ry - by0))
+    frame.paste(patch.convert("RGB"), (bx0, by0))
 
 
 def _match_line_starts_and_red_flags(beats, release, intervals, captions) -> tuple[list[list[float]], list[bool]]:
@@ -671,9 +705,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
             if stat_card is not None:
                 sc_x = max(144, min(916 - stat_card.width, 540 - stat_card.width // 2))
                 sc_y = max(210, 560 - stat_card.height // 2)
-                rgba_sc = frame.convert("RGBA")
-                rgba_sc.alpha_composite(stat_card, (sc_x, sc_y))
-                frame = rgba_sc.convert("RGB")
+                _paste_rgba_tight(frame, stat_card, sc_x, sc_y)
             law_val = (beat.value or "").strip()
             if law_val and p_i == 0 and stat_card is None:
                 card = _cached_law_banner(law_val)
@@ -681,9 +713,7 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
                 # Cinema v6.2: lift section law banner cleanly to top editorial band (y ~ 215)
                 # so it NEVER covers a character's forehead/eyes while subtitles stay in lower safe zone!
                 cy0 = max(144, 215 - card.height // 2)
-                rgba = frame.convert("RGBA")
-                rgba.alpha_composite(card, (cx0, cy0))
-                frame = rgba.convert("RGB")
+                _paste_rgba_tight(frame, card, cx0, cy0)
             if captions and moment >= cover_end - 0.005:
                 first_body = next((i for i, cp in enumerate(captions) if cp.end > cover_end + 0.05), len(captions))
                 if first_body < len(captions):
@@ -715,18 +745,21 @@ def encode_fushi(beats, release, photos, demo, intervals, captions, wav: Path, o
         else:
             sfx_events.append((s0_e + 0.04, "whoosh"))
 
+    from . import sharded
+    # Pre-warm oversized caches on parent before fork so all 4 workers share CoW numpy buffers
+    for sh in shots:
+        if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
+            fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.36))
+            _get_oversized_graded(sh[2].image, int(W * 1.28), int(H * 1.28), fx_x, fx_y)
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
-    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-        try:
-            for f_i in range(total_frames):
-                fr = compose_at(f_i / FPS, f_i)
-                proc.stdin.write(fr.tobytes())
-        finally:
-            proc.stdin.close()
-            R.close_clips()
-        if proc.wait() != 0:
-            raise RuntimeError("FFmpeg encode failed for fushi")
+    sharded.encode_video(
+        cmd, total_frames, W, H, FPS,
+        lambda f_i: compose_at(f_i / FPS, f_i),
+        out / "video.mp4",
+        photos=photos,
+        on_close=R.close_clips,
+    )
 
 
 def stills_fushi(beats, release, photos, out: Path) -> None:

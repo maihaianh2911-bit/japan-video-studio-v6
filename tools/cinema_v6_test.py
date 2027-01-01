@@ -316,6 +316,46 @@ def main() -> int:
         "Cinema v7.2 Speed Engine locks pixel-exact chiri caption/ribbon/bbox caches, rekishi 4x frosted blur, and libx264 faster default",
     ))
 
+    # 15. Cinema v8.0 Wave A: 4-core sharded fork+concat encoder, K12 zero accidental Parallax, NumPy spherical shift, clips tail cache, FrozenInstanceError-safe photo caches
+    import os as _os, wave as _wave
+    from news import clips as _clips_mod, sharded as _sharded
+    _kot_ren_src = inspect.getsource(kotoba._render_photo_at)
+    _clip_src = inspect.getsource(_clips_mod.Clip.at)
+    _shifted_np = chiri._shift_rings_equal_area([[(139.7, 35.6), (140.0, 36.0), (139.5, 36.2)]], (139.7, 35.6), (20.0, 0.0), 1.0)
+    _sharded_ok = True
+    if _os.name == "posix":
+        with tempfile.TemporaryDirectory() as td_sh:
+            td_p = Path(td_sh)
+            wav_p = td_p / "sil.wav"
+            with _wave.open(str(wav_p), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(24000)
+                wf.writeframes(b"\x00\x00" * 48000)
+            mp4_p = td_p / "sharded_test.mp4"
+            cmd_sh = [
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", "160x120", "-framerate", "30", "-i", "-",
+                "-i", str(wav_p),
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", "-shortest", str(mp4_p),
+            ]
+            used_sh = _sharded.encode_video(
+                cmd_sh, 60, 160, 120, 30,
+                lambda fi: Image.new("RGB", (160, 120), ((fi * 4) % 255, 80, 140)),
+                mp4_p, min_frames=30, max_workers=2,
+            )
+            _sharded_ok = used_sh and mp4_p.is_file() and mp4_p.stat().st_size > 2000
+    checks.append((
+        _sharded_ok
+        and 'bool(R.FX.get("depth"))' in _kot_ren_src
+        and "_tail_cache" in _clip_src
+        and len(_shifted_np) == 1 and len(_shifted_np[0]) == 3 and abs(_shifted_np[0][0][0] - 20.0) < 0.05
+        and hasattr(chiri, "_CHIRI_PHOTO_RGB_CACHE")
+        and hasattr(rekishi, "_REKISHI_PHOTO_RGB_CACHE"),
+        "Cinema v8.0 Wave A locks 4-core Linux fork-sharded encoder, K12 FX.depth guard, clips tail cache, NumPy spherical shift & frozen-Photo caches",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

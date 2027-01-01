@@ -14,6 +14,10 @@ Args:
   max_concurrent (int, optional): Max simultaneous Short 9:16 agents (default: 2).
   long_max_concurrent (int, optional): Max simultaneous Long 16:9 agents (default: 1).
   candidate_ids (list[str], optional): Optional subset of candidate_ids to run in this wave.
+  tier (str, optional): "all" | "director_only" | "personas_only" | "triage" (default: "triage").
+      In "triage" mode (Two-Tier Director Triage), runs Specialist Directors FIRST and launches
+      Japanese Audience Personas ONLY for Director-approved candidates (>=7.5 Short / >=7.8 Long, 0 critical_flags).
+  triage_min_director_score (float, optional): Override Director floor for triage survival.
   resume (bool, optional): Skip jobs already completed in out_path checkpoint (default: True).
   max_seconds (int, optional): Wall-clock safety cap in seconds (default: 3600).
   per_agent_seconds (int, optional): Per-agent wall-clock cap in seconds (default: 600).
@@ -30,6 +34,8 @@ persona_model = args.get("persona_model", "inherit")
 director_model = args.get("director_model", "inherit")
 max_concurrent = max(1, int(args.get("max_concurrent", 2)))
 long_max_concurrent = max(1, int(args.get("long_max_concurrent", 1)))
+tier = str(args.get("tier", "triage")).strip().lower()
+triage_min_override = args.get("triage_min_director_score")
 candidate_filter = {str(x).strip().upper() for x in (args.get("candidate_ids") or []) if str(x).strip()}
 rerun_filter = {str(x).strip().upper() for x in (args.get("rerun_candidates") or args.get("force_candidates") or []) if str(x).strip()}
 resume = bool(args.get("resume", True))
@@ -44,7 +50,10 @@ all_jobs = doc["jobs"]
 objective = dict(doc.get("objective", {}))
 format_map = dict(doc.get("format_map", {}))
 channel_map = dict(doc.get("channel_map", {}))
+panel_mode = str(doc.get("panel_mode") or "full")
+expected_personas = int(doc.get("expected_personas") or (2 if panel_mode == "lean" else 4))
 calibration_notes_applied = bool(doc.get("calibration_notes_applied", False))
+triage_rejected = {}
 
 raw = {}
 errors = []
@@ -168,6 +177,10 @@ log(
 def flush_checkpoint_sync():
     payload = {
         "jobs_path": str(jobs_path),
+        "panel_mode": panel_mode,
+        "expected_personas": expected_personas,
+        "tier": tier,
+        "triage_rejected": triage_rejected,
         "calibration_notes_applied": calibration_notes_applied,
         "objective": objective,
         "format_map": format_map,
@@ -287,7 +300,91 @@ async def run_chunk(chunk_info):
     return await parallel(chunk_jobs, run_single_judge)
 
 
+def _director_passed_triage(cid):
+    bucket = raw.get(cid) or {}
+    d = bucket.get("director")
+    if not isinstance(d, dict):
+        return False, "missing_director_verdict"
+    is_long = _is_long_candidate(cid, [j for j in selected_jobs if j["candidate_id"] == cid])
+    floor = float(triage_min_override) if triage_min_override is not None else (7.8 if is_long else 7.5)
+    score = float(d.get("overall_score") or 0.0)
+    verdict = str(d.get("verdict") or "").upper()
+    flags = [str(x) for x in (d.get("critical_flags") or []) if str(x).strip()]
+    if verdict == "KILL":
+        return False, f"director_verdict=KILL (score={score:.1f})"
+    if flags:
+        return False, f"director_critical_flags={flags}"
+    if score < floor:
+        return False, f"director_score={score:.1f}<{floor:.1f}"
+    return True, f"PASS (score={score:.1f})"
+
+
 async def execute_all(scope):
+    if tier == "director_only":
+        target = [j for j in pending_jobs if j["kind"] == "director"]
+        if not target:
+            log("All Tier-1 Director jobs already completed in checkpoint.")
+            return []
+        chunks = _build_chunks(target)
+        log(f"Tier-1 Director-Only: running {len(target)} director job(s) in {len(chunks)} micro-batch(es)...")
+        nested = await pipeline(chunks, run_chunk)
+        log("Total workflow tokens:", tokens_used(scope))
+        return [item for sub in nested for item in sub]
+
+    if tier == "personas_only":
+        target = [j for j in pending_jobs if j["kind"] != "director"]
+        if not target:
+            log("All Tier-2 Persona jobs already completed in checkpoint.")
+            return []
+        chunks = _build_chunks(target)
+        log(f"Tier-2 Personas-Only: running {len(target)} persona job(s) in {len(chunks)} micro-batch(es)...")
+        nested = await pipeline(chunks, run_chunk)
+        log("Total workflow tokens:", tokens_used(scope))
+        return [item for sub in nested for item in sub]
+
+    if tier == "triage":
+        outcomes = []
+        # Tier 1: Run ALL Specialist Directors FIRST (up to 3 Short / 1 Long concurrently)
+        dir_pending = [j for j in pending_jobs if j["kind"] == "director"]
+        if dir_pending:
+            short_dirs = [j for j in dir_pending if not _is_long_candidate(j["candidate_id"], [j])]
+            long_dirs = [j for j in dir_pending if _is_long_candidate(j["candidate_id"], [j])]
+            dir_chunks = []
+            dir_w = max(max_concurrent, 3)
+            for i in range(0, len(short_dirs), dir_w):
+                batch = short_dirs[i : i + dir_w]
+                dir_chunks.append(("Tier1-Directors-Short", batch, dir_w))
+            for j in long_dirs:
+                dir_chunks.append((f"Tier1-Director-{j['candidate_id']}", [j], 1))
+            log(f"Two-Tier Triage [Tier 1]: running {len(dir_pending)} Specialist Director(s)...")
+            nested_d = await pipeline(dir_chunks, run_chunk)
+            outcomes.extend([item for sub in nested_d for item in sub])
+
+        # Filter candidates through Director Triage before launching Tier-2 Audience Personas
+        selected_cids = sorted({j["candidate_id"] for j in selected_jobs})
+        survivors = set()
+        triage_rejected.clear()
+        for cid in selected_cids:
+            ok_t, reason = _director_passed_triage(cid)
+            if ok_t:
+                survivors.add(cid)
+            else:
+                triage_rejected[cid] = reason
+                log(f"Two-Tier Triage REJECTED {cid}: {reason} -> skipping Audience Personas (fix & re-render first!).")
+        await flush_checkpoint()
+
+        per_pending = [j for j in pending_jobs if j["kind"] != "director" and j["candidate_id"] in survivors]
+        if per_pending:
+            p_chunks = _build_chunks(per_pending)
+            log(f"Two-Tier Triage [Tier 2]: running {len(per_pending)} Audience Persona job(s) on {len(survivors)} approved candidate(s)...")
+            nested_p = await pipeline(p_chunks, run_chunk)
+            outcomes.extend([item for sub in nested_p for item in sub])
+        else:
+            log(f"Two-Tier Triage [Tier 2]: 0 pending persona jobs (approved={len(survivors)}, rejected={len(triage_rejected)}).")
+        log("Total workflow tokens:", tokens_used(scope))
+        return outcomes
+
+    # tier == "all"
     if not pending_jobs:
         log("All selected jobs already completed in checkpoint — nothing left to run.")
         return []
@@ -315,6 +412,10 @@ ok_now = sum(1 for o in all_outcomes if o.get("ok"))
 total_done = sum(1 for j in selected_jobs if _is_done(j))
 log(f"Completed {ok_now}/{len(pending_jobs)} new audits ({total_done}/{len(selected_jobs)} selected total) -> {out_path}")
 out_summary = {
+    "tier": tier,
+    "panel_mode": panel_mode,
+    "expected_personas": expected_personas,
+    "triage_rejected": triage_rejected,
     "completed_now": ok_now,
     "completed_total": total_done,
     "selected_total": len(selected_jobs),

@@ -6,12 +6,12 @@ name: Dọn video cũ (nhánh renders)
 # trước khi đóng phiếu. Luôn giữ mau-boj (bước kiểm tra mã cần ảnh trong mau-boj/find). Quy tắc: tools/renders_cleanup.py.
 on:
   schedule:
-    - cron: '23 20 * * 0'   # Chủ nhật 20:23 UTC = thứ Hai 3:23 sáng giờ VN
+    - cron: '23 20 * * *'   # Hàng ngày 20:23 UTC = 3:23 sáng giờ VN (ngăn nhánh renders phình >5 GB)
   workflow_dispatch:
     inputs:
       keep_days:
         description: Giữ video của phiếu có hoạt động trong bao nhiêu ngày gần đây
-        default: '14'
+        default: '5'
 
 permissions:
   contents: write
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      KEEP_DAYS: ${{ inputs.keep_days || '14' }}
+      KEEP_DAYS: ${{ inputs.keep_days || '5' }}
     steps:
       - uses: actions/checkout@v4
         with:

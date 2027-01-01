@@ -221,32 +221,40 @@ def _particle_sprite(radius: int, kind: str) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
+@lru_cache(maxsize=16)
+def _particle_sprite_np(radius: int, kind: str) -> tuple[np.ndarray, np.ndarray]:
+    """Return precomputed `(rgb_f32, alpha_f32)` sprite arrays for ultra-fast in-place NumPy ember blending."""
+    sp = _particle_sprite(radius, kind)
+    arr = np.asarray(sp, dtype=np.float32)
+    return arr[..., :3].copy(), (arr[..., 3:4] / 255.0).copy()
+
+
 def _apply_live_mist_and_embers(comp_u8: np.ndarray, moment: float, shot_idx: int) -> Image.Image:
-    """Composite volumetric counter-drifting eerie mist + rising spirit/ember particles onto `1080x1920` RGB."""
+    """Composite volumetric counter-drifting eerie mist + rising spirit/ember particles directly on uint8 RGB (0 full-screen RGBA allocs)."""
     bank_a, bank_b, env_2d = _mist_banks_lowres()
     # Low-res bank is 1/4 screen size (270x480 -> 1080x1920), so 16.5 lowres px/s = 66 full-res px/s!
     dir_sign = 1.0 if (shot_idx % 2 == 0) else -1.0
     m1 = _subpixel_roll_2d(bank_a, dx=moment * 16.5 * dir_sign + shot_idx * 47.0, dy=-moment * 3.4)
     m2 = _subpixel_roll_2d(bank_b, dx=-moment * 11.8 * dir_sign + shot_idx * 83.0, dy=-moment * 5.1)
     pulse = 0.90 + 0.10 * math.sin(moment * 1.25 + shot_idx)
-    mist_low = np.clip((0.62 * m1 + 0.52 * m2) * env_2d * pulse, 0.0, 1.0).astype(np.float32)
+    mist_low = np.clip((0.62 * m1 + 0.52 * m2) * env_2d * pulse * 0.21, 0.0, 0.28).astype(np.float32)
 
     if _cv2 is not None:
-        mist_full = _cv2.resize(mist_low, (W, H), interpolation=_cv2.INTER_LINEAR)[..., None]
+        fog_alpha = _cv2.resize(mist_low, (W, H), interpolation=_cv2.INTER_LINEAR)[..., None]
     else:
-        mist_full = np.asarray(
+        fog_alpha = np.asarray(
             Image.fromarray(np.clip(mist_low * 255.0, 0, 255).astype(np.uint8), "L").resize((W, H), Image.Resampling.BILINEAR),
             dtype=np.float32,
         )[..., None] / 255.0
 
-    # Moonlit slate-silver eerie fog screen blend (peak ~21% opacity in fog tendrils)
-    fog_alpha = mist_full * 0.21
+    # Moonlit slate-silver eerie fog blend (in-place uint8 output buffer)
     fog_color = np.array([184.0, 204.0, 226.0], dtype=np.float32)
-    blended = comp_u8.astype(np.float32) * (1.0 - fog_alpha) + fog_color * fog_alpha
-    frame_rgba = Image.fromarray(np.clip(np.round(blended), 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    out_u8 = np.clip(
+        comp_u8.astype(np.float32) * (1.0 - fog_alpha) + fog_color * fog_alpha + 0.5,
+        0.0, 255.0,
+    ).astype(np.uint8)
 
-    # Composite rising antique-gold & crimson spirit/ember motes
-    p_lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    # Blend 22 tiny rising antique-gold & crimson ember motes directly onto tiny slices of out_u8 (zero PIL RGBA!)
     span_y = 1740.0
     for idx_p, (x0, y0, vy, amp_x, freq, ph, rad, kind, peak_a) in enumerate(_MISUTERI_PARTICLES):
         y = 90.0 + ((y0 - 90.0 - vy * moment + shot_idx * 137.0) % span_y)
@@ -256,16 +264,15 @@ def _apply_live_mist_and_embers(comp_u8: np.ndarray, moment: float, shot_idx: in
         eff_a = peak_a * twinkle * edge_fade
         if eff_a <= 0.02:
             continue
-        sp = _particle_sprite(rad, kind)
-        sp_arr = np.array(sp, dtype=np.uint8, copy=True)
-        sp_arr[..., 3] = (sp_arr[..., 3].astype(np.float32) * eff_a).astype(np.uint8)
-        mote = Image.fromarray(sp_arr, "RGBA")
-        dx = max(0, min(W - mote.width, int(round(x - mote.width * 0.5))))
-        dy = max(0, min(H - mote.height, int(round(y - mote.height * 0.5))))
-        p_lay.alpha_composite(mote, (dx, dy))
+        sp_rgb, sp_al = _particle_sprite_np(rad, kind)
+        sh, sw = sp_rgb.shape[:2]
+        dx = max(0, min(W - sw, int(round(x - sw * 0.5))))
+        dy = max(0, min(H - sh, int(round(y - sh * 0.5))))
+        al = sp_al * eff_a
+        patch = out_u8[dy:dy + sh, dx:dx + sw].astype(np.float32)
+        out_u8[dy:dy + sh, dx:dx + sw] = np.clip(patch * (1.0 - al) + sp_rgb * al + 0.5, 0.0, 255.0).astype(np.uint8)
 
-    frame_rgba.alpha_composite(p_lay)
-    return frame_rgba.convert("RGB")
+    return Image.fromarray(out_u8, "RGB")
 
 
 def _grade_dark_mystery(img: Image.Image) -> Image.Image:
@@ -661,7 +668,7 @@ def _cached_subtitle_rows(raw_caption: str, keywords: tuple[str, ...]) -> tuple[
 
 
 def draw_misuteri_subtitle(frame_rgb: Image.Image, caption_text: str, keywords: tuple[str, ...]) -> Image.Image:
-    """Composite 100% solid-opacity centered Mincho narration subtitles at `cx = 540, y ~ 1255..1345` (`y < 1460`)."""
+    """Composite 100% solid-opacity centered Mincho narration subtitles at `cx = 540, y ~ 1255..1345` (`y < 1460`) via tight bbox."""
     sz, row_ims = _cached_subtitle_rows(caption_text, keywords)
     if not row_ims:
         return frame_rgb
@@ -671,15 +678,25 @@ def draw_misuteri_subtitle(frame_rgb: Image.Image, caption_text: str, keywords: 
     block_yc = 1286 if n_rows <= 2 else 1272
     first_yc = block_yc - int(round((n_rows - 1) * line_step * 0.5))
 
-    rgba = frame_rgb.convert("RGBA")
+    placed = []
+    bx0, by0, bx1, by1 = W, H, 0, 0
     for idx, rim in enumerate(row_ims):
         yc = first_yc + idx * line_step
-        rx = int(round(SAFE_CX - rim.width * 0.5))
-        ry = int(round(yc - rim.height * 0.5))
-        rx = max(124, min(918 - rim.width, rx))
-        ry = max(1060, min(1454 - rim.height, ry))
-        rgba.alpha_composite(rim, (rx, ry))
-    return rgba.convert("RGB")
+        rx = max(124, min(918 - rim.width, int(round(SAFE_CX - rim.width * 0.5))))
+        ry = max(1060, min(1454 - rim.height, int(round(yc - rim.height * 0.5))))
+        placed.append((rim, rx, ry))
+        bx0 = min(bx0, rx)
+        by0 = min(by0, ry)
+        bx1 = max(bx1, min(W, rx + rim.width))
+        by1 = max(by1, min(H, ry + rim.height))
+    if bx1 <= bx0 or by1 <= by0:
+        return frame_rgb
+    bx0, by0 = max(0, bx0), max(0, by0)
+    patch = frame_rgb.crop((bx0, by0, bx1, by1)).convert("RGBA")
+    for rim, rx, ry in placed:
+        patch.alpha_composite(rim, (rx - bx0, ry - by0))
+    frame_rgb.paste(patch.convert("RGB"), (bx0, by0))
+    return frame_rgb
 
 
 def _resolve_scene_reveal(scene_index: int, scene_misuteris: list, release) -> tuple[str, str, tuple[tuple[str, str], ...]]:
@@ -793,12 +810,15 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
                 if fade_out > 0.01:
                     rev_active = True
                     rev_lay = _cached_center_reveal_layer(lead, title, ruby_pairs)
-                    if fade_out < 0.995:
-                        rev_lay = rev_lay.copy()
-                        rev_lay.putalpha(rev_lay.getchannel("A").point(lambda a: int(round(a * fade_out))))
-                    rgba = frame.convert("RGBA")
-                    rgba.alpha_composite(rev_lay)
-                    frame = rgba.convert("RGB")
+                    rbbox = rev_lay.getbbox()
+                    if rbbox:
+                        rcrop = rev_lay.crop(rbbox)
+                        if fade_out < 0.995:
+                            rcrop = rcrop.copy()
+                            rcrop.putalpha(rcrop.getchannel("A").point(lambda a: int(round(a * fade_out))))
+                        sub = frame.crop(rbbox).convert("RGBA")
+                        sub.alpha_composite(rcrop)
+                        frame.paste(sub.convert("RGB"), (rbbox[0], rbbox[1]))
 
         if include_subtitle and captions and not (s_idx == 0 and rev_active):
             c_i = 0
@@ -824,18 +844,21 @@ def encode_misuteri(beats, release, photos, demo, intervals, captions, wav: Path
             sfx_events.append((s0_m + 0.05, "swell"))
         elif idx_m in (1, max(2, len(intervals) // 2)):
             sfx_events.append((s0_m + 0.05, "swell"))
+    from . import sharded
+    # Pre-warm oversized mystery canvases on parent before fork for CoW sharing across 4 workers
+    for sh in shots:
+        if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
+            fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.42))
+            _get_oversized_mystery(sh[2].image, fx_x, fx_y)
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
-    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as process:
-        try:
-            for frame_idx in range(total_frames):
-                fr = compose_at(frame_idx / FPS)
-                process.stdin.write(fr.tobytes())
-        finally:
-            process.stdin.close()
-            close_clips()
-        if process.wait():
-            raise RuntimeError("FFmpeg failed while encoding misuteri video")
+    sharded.encode_video(
+        cmd, total_frames, W, H, FPS,
+        lambda frame_idx: compose_at(frame_idx / FPS),
+        out / "video.mp4",
+        photos=photos,
+        on_close=close_clips,
+    )
 
 
 def stills_misuteri(beats, release, photos, out: Path) -> None:

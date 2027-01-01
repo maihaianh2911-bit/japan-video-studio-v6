@@ -17,10 +17,10 @@ on:
         type: string
         default: 'docs/gate5-verdicts-dot1-v69.json'
       panel_mode:
-        description: 'lean: 27 agents (2P+1D, fast/low-RAM) | full: 45 agents (4P+1D)'
+        description: 'full: 45 agents (4P+1D, recommended with Two-Tier Triage) | lean: 27 agents (2P+1D)'
         type: choice
-        options: [lean, full]
-        default: lean
+        options: [full, lean]
+        default: full
 
 permissions:
   contents: read
@@ -29,6 +29,8 @@ jobs:
   gate5:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -36,27 +38,58 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Checkout renders branch
-        uses: actions/checkout@v4
-        with:
-          ref: renders
-          path: renders_src
-          fetch-depth: 1
+      - name: Sparse-checkout target batch from renders branch (excludes find/ and skips MP4 in finalize)
+        env:
+          DATE_PREFIX: ${{ inputs.date_prefix }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --filter=blob:none --no-checkout --no-tags --depth 1 --single-branch --branch renders "$URL" renders_src
+          SLUGS=$(git -C renders_src ls-tree -d --name-only HEAD | grep "^${DATE_PREFIX}-" || true)
+          if [[ -z "$SLUGS" ]]; then
+            echo "::error::No rendered directories found on renders branch starting with '${DATE_PREFIX}-'"
+            exit 1
+          fi
+          git -C renders_src sparse-checkout init --no-cone
+          {
+            while IFS= read -r slug; do
+              [[ -n "$slug" ]] || continue
+              if [[ "$MODE" == "prepare" ]]; then
+                echo "/$slug/video.mp4"
+              fi
+              echo "/$slug/cover.jpg"
+              echo "/$slug/cover_9x16.png"
+              echo "/$slug/cover_16x9.png"
+              echo "/$slug/caption.txt"
+              echo "/$slug/script-ja.txt"
+              echo "/$slug/post_render_audit.json"
+              echo "/$slug/stills/sheet.jpg"
+              echo "/$slug/stills/scene-02*.jpg"
+              echo "/$slug/stills/scene-05*.jpg"
+            done <<< "$SLUGS"
+          } | git -C renders_src sparse-checkout set --stdin
+          git -C renders_src checkout -q renders
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
 
-      - name: Install dependencies
+      - name: Bộ nhớ đệm FFmpeg tĩnh & phông chữ Noto CJK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/noto-cjk
+            ~/.cache/ffmpeg-static
+          key: deps-ffmpeg71-notocjk-linux-v1
+          restore-keys: |
+            noto-cjk-ttc-v1
+
+      - name: Install cached dependencies
         run: |
-          sudo apt-get update -qq
-          if [[ "${{ inputs.mode }}" == "finalize" ]]; then
-            sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-core
-          else
-            sudo apt-get install -y -qq ffmpeg
-          fi
-          pip install -q numpy Pillow lxml budoux
+          python -m pip install -q -r requirements.txt
+          bash tools/install_deps.sh
 
       - name: Assemble packets from renders branch
         env:
@@ -75,7 +108,7 @@ jobs:
           for d in sorted(src_root.iterdir()):
               if not d.is_dir() or not d.name.startswith(prefix):
                   continue
-              m = re.search(r"kenh(\d{2})", d.name)
+              m = re.search(r"(?:^|[-_])(?:kenh|k)(\d{2})(?:[-_]|$)", d.name, re.IGNORECASE)
               if not m:
                   continue
               ch = f"K{m.group(1)}"
@@ -88,10 +121,16 @@ jobs:
               scr = d / "script-ja.txt"
               if scr.is_file():
                   shutil.copy2(scr, dst / "script.txt")
-              sheet = d / "stills" / "sheet.jpg"
-              if sheet.is_file():
-                  shutil.copy2(sheet, dst / "stills_sheet.jpg")
-              meta = {"channel_id": ch, "slug": d.name}
+              stills_dir = d / "stills"
+              if stills_dir.is_dir():
+                  sheet = stills_dir / "sheet.jpg"
+                  if sheet.is_file():
+                      shutil.copy2(sheet, dst / "stills_sheet.jpg")
+                  for idx_name, target_name in (("scene-02", "still_early.jpg"), ("scene-05", "still_late.jpg")):
+                      cand = next(iter(sorted(stills_dir.glob(f"{idx_name}*.jpg"))), None)
+                      if cand and cand.is_file():
+                          shutil.copy2(cand, dst / target_name)
+              meta = {"channel": ch, "channel_id": ch, "slug": d.name}
               story_json = Path("stories") / f"{d.name}.json"
               if story_json.is_file():
                   sj = json.loads(story_json.read_text(encoding="utf-8"))
@@ -105,7 +144,7 @@ jobs:
           print(f"Total assembled: {count}")
           PY
 
-      - name: Prepare blind jobs & <=15MB QC proxies (mode=prepare)
+      - name: Prepare blind jobs & <=15MB QC proxies in parallel (mode=prepare)
         if: ${{ inputs.mode == 'prepare' }}
         run: |
           python3 tools/jp_panel_kit.py prepare-blind-jobs \
@@ -118,7 +157,7 @@ jobs:
           from pathlib import Path
 
           doc = json.loads(Path("gate5_work/blind_jobs.json").read_text(encoding="utf-8"))
-          print(f"Prepared {len(doc['jobs'])} blind jobs across {len(doc['channel_map'])} channels.")
+          print(f"Prepared {len(doc['jobs'])} blind jobs across {len(doc['channel_map'])} channels (mode={doc.get('panel_mode')}).")
           total_mb = 0.0
           for ch in sorted(doc["channel_map"].keys()):
               pdir = Path("gate5_work/packets") / ch

@@ -632,6 +632,31 @@ def main() -> int:
         "v7.7 Speed Lock: Gate 2 max_concurrent=9, conditional VOICEVOX + check_fast CI, 1-click deliver_batch.ps1 & Two-Tier Director Triage documented",
     ))
 
+    # 39. v8.0 Wave A Contract Lock: tokyo_studio_workflow preserves panel_mode/expected_personas + implements Two-Tier Triage; stills/gate5/install_deps/side_by_side_qc P0 fixes
+    tsw_src = (ROOT / "tools" / "tokyo_studio_workflow.py").read_text(encoding="utf-8")
+    compile(tsw_src, "tokyo_studio_workflow.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    sbs_src = (ROOT / "tools" / "side_by_side_qc.py").read_text(encoding="utf-8")
+    ideps_src = (ROOT / "tools" / "install_deps.sh").read_text(encoding="utf-8")
+    stgate_src = (ROOT / ".github" / "workflows" / "stills-gate.yml").read_text(encoding="utf-8")
+    g5_src = (ROOT / ".github" / "workflows" / "gate5-prep.yml").read_text(encoding="utf-8")
+    rclean_src = (ROOT / ".github" / "workflows" / "renders-cleanup.yml").read_text(encoding="utf-8")
+    # Verify _resolve_channel_from_meta accepts channel_id & Director emitted first
+    ch_from_cid = kit._resolve_channel_from_meta({"channel_id": "K14"}, cid="CAND_X")
+    checks.append((
+        '"panel_mode": panel_mode' in tsw_src
+        and '"expected_personas": expected_personas' in tsw_src
+        and 'if tier == "triage":' in tsw_src
+        and "_director_passed_triage" in tsw_src
+        and "qc_video.mp4" in sbs_src and "still_early.jpg" in sbs_src
+        and ch_from_cid == "K14"
+        and "ffmpeg_from_cache" in ideps_src and "if ! ffmpeg_ready;" in ideps_src
+        and "news.find" in stgate_src and "ShipporiMinchoB1-ExtraBold.ttf" in stgate_src
+        and "sparse-checkout init --no-cone" in g5_src
+        and "23 20 * * *" in rclean_src
+        and "aivisspeech-models-v1-" in wf_src and "steps.plan.outputs.depth == 'yes'" in wf_src,
+        "v8.0 Wave A Lock: Two-Tier Triage & panel_mode preserved, side_by_side qc_video fallback, stills-gate Batch-2 + exact fonts, sparse gate5, daily cleanup & per-voice Aivis cache",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

@@ -929,10 +929,14 @@ def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: fl
         if proxy.is_file() and proxy.stat().st_mtime < video_path.stat().st_mtime:
             proxy.unlink(missing_ok=True)
         return video_path
-    # 540px wide for portrait/short (or 720px wide for 16:9 long), AAC 96k mono -> ~4-18 MB even for 8-min docs
+    # Tokyo Studio v8.0: 1-pass constrained VBR targeting <=13.8 MB (eliminates CRF28->CRF32 double-encode on 7-8 min Longs!)
+    dur_s = _probe_duration(video_path, ff) or 70.0
+    is_long_vid = dur_s >= 150.0
     scale_expr = "scale='if(gt(iw,ih),720,540)':-2"
+    a_kbps = 64 if is_long_vid else 96
+    v_max_kbps = min(1400, max(190, int(((max_mb - 1.2) * 8192.0 / max(dur_s, 1.0)) - a_kbps)))
     tmp_proxy = video_path.with_name(f".qc_video.{os.getpid()}.tmp.mp4")
-    for crf in (28, 32):
+    for preset_name, crf in (("superfast", 28), ("veryfast", 33)):
         tmp_proxy.unlink(missing_ok=True)
         try:
             proc = subprocess.run(
@@ -940,8 +944,10 @@ def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: fl
                     ff, "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
                     "-i", str(video_path),
                     "-vf", scale_expr,
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
-                    "-c:a", "aac", "-b:a", "96k", "-ac", "1",
+                    "-c:v", "libx264", "-preset", preset_name, "-crf", str(crf),
+                    "-maxrate", f"{v_max_kbps}k", "-bufsize", f"{v_max_kbps * 2}k",
+                    "-threads", "2",
+                    "-c:a", "aac", "-b:a", f"{a_kbps}k", "-ac", "1",
                     "-movflags", "+faststart", str(tmp_proxy),
                 ],
                 capture_output=True,
@@ -952,7 +958,7 @@ def _ensure_qc_proxy(video_path: Path, ffmpeg_bin: str | None = None, max_mb: fl
             continue
         if proc.returncode == 0 and tmp_proxy.is_file() and tmp_proxy.stat().st_size > 100_000:
             tmp_mb = tmp_proxy.stat().st_size / (1024.0 * 1024.0)
-            if tmp_mb <= max_mb or (crf == 32 and tmp_mb <= 44.0):
+            if tmp_mb <= max_mb or (crf >= 32 and tmp_mb <= 44.0):
                 os.replace(tmp_proxy, proxy)
                 return proxy
         tmp_proxy.unlink(missing_ok=True)
@@ -1816,7 +1822,7 @@ def _normalize_channel_code(raw: Any) -> str:
 
 
 def _resolve_channel_from_meta(meta: dict[str, Any], cid: str = "", duration_s: float = 0.0) -> str:
-    for probe in (meta.get("channel"), cid, meta.get("slug")):
+    for probe in (meta.get("channel"), meta.get("channel_id"), cid, meta.get("slug")):
         norm = _normalize_channel_code(probe)
         if norm:
             return norm
@@ -1936,33 +1942,43 @@ def prepare_blind_jobs(
     channel_map: dict[str, str] = {}
     jobs: list[dict[str, Any]] = []
 
-    for sub in sorted(packets_dir.iterdir()):
-        if not sub.is_dir():
-            continue
-        if not any((sub / fn).is_file() for fn in ("video.mp4", "script.txt", "meta.json")):
-            continue
+    packet_subs = [
+        sub for sub in sorted(packets_dir.iterdir())
+        if sub.is_dir() and any((sub / fn).is_file() for fn in ("video.mp4", "qc_video.mp4", "script.txt", "meta.json"))
+    ]
+
+    def _prep_one_packet(sub: Path):
         cid = sub.name
         meta = json.loads((sub / "meta.json").read_text(encoding="utf-8")) if (sub / "meta.json").is_file() else {}
         cap = (sub / "caption.txt").read_text(encoding="utf-8") if (sub / "caption.txt").is_file() else ""
         scr = (sub / "script.txt").read_text(encoding="utf-8") if (sub / "script.txt").is_file() else ""
         ff_probe = preflight._find_ffmpeg()
-        probe_dur = _probe_duration(sub / "video.mp4", ff_probe) if (ff_probe and (sub / "video.mp4").is_file()) else 0.0
+        vid_src = (sub / "video.mp4") if (sub / "video.mp4").is_file() else (sub / "qc_video.mp4")
+        probe_dur = _probe_duration(vid_src, ff_probe) if (ff_probe and vid_src.is_file()) else 0.0
         ch = _resolve_channel_from_meta(meta, cid=cid, duration_s=probe_dur)
         cfg = CHANNEL_ROUTING[ch]
         director = CHANNEL_DIRECTORS[ch]
         genre_jp = meta.get("genre_jp") or cfg["genre_jp"]
         fmt = cfg["format"]
-        format_map[cid] = fmt
-        channel_map[cid] = ch
-
         cov_for_measure = (sub / "cover_9x16.png") if (fmt == "long_16x9" and (sub / "cover_9x16.png").is_file()) else (sub / "cover.jpg")
         obj = analyze_video_objective(
-            sub / "video.mp4", cov_for_measure, caption_text=cap, script_text=scr, genre_jp=genre_jp, format_kind=fmt,
+            vid_src, cov_for_measure, caption_text=cap, script_text=scr, genre_jp=genre_jp, format_kind=fmt,
         )
-        objective_map[cid] = obj
         if multimodal and (sub / "video.mp4").is_file():
-            _ensure_qc_proxy(sub / "video.mp4")
+            _ensure_qc_proxy(sub / "video.mp4", ffmpeg_bin=ff_probe)
 
+        # Tokyo Studio v8.0: Emit Director BEFORE Personas so default queue naturally supports Two-Tier Director Triage
+        dir_prompt = build_blind_director_prompt(
+            candidate_id=cid, packet_dir=sub, genre_jp=genre_jp,
+            viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
+            format_kind=fmt, channel_id=ch, objective=obj, multimodal=multimodal,
+        )
+        cjobs = [{
+            "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": director["id"], "kind": "director",
+            "role": f"{cid} | Director {director['name_ja']} ({ch} Specialist)",
+            "prompt": dir_prompt,
+            "schema": LONG_DIRECTOR_VERDICT_SCHEMA if fmt == "long_16x9" else DIRECTOR_VERDICT_SCHEMA,
+        }]
         for pid in _select_panel_personas(cfg["personas"], mode):
             cal_note = ""
             if use_calibration_notes:
@@ -1975,23 +1991,32 @@ def prepare_blind_jobs(
                 multimodal=multimodal, format_kind=fmt, calibration_notes=cal_note,
                 duration_s=float(obj.get("duration_s") or 0.0),
             )
-            jobs.append({
+            cjobs.append({
                 "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": pid, "kind": "persona",
                 "role": f"{cid} | {PERSONAS[pid]['name_ja']} ({PERSONAS[pid]['age']}{PERSONAS[pid]['gender']}·{PERSONAS[pid]['archetype']})",
                 "prompt": prompt, "schema": PERSONA_VERDICT_SCHEMA,
             })
+        return cid, ch, fmt, obj, cjobs
 
-        dir_prompt = build_blind_director_prompt(
-            candidate_id=cid, packet_dir=sub, genre_jp=genre_jp,
-            viral_anchor_jp=cfg["viral_anchor_jp"], script_text=scr, caption_text=cap,
-            format_kind=fmt, channel_id=ch, objective=obj, multimodal=multimodal,
+    # Schedule longest videos (largest MP4s) first across 4 worker threads to saturate 4-core runners
+    if len(packet_subs) > 1 and multimodal:
+        from concurrent.futures import ThreadPoolExecutor
+        ordered_subs = sorted(
+            packet_subs,
+            key=lambda s: (s / "video.mp4").stat().st_size if (s / "video.mp4").is_file() else 0,
+            reverse=True,
         )
-        jobs.append({
-            "candidate_id": cid, "channel_id": ch, "format_kind": fmt, "persona_id": director["id"], "kind": "director",
-            "role": f"{cid} | Director {director['name_ja']} ({ch} Specialist)",
-            "prompt": dir_prompt,
-            "schema": LONG_DIRECTOR_VERDICT_SCHEMA if fmt == "long_16x9" else DIRECTOR_VERDICT_SCHEMA,
-        })
+        with ThreadPoolExecutor(max_workers=min(4, len(ordered_subs))) as ex:
+            prepped_map = {res[0]: res for res in ex.map(_prep_one_packet, ordered_subs)}
+        prepped = [prepped_map[s.name] for s in packet_subs if s.name in prepped_map]
+    else:
+        prepped = [_prep_one_packet(s) for s in packet_subs]
+
+    for cid, ch, fmt, obj, cjobs in prepped:
+        format_map[cid] = fmt
+        channel_map[cid] = ch
+        objective_map[cid] = obj
+        jobs.extend(cjobs)
 
     return {
         "packets_dir": str(packets_dir.resolve()),

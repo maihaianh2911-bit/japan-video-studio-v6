@@ -87,8 +87,8 @@ function Sanitize-CaptionFilename {
 
 function Resolve-ChannelCode {
     param([string]$Slug, [hashtable]$Headers)
-    if ($Slug -match '(?i)(?:^|[-_])(k\d{2})(?:[-_]|$)') {
-        return $Matches[1].ToUpper()
+    if ($Slug -match '(?i)(?:^|[-_])(?:kenh|k)(\d{2})(?:[-_]|$)') {
+        return "K$($Matches[1])"
     }
     try {
         $rawStory = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/contents/stories/${Slug}.json?ref=main" -Headers $Headers

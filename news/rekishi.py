@@ -696,9 +696,8 @@ def draw_rekishi_subtitle_bar(
     region = Image.alpha_composite(region, chrome)
     region.paste(frosted, (bar_x0 - rx0, bar_y0 - ry0), bar_mask)
     region = Image.alpha_composite(region, rim_txt)
-    out = frame_rgb.copy()
-    out.paste(region.convert("RGB"), (rx0, ry0))
-    return out
+    frame_rgb.paste(region.convert("RGB"), (rx0, ry0))
+    return frame_rgb
 
 
 # ---------------------------------------------------------------------------
@@ -782,6 +781,9 @@ def _get_blurred_museum_bg(im: Image.Image, theme: dict) -> Image.Image:
     return made
 
 
+_REKISHI_PHOTO_RGB_CACHE: dict[int, tuple[Image.Image, Image.Image]] = {}
+
+
 def _extract_photo_image(photo, u: float) -> Image.Image:
     if getattr(photo, "clip", None) is not None:
         span = max(1.5, getattr(photo.clip, "length", lambda: 5.0)())
@@ -791,13 +793,12 @@ def _extract_photo_image(photo, u: float) -> Image.Image:
     im = photo.image
     if im.mode == "RGB":
         return im
-    cached_rgb = getattr(photo, "_cached_rgb_image", None)
+    cached_rgb = _REKISHI_PHOTO_RGB_CACHE.get(id(im))
     if cached_rgb is None or cached_rgb[0] is not im:
+        if len(_REKISHI_PHOTO_RGB_CACHE) >= 32:
+            _REKISHI_PHOTO_RGB_CACHE.pop(next(iter(_REKISHI_PHOTO_RGB_CACHE)))
         cached_rgb = (im, im.convert("RGB"))
-        try:
-            photo._cached_rgb_image = cached_rgb
-        except Exception:
-            pass
+        _REKISHI_PHOTO_RGB_CACHE[id(im)] = cached_rgb
     return cached_rgb[1]
 
 
@@ -1685,8 +1686,17 @@ def render_3d_relief_map_scene(
 
     coeffs, H_fwd = _solve_perspective_coeffs(dst_quad, src_quad)
     if _cv2 is not None:
+        p_key = (id(plate), plate.size)
+        cached_p = _NP_SRC_CACHE.get(p_key)
+        if cached_p is not None and cached_p[0] is plate:
+            plate_u8 = cached_p[1]
+        else:
+            plate_u8 = np.ascontiguousarray(plate, dtype=np.uint8)
+            if len(_NP_SRC_CACHE) >= 24:
+                _NP_SRC_CACHE.pop(next(iter(_NP_SRC_CACHE)))
+            _NP_SRC_CACHE[p_key] = (plate, plate_u8)
         warped_arr = _cv2.warpPerspective(
-            np.asarray(plate, dtype=np.uint8),
+            plate_u8,
             H_fwd.astype(np.float32),
             (W, H),
             flags=_cv2.INTER_CUBIC,
@@ -1796,20 +1806,28 @@ def render_3d_relief_map_scene(
         if "at" in card:
             frame = _draw_frosted_tactical_callout(frame, to_screen(*card["at"]), card, theme, u, t_abs, placed)
 
-    # 5. Top-left 立体地形図 documentary map legend badge (use '・' instead of U+FF5C '｜' absent in ShipporiMincho)
+    # 5. Top-left 立体地形図 documentary map legend badge (cached tight crop instead of per-frame 1920x1080 RGBA!)
     map_title = str(mspec.get("title") or "立体地形図").replace("｜", "・").strip()
-    badge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(badge, "RGBA")
-    fb = get_font(23, "mincho")
-    label_full = f"立体地形図 ・ {map_title}" if "立体" not in map_title else map_title
-    bw = int(round(bd.textlength(label_full, font=fb) + 42))
-    bx0, by0 = 56, 42
-    bd.rounded_rectangle((bx0, by0, bx0 + bw, by0 + 46), radius=8,
-                         fill=(*theme["bg"], 214), outline=(*theme["gold"], 165), width=1)
-    bd.rounded_rectangle((bx0 + 10, by0 + 11, bx0 + 15, by0 + 35), radius=2, fill=(*theme["accent"], 245))
-    bd.text((bx0 + 25, by0 + 32), label_full, font=fb, fill=(*theme["text"], 248), anchor="ls")
-    frame = Image.alpha_composite(frame, badge)
+    b_key = (map_title, theme["name"])
+    badge_crop = _MAP_BADGE_CACHE.get(b_key)
+    if badge_crop is None:
+        fb = get_font(23, "mincho")
+        label_full = f"立体地形図 ・ {map_title}" if "立体" not in map_title else map_title
+        bw = int(round(fb.getlength(label_full) + 42))
+        badge_crop = Image.new("RGBA", (bw + 4, 50), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(badge_crop, "RGBA")
+        bd.rounded_rectangle((0, 0, bw, 46), radius=8,
+                             fill=(*theme["bg"], 214), outline=(*theme["gold"], 165), width=1)
+        bd.rounded_rectangle((10, 11, 15, 35), radius=2, fill=(*theme["accent"], 245))
+        bd.text((25, 32), label_full, font=fb, fill=(*theme["text"], 248), anchor="ls")
+        if len(_MAP_BADGE_CACHE) >= 32:
+            _MAP_BADGE_CACHE.pop(next(iter(_MAP_BADGE_CACHE)))
+        _MAP_BADGE_CACHE[b_key] = badge_crop
+    frame.alpha_composite(badge_crop, (56, 42))
     return frame.convert("RGB")
+
+
+_MAP_BADGE_CACHE: dict[tuple[str, str], Image.Image] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -2106,9 +2124,8 @@ def draw_chrono_stamp_and_credit(
         return frame_rgb
     sub_bg = frame_rgb.crop(bbox).convert("RGBA")
     comp = Image.alpha_composite(sub_bg, sub_lay).convert("RGB")
-    out = frame_rgb.copy()
-    out.paste(comp, (bbox[0], bbox[1]))
-    return out
+    frame_rgb.paste(comp, (bbox[0], bbox[1]))
+    return frame_rgb
 
 
 # ---------------------------------------------------------------------------
@@ -2492,61 +2509,78 @@ def encode_rekishi(beats, release, photos, demo, intervals, captions, wav, out):
 
     duration = intervals[-1][1]
     cmd = _rekishi_ffmpeg_cmd(wav, release, duration, out / "video.mp4")
-    cue = 0
-    frame_index = 0
     scene_fade = 0.24
+    total_frames = math.ceil(duration * FPS)
+    bg_dark_frame = Image.new("RGB", (W, H), engine.theme["bg"])
 
-    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-        try:
-            for s_idx, (s_start, s_end) in enumerate(intervals):
-                s_dur = max(0.1, s_end - s_start)
-                has_chap = engine.chapter_lead_seconds(s_idx) > 0.0
-                while frame_index < math.ceil(s_end * FPS):
-                    moment = frame_index / FPS
-                    local_t = moment - s_start
-                    while cue + 1 < len(captions) and moment >= captions[cue].end:
-                        cue += 1
+    # Pre-warm YuNet face detection, RGB arrays, and live 3D relief plates BEFORE fork() for CoW sharing!
+    for s_i in range(len(beats)):
+        cfg_w = engine.scene_cfg(s_i)
+        sphotos_w = engine.photos.get(s_i) or []
+        for ph_w in sphotos_w:
+            if getattr(ph_w, "clip", None) is None and getattr(ph_w, "footage", None) is None:
+                im_w = _extract_photo_image(ph_w, 0.0)
+                _detect_top_face(im_w)
+        if (str(cfg_w.get("kind") or "").lower() == "map" or isinstance(cfg_w.get("map"), dict)) and not sphotos_w:
+            ms_w = cfg_w.get("map") or {}
+            box_w = tuple(float(v) for v in (ms_w.get("box") or (135.53, 34.85, 135.93, 35.05)))
+            build_live_3d_relief_plate(box_w, region=str(ms_w.get("region") or ""))
 
-                    frame, is_hook, is_chap = engine.render_visual_at(s_idx, local_t, s_dur, moment, frame_idx=frame_index)
+    sc_ends = [math.ceil(s_end * FPS) for (_, s_end) in intervals]
+    cap_ends = [c.end for c in captions] if captions else []
+    from bisect import bisect_right
 
-                    # Subtle cross-dissolve between archival scenes (never smear into or out of crisp Chapter Card cuts)
-                    if s_idx > 0 and not has_chap and local_t < scene_fade:
-                        p_start, p_end = intervals[s_idx - 1]
-                        p_frame, _, _ = engine.render_visual_at(
-                            s_idx - 1, moment - p_start, max(0.1, p_end - p_start), moment, frame_idx=frame_index
-                        )
-                        frame = Image.blend(p_frame, frame, ease(local_t / scene_fade))
+    def _render_rekishi_frame(f_idx: int) -> Image.Image:
+        s_idx = min(len(intervals) - 1, bisect_right(sc_ends, f_idx))
+        s_start, s_end = intervals[s_idx]
+        s_dur = max(0.1, s_end - s_start)
+        has_chap = engine.chapter_lead_seconds(s_idx) > 0.0
+        moment = f_idx / FPS
+        local_t = moment - s_start
 
-                    # Cinema v6.1: ALWAYS show Furigana subtitles during Opening Hook too (fixes 22-24s mute-viewer blackout on K06/K08); hide only on 1.7s Chapter Cards
-                    if captions and not is_chap:
-                        active_idx = None
-                        if captions[cue].start - 0.03 <= moment <= captions[cue].end + 0.04:
-                            active_idx = cue
-                        elif cue > 0 and moment < captions[cue].start:
-                            gap = captions[cue].start - captions[cue - 1].end
-                            if gap <= 0.48 and captions[cue - 1].end >= s_start + engine.chapter_lead_seconds(s_idx):
-                                active_idx = cue - 1
-                        if active_idx is not None:
-                            frame = draw_rekishi_subtitle_bar(
-                                frame,
-                                captions[active_idx].text,
-                                ruby_table[active_idx],
-                                engine.theme,
-                                keywords=engine.keywords,
-                            )
+        frame, is_hook, is_chap = engine.render_visual_at(s_idx, local_t, s_dur, moment, frame_idx=f_idx)
 
-                    # Smooth 0.6s fade-to-dark at final end of documentary
-                    if duration - moment < 0.55:
-                        edge = ease(max(0.0, (duration - moment) / 0.55))
-                        frame = Image.blend(Image.new("RGB", (W, H), engine.theme["bg"]), frame, edge)
+        # Subtle cross-dissolve between archival scenes (never smear into or out of crisp Chapter Card cuts)
+        if s_idx > 0 and not has_chap and local_t < scene_fade:
+            p_start, p_end = intervals[s_idx - 1]
+            p_frame, _, _ = engine.render_visual_at(
+                s_idx - 1, moment - p_start, max(0.1, p_end - p_start), moment, frame_idx=f_idx
+            )
+            frame = Image.blend(p_frame, frame, ease(local_t / scene_fade))
 
-                    proc.stdin.write(frame.tobytes())
-                    frame_index += 1
-        finally:
-            proc.stdin.close()
-            close_clips()
-        if proc.wait() != 0:
-            raise RuntimeError("FFmpeg failed while encoding 16:9 rekishi documentary video")
+        # Cinema v6.1: ALWAYS show Furigana subtitles during Opening Hook too; hide only on 1.7s Chapter Cards
+        if captions and not is_chap:
+            cue_i = min(len(captions) - 1, bisect_right(cap_ends, moment))
+            active_idx = None
+            if captions[cue_i].start - 0.03 <= moment <= captions[cue_i].end + 0.04:
+                active_idx = cue_i
+            elif cue_i > 0 and moment < captions[cue_i].start:
+                gap = captions[cue_i].start - captions[cue_i - 1].end
+                if gap <= 0.48 and captions[cue_i - 1].end >= s_start + engine.chapter_lead_seconds(s_idx):
+                    active_idx = cue_i - 1
+            if active_idx is not None:
+                frame = draw_rekishi_subtitle_bar(
+                    frame,
+                    captions[active_idx].text,
+                    ruby_table[active_idx],
+                    engine.theme,
+                    keywords=engine.keywords,
+                )
+
+        # Smooth 0.55s fade-to-dark at final end of documentary
+        if duration - moment < 0.55:
+            edge = ease(max(0.0, (duration - moment) / 0.55))
+            frame = Image.blend(bg_dark_frame, frame, edge)
+        return frame
+
+    from . import sharded
+    sharded.encode_video(
+        cmd, total_frames, W, H, FPS,
+        _render_rekishi_frame,
+        out / "video.mp4",
+        photos=photos,
+        on_close=close_clips,
+    )
 
 
 def stills_rekishi(beats, release, photos, out):

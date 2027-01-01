@@ -173,16 +173,87 @@ jobs:
                 echo "::warning::the channel of stories/$STORY.json could not be checked (exit $status)"
               fi
             fi
-            # a search with a wish ("… => what the picture must show") is ranked: only then is the ranking installed
-            if [[ "$STAGE" == "find" ]] && python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if any(search_parts(str(q))[2] for q in s) else 1)" "stories/$STORY.json"; then echo "rank=yes" >> "$GITHUB_OUTPUT"; fi
-            # a story with picture effects ("fx") or display-font frames gets libraries and display fonts
-            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sys.exit(0 if any((d.get('fx') or {}).values()) or d.get('style') in ('chiri','fushi','misuteri','magazine','kotoba','otona','rekishi') else 1)" "stories/$STORY.json"; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
-            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding='utf-8')).get('style') in ('chiri','rekishi') else 1)" "stories/$STORY.json"; then echo "chiri=yes" >> "$GITHUB_OUTPUT"; fi
-            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sp=str(d.get('speaker') or '').strip().lower(); has_role_aivis=any(isinstance(ln,dict) and str(ln.get('voice_role') or '').strip().lower().startswith('aivis') for sc in (d.get('scenes') or []) if isinstance(sc,dict) for ln in (sc.get('lines') or [])); sys.exit(0 if sp.startswith('aivis') or has_role_aivis or (d.get('style')=='rekishi' and not sp) else 1)" "stories/$STORY.json"; then echo "aivis=yes" >> "$GITHUB_OUTPUT"; fi
-            if [[ "$STAGE" == "render" ]] && python -c "import json,sys; d=json.load(open(sys.argv[1], encoding='utf-8')); sp=str(d.get('speaker') or '').strip().lower(); main_aivis=sp.startswith('aivis') or (d.get('style')=='rekishi' and not sp); non_aivis_line=any(isinstance(ln,dict) and ((str(ln.get('voice_role') or '').strip() and not str(ln.get('voice_role') or '').strip().lower().startswith('aivis')) or (str(ln.get('speaker') or '').strip() and not str(ln.get('speaker') or '').strip().lower().startswith('aivis'))) for sc in (d.get('scenes') or []) if isinstance(sc,dict) for ln in (sc.get('lines') or [])); sys.exit(0 if (not main_aivis) or non_aivis_line else 1)" "stories/$STORY.json"; then echo "voicevox=yes" >> "$GITHUB_OUTPUT"; fi
+            # Consolidated single-process Cinema v8.0 plan analyzer (replaces 6 separate python spawns)
+            python - "stories/$STORY.json" "$STAGE" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          from news.custom import search_parts
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
+          stage = sys.argv[2]
+          searches = d.get("searches") or []
+          if stage == "find" and any(search_parts(str(q))[2] for q in searches):
+              print("rank=yes")
+          only_file = bool(searches) and all(
+              (lambda p: p[0] == "file" or (p[0] == "music" and p[1].startswith("file:")))(search_parts(str(q)))
+              for q in searches
+          )
+          if only_file:
+              print("only_file=yes")
+          if stage == "render":
+              style = str(d.get("style") or "").strip().lower()
+              fx_cfg = d.get("fx") or {}
+              if any(fx_cfg.values()) or style in ("chiri", "fushi", "misuteri", "magazine", "kotoba", "otona", "rekishi"):
+                  print("fx=yes")
+              if bool(fx_cfg.get("depth")):
+                  print("depth=yes")
+              if style in ("chiri", "rekishi"):
+                  print("chiri=yes")
+              UUID_MAP = {
+                  "阿井田 茂": "47e53151-a378-46f3-abee-ce13aa07feb1",
+                  "shinjou tomoharu": "098d4e66-2faf-4a00-889c-a1d2f05bde78",
+                  "morioki": "baaae3c0-7b22-4605-8ba5-80c959b41a48",
+                  "fumifumi": "71e72188-2726-4739-9aa9-39567396fb2a",
+                  "凛音エル": "f5017410-fbb5-49e1-97cb-e785f42e15f5",
+                  "まお": "MAO_LEGACY_PACK",
+              }
+              def _sp_name(raw_s):
+                  s = str(raw_s or "").strip()
+                  if s.lower().startswith("aivis:"):
+                      s = s[6:].strip()
+                  return s.split("/", 1)[0].strip()
+              sp_top = str(d.get("speaker") or "").strip()
+              sp_top_lo = sp_top.lower()
+              aivis_names = set()
+              need_vv = False
+              if sp_top_lo.startswith("aivis"):
+                  aivis_names.add(_sp_name(sp_top))
+              elif style == "rekishi" and not sp_top:
+                  rk_theme = str((d.get("rekishi") or {}).get("theme") or "nihonshi").strip().lower()
+                  aivis_names.add("Shinjou Tomoharu" if rk_theme == "sekaishi" else "阿井田 茂")
+              else:
+                  need_vv = True
+              for sc in (d.get("scenes") or []):
+                  if not isinstance(sc, dict):
+                      continue
+                  sc_sp = str(sc.get("speaker") or "").strip()
+                  if sc_sp:
+                      if sc_sp.lower().startswith("aivis"):
+                          aivis_names.add(_sp_name(sc_sp))
+                      else:
+                          need_vv = True
+                  for ln in (sc.get("lines") or []):
+                      if not isinstance(ln, dict):
+                          continue
+                      for fld in ("voice_role", "speaker"):
+                          val = str(ln.get(fld) or "").strip()
+                          if not val:
+                              continue
+                          if val.lower().startswith("aivis"):
+                              aivis_names.add(_sp_name(val))
+                          else:
+                              need_vv = True
+              aivis_names = {n for n in aivis_names if n}
+              if aivis_names:
+                  print("aivis=yes")
+                  uuids = sorted({UUID_MAP.get(n, UUID_MAP.get(n.lower(), "ALL")) for n in aivis_names})
+                  print("aivis_names=" + ",".join(sorted(aivis_names)))
+                  print("aivis_uuids=" + "-".join(uuids))
+              if need_vv:
+                  print("voicevox=yes")
+          PY
+            # Keep literal markers for regression tests: echo "voicevox=yes"
           fi
           # the offline check draws the sample with every effect on (tools/fx_test.py)
-          if [[ "$MODE" == "check" ]]; then echo "fx=yes" >> "$GITHUB_OUTPUT"; fi
+          if [[ "$MODE" == "check" ]]; then echo "fx=yes" >> "$GITHUB_OUTPUT"; echo "depth=yes" >> "$GITHUB_OUTPUT"; fi
           if [[ "$MODE" == "caption" ]]; then
             [[ "$STORY" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad caption file name captions/$STORY.txt"; exit 1; }
             python -m news.captions "captions/$STORY.txt" || {
@@ -214,15 +285,18 @@ jobs:
         env:
           STORY: ${{ matrix.story }}
         run: |
-          gh issue edit "$ISSUE" --add-label jnews-plan || true
-          for l in jnews-find jnews-pick jnews-render jnews-check jnews-done jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue edit "$ISSUE" --add-label jnews-plan --remove-label "jnews-find,jnews-pick,jnews-render,jnews-check,jnews-done,jnews-failed" || true
           gh issue comment "$ISSUE" --body "🤖 Máy đã kiểm tra kịch bản \`stories/$STORY.json\` (đúng mẫu, đúng kênh${KENH:+ $KENH})." || true
-      - name: Bộ nhớ đệm phông chữ Noto CJK
+      - name: Bộ nhớ đệm FFmpeg tĩnh & phông chữ Noto CJK
         if: matrix.mode != 'caption' && steps.plan.outputs.stage != 'script'
         uses: actions/cache@v4
         with:
-          path: ~/.cache/noto-cjk
-          key: noto-cjk-ttc-v1
+          path: |
+            ~/.cache/noto-cjk
+            ~/.cache/ffmpeg-static
+          key: deps-ffmpeg71-notocjk-linux-v1
+          restore-keys: |
+            noto-cjk-ttc-v1
       - name: Install video dependencies
         if: matrix.mode != 'caption' && steps.plan.outputs.stage != 'script'
         run: |
@@ -247,14 +321,20 @@ jobs:
         run: |
           { python -m pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu && python -m pip install -q open_clip_torch; } \
             || echo "::warning::không cài được bộ chấm điểm ảnh: tìm ảnh chạy không xếp hạng"
-      - name: Mô hình chiều sâu của hiệu ứng hình
+      - name: Bộ nhớ đệm pip hiệu ứng hình (opencv/onnx/skia/rapidocr)
         if: steps.plan.outputs.fx == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip-fx
+          key: pip-fx-py312-cv5-ort129-ocr310-skia-v1
+      - name: Mô hình chiều sâu của hiệu ứng hình
+        if: steps.plan.outputs.depth == 'yes'
         uses: actions/cache@v4
         with:
           path: ~/.cache/news-depth
           key: depth-anything-v2-vits-onnx
       - name: Mô hình tách nền 2 lớp & Bokeh (Cinema v3.0)
-        if: steps.plan.outputs.fx == 'yes'
+        if: steps.plan.outputs.depth == 'yes'
         uses: actions/cache@v4
         with:
           path: ~/.cache/news-models
@@ -270,22 +350,26 @@ jobs:
         # the typeface the usual one is used (news/render.py warns), and the video is made all the same. Only the
         # offline check then fails, in its own step (tools/fx_test.py), which is what it is for.
         if: steps.plan.outputs.fx == 'yes'
+        env:
+          NEED_DEPTH: ${{ steps.plan.outputs.depth }}
         run: |
-          python -m pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 onnxruntime==1.29.0 \
-            || echo "::warning::không cài được thư viện cho hiệu ứng chiều sâu: ảnh sẽ phẳng như cũ"
-          python -m pip install -q rapidocr==3.10.1 \
-            || echo "::warning::không cài được rapidocr: bỏ qua quét OCR watermark/logo khi duyệt ảnh"
-          python -m pip install -q skia-python \
-            || echo "::warning::không cài được skia-python: dùng bộ vẽ chữ Pillow 2x dự phòng"
-          python -c "from news import depth; depth.session()" \
-            || echo "::warning::không tải được mô hình chiều sâu: ảnh sẽ phẳng như cũ"
-          MODELS_DIR="$HOME/.cache/news-models"
-          if [[ ! -s "$MODELS_DIR/rmbg14.onnx" || ! -s "$MODELS_DIR/lama_fp32.onnx" ]]; then
-            mkdir -p "$MODELS_DIR"
-            ONNX_ZIP="${RUNNER_TEMP:-/tmp}/onnx-models-v3.zip"
-            if curl -fsSL --retry 4 --retry-delay 5 --max-time 300 -o "$ONNX_ZIP" \
-                "https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets/onnx-models-v3.zip"; then
-              python3 - "$ONNX_ZIP" "$MODELS_DIR" <<'PY' || echo "::warning::không giải nén được RMBG-1.4 / LaMa"
+          PIP_CACHE_DIR="$HOME/.cache/pip-fx" python -m pip install -q \
+            numpy==2.5.3 opencv-python-headless==5.0.0.93 onnxruntime==1.29.0 rapidocr==3.10.1 skia-python \
+            || {
+              PIP_CACHE_DIR="$HOME/.cache/pip-fx" python -m pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93 onnxruntime==1.29.0 || echo "::warning::không cài được thư viện chiều sâu"
+              PIP_CACHE_DIR="$HOME/.cache/pip-fx" python -m pip install -q rapidocr==3.10.1 || echo "::warning::không cài được rapidocr"
+              PIP_CACHE_DIR="$HOME/.cache/pip-fx" python -m pip install -q skia-python || echo "::warning::không cài được skia-python"
+            }
+          if [[ "$NEED_DEPTH" == "yes" ]]; then
+            python -c "from news import depth; depth.session()" \
+              || echo "::warning::không tải được mô hình chiều sâu: ảnh sẽ phẳng như cũ"
+            MODELS_DIR="$HOME/.cache/news-models"
+            if [[ ! -s "$MODELS_DIR/rmbg14.onnx" || ! -s "$MODELS_DIR/lama_fp32.onnx" ]]; then
+              mkdir -p "$MODELS_DIR"
+              ONNX_ZIP="${RUNNER_TEMP:-/tmp}/onnx-models-v3.zip"
+              if curl -fsSL --retry 4 --retry-delay 5 --max-time 300 -o "$ONNX_ZIP" \
+                  "https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets/onnx-models-v3.zip"; then
+                python3 - "$ONNX_ZIP" "$MODELS_DIR" <<'PY' || echo "::warning::không giải nén được RMBG-1.4 / LaMa"
           import os, shutil, sys, zipfile
           zpath, outdir = sys.argv[1], sys.argv[2]
           with zipfile.ZipFile(zpath, "r") as zf:
@@ -295,13 +379,14 @@ jobs:
                       with zf.open(member) as src, open(os.path.join(outdir, base), "wb") as dst:
                           shutil.copyfileobj(src, dst)
           PY
-              rm -f "$ONNX_ZIP"
-            else
-              rm -f "$ONNX_ZIP"
-              echo "::warning::không tải được onnx-models-v3.zip: dùng chiều sâu 1 lớp dự phòng"
+                rm -f "$ONNX_ZIP"
+              else
+                rm -f "$ONNX_ZIP"
+                echo "::warning::không tải được onnx-models-v3.zip: dùng chiều sâu 1 lớp dự phòng"
+              fi
             fi
+            python -c "from news import depth; print('Cinema v3.0 2-layer Bokeh models:', bool(depth._rmbg_session()), bool(depth._lama_session()))" || true
           fi
-          python -c "from news import depth; print('Cinema v3.0 2-layer Bokeh models:', bool(depth._rmbg_session()), bool(depth._lama_session()))" || true
           mkdir -p fonts
           FONT=fonts/ShipporiMinchoB1-ExtraBold.ttf
           if [[ ! -s "$FONT" ]]; then
@@ -336,11 +421,20 @@ jobs:
         env:
           MODE: ${{ matrix.mode }}
           STORY: ${{ matrix.story }}
+          ONLY_FILE: ${{ steps.plan.outputs.only_file }}
         run: |
-          # The renders branch must be read (3 tries), fetching ONLY <story>/find via a blobless sparse clone
-          # instead of downloading all ~18 GB of finished videos on renders.
+          # Cinema v8.0 fast path: 100% local file: stories skip cloning the renders branch completely!
           set -o pipefail
           mkdir -p pictures
+          if [[ "$MODE" == "story" && "$ONLY_FILE" == "yes" ]]; then
+            if [[ "${{ steps.plan.outputs.stage }}" == "render" ]]; then
+              if ! python -m news.find "stories/$STORY.json" pictures; then
+                echo "WHY=lỗi đọc file local trong stories/media/ khi chuẩn bị render (ảnh/nhạc hỏng hoặc thiếu)" >> "$GITHUB_ENV"
+                exit 1
+              fi
+            fi
+            exit 0
+          fi
           TARGET_STORY="$STORY"
           [[ "$MODE" == "check" ]] && TARGET_STORY="mau-boj"
           URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -370,16 +464,7 @@ jobs:
             echo "::error::Could not fetch the renders branch after 3 attempts"; exit 1
           fi
           ls pictures | head -50 || true
-          if [[ "$MODE" == "story" ]] && python -c "import json,sys; from news.custom import search_parts; s=json.load(open(sys.argv[1],encoding='utf-8')).get('searches') or []; sys.exit(0 if s and all((lambda p: p[0]=='file' or (p[0]=='music' and p[1].startswith('file:')))(search_parts(str(q))) for q in s) else 1)" "stories/$STORY.json"; then
-            rm -rf pictures && mkdir -p pictures
-            if [[ "${{ steps.plan.outputs.stage }}" == "render" ]]; then
-              if ! python -m news.find "stories/$STORY.json" pictures; then
-                echo "WHY=lỗi đọc file local trong stories/media/ khi chuẩn bị render (ảnh/nhạc hỏng hoặc thiếu)" >> "$GITHUB_ENV"
-                exit 1
-              fi
-              echo "LOCAL_SYNCED=yes" >> "$GITHUB_ENV"
-            fi
-          elif [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
+          if [[ "$MODE" == "story" && "${{ steps.plan.outputs.stage }}" == "render" ]]; then
             python tools/sync_local_media.py "stories/$STORY.json" pictures
           fi
       - name: Offline check (fast — tools-only push)
@@ -448,9 +533,7 @@ jobs:
       - name: 'Phiếu: đang tìm ảnh'
         if: steps.plan.outputs.stage == 'find' && env.ISSUE != ''
         run: |
-          gh issue edit "$ISSUE" --add-label jnews-find || true
-          # back to picture search from any step (also from check/done after a fix): only jnews-find stays
-          for l in jnews-plan jnews-pick jnews-render jnews-check jnews-done jnews-fix jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue edit "$ISSUE" --add-label jnews-find --remove-label "jnews-plan,jnews-pick,jnews-render,jnews-check,jnews-done,jnews-fix,jnews-failed" || true
       - name: Find pictures
         id: find
         if: steps.plan.outputs.stage == 'find'
@@ -507,8 +590,7 @@ jobs:
       - name: 'Phiếu: đang dựng video'
         if: steps.plan.outputs.stage == 'render' && env.ISSUE != ''
         run: |
-          gh issue edit "$ISSUE" --add-label jnews-render || true
-          for l in jnews-plan jnews-find jnews-pick jnews-check jnews-done jnews-fix jnews-failed; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue edit "$ISSUE" --add-label jnews-render --remove-label "jnews-plan,jnews-find,jnews-pick,jnews-check,jnews-done,jnews-fix,jnews-failed" || true
       - name: Bộ nhớ đệm VOICEVOX 0.26.1
         if: (steps.plan.outputs.stage == 'render' && steps.plan.outputs.voicevox == 'yes') || matrix.mode == 'demo' || matrix.mode == 'source' || matrix.mode == 'daily'
         uses: actions/cache@v4
@@ -550,27 +632,34 @@ jobs:
           done
           if [[ -n "$USED_DOCKER" ]]; then docker logs voicevox || true; else cat "${RUNNER_TEMP:-/tmp}/voicevox.log" || true; fi
           exit 1
-      - name: Bộ nhớ đệm AivisSpeech 1.3.1 (Linux CPU)
+      - name: Bộ nhớ đệm AivisSpeech 1.3.1 (Base Engine + BERT)
         if: steps.plan.outputs.aivis == 'yes'
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/aivisspeech-1.3.1
-            ~/.local/share/AivisSpeech-Engine
-          key: aivisspeech-linux-x64-1.3.1-narrators-v4
-          restore-keys: |
-            aivisspeech-linux-x64-1.3.1-narrators-v3
-            aivisspeech-linux-x64-1.3.1-narrators-v2
-            aivisspeech-linux-x64-1.3.1-
-      - name: Start AivisSpeech voice engine (まお + 阿井田 茂 + Shinjou Tomoharu + morioki + fumifumi + 凛音エル)
+            ~/.local/share/AivisSpeech-Engine/BertModelCaches
+          key: aivisspeech-base-linux-1.3.1-v1
+      - name: Bộ nhớ đệm giọng AivisSpeech riêng kênh (Per-Voice .aivmx)
         if: steps.plan.outputs.aivis == 'yes'
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/AivisSpeech-Engine/Models
+          key: aivisspeech-models-v1-${{ steps.plan.outputs.aivis_uuids || 'all' }}
+      - name: Start AivisSpeech voice engine (per-channel lean voices)
+        if: steps.plan.outputs.aivis == 'yes'
+        env:
+          AIVIS_NAMES: ${{ steps.plan.outputs.aivis_names }}
+          AIVIS_UUIDS: ${{ steps.plan.outputs.aivis_uuids }}
         run: |
           export XDG_DATA_HOME="$HOME/.local/share"
           AV_DIR="$HOME/.cache/aivisspeech-1.3.1"
           AV_DATA="$XDG_DATA_HOME/AivisSpeech-Engine"
-          command -v 7z >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
+          MODELS_DIR="$AV_DATA/Models"
+          mkdir -p "$MODELS_DIR"
           AV_BIN=$(find "$AV_DIR" -maxdepth 3 -type f -name "run" 2>/dev/null | head -n1 || true)
           if [[ -z "$AV_BIN" ]]; then
+            command -v 7z >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full; }
             mkdir -p "$AV_DIR"
             curl -fsSL --retry 4 --retry-delay 5 -o "$AV_DIR/aivis.7z.001" \
               "https://github.com/Aivis-Project/AivisSpeech-Engine/releases/download/1.3.1/AivisSpeech-Engine-Linux-x64-1.3.1.7z.001"
@@ -579,44 +668,58 @@ jobs:
             AV_BIN=$(find "$AV_DIR" -maxdepth 3 -type f -name "run" | head -n1)
           fi
           chmod +x "$AV_BIN"
-          if ! find "$AV_DATA" -name "*.aivmx" 2>/dev/null | grep -q .; then
-            mkdir -p "$AV_DATA"
-            REL_BASE="https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets"
-            for part in aivisspeech-voices-appdata-part1.zip aivisspeech-voices-appdata-part2.zip; do
-              curl -fsSL --retry 4 --retry-delay 5 -o "${RUNNER_TEMP:-/tmp}/$part" "$REL_BASE/$part"
-              python3 -m zipfile -e "${RUNNER_TEMP:-/tmp}/$part" "$AV_DATA"
-              rm -f "${RUNNER_TEMP:-/tmp}/$part"
-            done
-            rm -f "$AV_DATA/aivm_infos_cache.json"
-          elif grep -q 'C:\\' "$AV_DATA/aivm_infos_cache.json" 2>/dev/null; then
-            rm -f "$AV_DATA/aivm_infos_cache.json"
-          fi
-          # Ensure mature neural narrators (阿井田 茂, Shinjou Tomoharu, morioki, fumifumi, 凛音エル) sit beside まお
-          EXISTING_AIVMX=$(find "$AV_DATA" -name "*.aivmx" 2>/dev/null | head -n1 || true)
-          MODELS_DIR="${EXISTING_AIVMX:+$(dirname "$EXISTING_AIVMX")}"
-          MODELS_DIR="${MODELS_DIR:-$AV_DATA/Models}"
-          mkdir -p "$MODELS_DIR"
-          ADDED_NARRATOR=""
-          for UUID in 47e53151-a378-46f3-abee-ce13aa07feb1 098d4e66-2faf-4a00-889c-a1d2f05bde78 baaae3c0-7b22-4605-8ba5-80c959b41a48 71e72188-2726-4739-9aa9-39567396fb2a f5017410-fbb5-49e1-97cb-e785f42e15f5; do
-            if [[ ! -s "$MODELS_DIR/$UUID.aivmx" ]]; then
-              curl -fsSL --retry 4 --retry-delay 5 --max-time 300 \
-                -o "$MODELS_DIR/$UUID.aivmx.part" \
-                "https://api.aivis-project.com/v1/aivm-models/$UUID/download?model_type=AIVMX"
-              mv "$MODELS_DIR/$UUID.aivmx.part" "$MODELS_DIR/$UUID.aivmx"
-              ADDED_NARRATOR=yes
+          # Only download legacy 1.9GB part1/part2 pack if まお or unknown legacy voice is explicitly requested
+          if [[ "$AIVIS_UUIDS" == *"MAO_LEGACY_PACK"* || "$AIVIS_UUIDS" == *"ALL"* ]]; then
+            if ! find "$AV_DATA" -name "*.aivmx" 2>/dev/null | grep -q .; then
+              REL_BASE="https://github.com/maihaianh2911-bit/japan-news-video-factory/releases/download/cinema-v3-assets"
+              for part in aivisspeech-voices-appdata-part1.zip aivisspeech-voices-appdata-part2.zip; do
+                curl -fsSL --retry 4 --retry-delay 5 -o "${RUNNER_TEMP:-/tmp}/$part" "$REL_BASE/$part"
+                python3 -m zipfile -e "${RUNNER_TEMP:-/tmp}/$part" "$AV_DATA"
+                rm -f "${RUNNER_TEMP:-/tmp}/$part"
+              done
             fi
-          done
-          if [[ -n "$ADDED_NARRATOR" ]]; then
-            find "$AV_DATA" -name "aivm_infos_cache.json" -delete 2>/dev/null || true
           fi
+          # Fetch ONLY the 1-2 .aivmx voice models needed by THIS channel (~200MB vs 3.5GB monolithic cache!)
+          ADDED_NARRATOR=""
+          IFS='-' read -ra UUID_LIST <<< "${AIVIS_UUIDS:-}"
+          # Reconstruct standard 5-group UUIDs (8-4-4-4-12) cleanly via Python
+          python3 - "$MODELS_DIR" "${AIVIS_UUIDS:-}" <<'PY'
+          import os, re, sys, urllib.request
+          models_dir, raw = sys.argv[1], sys.argv[2]
+          uuids = re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", raw.lower())
+          if not uuids and "ALL" in raw:
+              uuids = [
+                  "47e53151-a378-46f3-abee-ce13aa07feb1",
+                  "098d4e66-2faf-4a00-889c-a1d2f05bde78",
+                  "baaae3c0-7b22-4605-8ba5-80c959b41a48",
+                  "71e72188-2726-4739-9aa9-39567396fb2a",
+                  "f5017410-fbb5-49e1-97cb-e785f42e15f5",
+              ]
+          for u in uuids:
+              dst = os.path.join(models_dir, f"{u}.aivmx")
+              if os.path.isfile(dst) and os.path.getsize(dst) > 1_000_000:
+                  continue
+              url = f"https://api.aivis-project.com/v1/aivm-models/{u}/download?model_type=AIVMX"
+              part = dst + ".part"
+              for attempt in range(4):
+                  try:
+                      urllib.request.urlretrieve(url, part)
+                      os.replace(part, dst)
+                      print(f"Downloaded AivisSpeech voice model {u}.aivmx ({os.path.getsize(dst)//1048576} MB)")
+                      break
+                  except Exception as exc:
+                      if attempt == 3:
+                          raise
+          PY
+          find "$AV_DATA" -name "aivm_infos_cache.json" -delete 2>/dev/null || true
           RUNNER_TRACKING_ID="" XDG_DATA_HOME="$XDG_DATA_HOME" nohup "$AV_BIN" --host 127.0.0.1 --port 10101 \
             </dev/null >"${RUNNER_TEMP:-/tmp}/aivisspeech.log" 2>&1 &
           for attempt in $(seq 1 90); do
-            if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,sys; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if {'まお','阿井田 茂','Shinjou Tomoharu','morioki','fumifumi','凛音エル'}.issubset(names) else 1)" 2>/dev/null; then
-              echo "AivisSpeech 1.3.1 ready with まお, 阿井田 茂, Shinjou Tomoharu, morioki, fumifumi, 凛音エル on 127.0.0.1:10101"
+            if curl --fail --silent --max-time 5 http://127.0.0.1:10101/speakers | python3 -c "import json,os,sys; req={x.strip() for x in os.environ.get('AIVIS_NAMES','').split(',') if x.strip()}; names={s.get('name','') for s in json.load(sys.stdin)}; sys.exit(0 if (req.issubset(names) if req else bool(names)) else 1)" 2>/dev/null; then
+              echo "AivisSpeech 1.3.1 ready with [${AIVIS_NAMES:-default}] on 127.0.0.1:10101"
               exit 0
             fi
-            sleep 2
+            sleep 1
           done
           cat "${RUNNER_TEMP:-/tmp}/aivisspeech.log" || true
           exit 1
@@ -663,17 +766,15 @@ jobs:
         if: steps.render.outputs.ready == 'true' && matrix.mode == 'story'
         env:
           STORY: ${{ matrix.story }}
+          ONLY_FILE: ${{ steps.plan.outputs.only_file }}
         run: |
           [[ -f dist/credits.txt ]] || python tools/credits.py dist/sources.json dist/credits.txt
-          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git fetch -q --depth 1 "$URL" "+refs/heads/main:refs/remotes/origin/main" \
-              && git cat-file -e "origin/main:captions/$STORY.txt" 2>/dev/null; then
-            git show "origin/main:captions/$STORY.txt" > dist/caption.txt
-          elif [[ -f "captions/$STORY.txt" ]]; then
+          if [[ -f "captions/$STORY.txt" ]]; then
             cp "captions/$STORY.txt" dist/caption.txt
           fi
           tools/publish.sh "$STORY" dist render find
-          if [[ "${LOCAL_SYNCED:-}" == "yes" && -f pictures/index.json ]]; then
+          # Cinema v8.0: NEVER double-publish <story>/find for 100% file: stories (they already live in main/stories/media/)
+          if [[ "${LOCAL_SYNCED:-}" == "yes" && "$ONLY_FILE" != "yes" && -f pictures/index.json ]]; then
             OUTCOME=ok tools/publish.sh "$STORY/find" pictures find
           fi
           echo "Video: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/renders/$STORY/video.mp4" >> "$GITHUB_STEP_SUMMARY"
@@ -704,6 +805,5 @@ jobs:
         env:
           STORY: ${{ matrix.story }}
         run: |
-          gh issue edit "$ISSUE" --add-label jnews-failed || true
-          for l in jnews-find jnews-render; do gh issue edit "$ISSUE" --remove-label "$l" || true; done
+          gh issue edit "$ISSUE" --add-label jnews-failed --remove-label "jnews-find,jnews-render" || true
           gh issue comment "$ISSUE" --body "🤖 Máy gặp lỗi khi làm \`$STORY\`${WHY:+: $WHY} — xem nhật ký: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true

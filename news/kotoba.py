@@ -211,8 +211,41 @@ def _default_kotoba_book_image() -> Image.Image:
     return Image.new("RGB", (W, H), (242, 236, 222))
 
 
-def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0) -> Image.Image:
-    rgb = img.convert("RGB")
+@lru_cache(maxsize=2)
+def _cinema_shade_otona_band() -> tuple[np.ndarray, np.ndarray]:
+    """Precomputed float32 alpha/color band for `otona` lower readability veil (`y = 1180..H`) — zero full-frame RGBA."""
+    ys = np.arange(1180, H, dtype=np.float32)
+    t = np.clip((ys - 1180.0) / 700.0, 0.0, 1.0)
+    al = (92.0 * (t * t * (3.0 - 2.0 * t)) / 255.0)[:, None, None].astype(np.float32)
+    col = np.array([10.0, 11.0, 16.0], dtype=np.float32) * al
+    return (1.0 - al).astype(np.float32), col.astype(np.float32)
+
+
+@lru_cache(maxsize=16)
+def _otona_grain_plate(slot: int) -> np.ndarray:
+    """Subtle 12fps 35mm Kodak Portra luminance micro-grain (`sigma=1.35`) to break raw AI skin plastic smoothness."""
+    rng = np.random.default_rng(20270101 + int(slot))
+    g_half = rng.normal(0.0, 1.35, (H // 2, W // 2, 1)).astype(np.float32)
+    if _cv2 is not None:
+        g_full = _cv2.resize(g_half, (W, H), interpolation=_cv2.INTER_LINEAR)[..., None]
+    else:
+        g_full = np.repeat(np.repeat(g_half, 2, axis=0), 2, axis=1)
+    return np.clip(np.round(g_full), -5, 5).astype(np.int16)
+
+
+def _grade_otona_source(rgb: Image.Image) -> Image.Image:
+    """Bake Kodak Portra 35mm warm tone ONCE per source image instead of 2,200x per frame."""
+    arr_o = np.asarray(rgb, dtype=np.float32)
+    arr_o[..., 0] = np.clip(arr_o[..., 0] * 1.02 + 2.5, 0, 255)
+    arr_o[..., 1] = np.clip(arr_o[..., 1] * 1.01 + 1.5, 0, 255)
+    arr_o[..., 2] = np.clip(arr_o[..., 2] * 0.98, 0, 255)
+    out = Image.fromarray(np.round(arr_o).astype(np.uint8), "RGB")
+    out = ImageEnhance.Brightness(out).enhance(1.07)
+    return ImageEnhance.Color(ImageEnhance.Contrast(out).enhance(1.04)).enhance(1.06)
+
+
+def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0, pregraded: bool = False) -> Image.Image:
+    rgb = img if img.mode == "RGB" else img.convert("RGB")
     if variant == "showa_cinema":
         arr = np.asarray(rgb, dtype=np.float32)
         arr[..., 0] = np.clip(arr[..., 0] * 1.03 + 4.0, 0, 255)
@@ -226,20 +259,21 @@ def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0) -> Image.Im
             g_full = np.repeat(np.repeat(grain, 2, axis=0), 2, axis=1)
         arr = np.clip(arr + g_full, 0, 255).astype(np.uint8)
         rgb = ImageEnhance.Contrast(Image.fromarray(arr)).enhance(1.03)
-    elif variant == "kotoba":
+        rgba = rgb.convert("RGBA")
+        rgba.alpha_composite(_cinema_shade(variant))
+        return rgba.convert("RGB")
+    if variant == "kotoba":
         arr = np.clip(np.asarray(rgb, dtype=np.int16) + _KOTOBA_GRAIN, 0, 255).astype(np.uint8)
-        return ImageEnhance.Color(ImageEnhance.Contrast(Image.fromarray(arr, "RGB")).enhance(1.03)).enhance(1.02)
-    else:  # otona: Cinema v5.1 warm bright Kodak Portra 35mm Japanese family cinematography
-        arr_o = np.asarray(rgb, dtype=np.float32)
-        arr_o[..., 0] = np.clip(arr_o[..., 0] * 1.02 + 2.5, 0, 255)
-        arr_o[..., 1] = np.clip(arr_o[..., 1] * 1.01 + 1.5, 0, 255)
-        arr_o[..., 2] = np.clip(arr_o[..., 2] * 0.98, 0, 255)
-        rgb = Image.fromarray(np.round(arr_o).astype(np.uint8), "RGB")
-        rgb = ImageEnhance.Brightness(rgb).enhance(1.07)
-        rgb = ImageEnhance.Color(ImageEnhance.Contrast(rgb).enhance(1.04)).enhance(1.06)
-    rgba = rgb.convert("RGBA")
-    rgba.alpha_composite(_cinema_shade(variant))
-    return rgba.convert("RGB")
+        out = Image.fromarray(arr, "RGB")
+        return out if pregraded else ImageEnhance.Color(ImageEnhance.Contrast(out).enhance(1.03)).enhance(1.02)
+    # otona: Cinema v8.0 Kodak Portra 35mm + fine 12fps film grain + fast band-only lower veil (0 full-screen RGBA!)
+    if not pregraded:
+        rgb = _grade_otona_source(rgb)
+    arr = np.clip(np.asarray(rgb, dtype=np.int16) + _otona_grain_plate((frame_idx // 2) % 12), 0, 255).astype(np.uint8)
+    inv_al, veil_col = _cinema_shade_otona_band()
+    band = arr[1180:, :, :].astype(np.float32)
+    arr[1180:, :, :] = np.clip(band * inv_al + veil_col + 0.5, 0.0, 255.0).astype(np.uint8)
+    return Image.fromarray(arr, "RGB")
 
 
 @lru_cache(maxsize=1)
@@ -298,35 +332,51 @@ def _warm_mote_sprite(radius: int) -> Image.Image:
     return Image.fromarray(rgba, "RGBA")
 
 
+@lru_cache(maxsize=8)
+def _warm_mote_sprite_np(radius: int) -> tuple[np.ndarray, np.ndarray]:
+    sp = _warm_mote_sprite(radius)
+    arr = np.asarray(sp, dtype=np.float32)
+    return arr[..., :3].copy(), (arr[..., 3:4] / 255.0).copy()
+
+
 def _apply_kotoba_warm_motes(frame_rgb: Image.Image, moment: float) -> Image.Image:
-    """Composite calm, slow-drifting warm light dust motes onto Book-Mode 2D anime story scenes."""
-    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    """Composite calm, slow-drifting warm light dust motes directly on uint8 RGB (zero full-frame RGBA allocation)."""
+    out_u8 = np.array(frame_rgb if frame_rgb.mode == "RGB" else frame_rgb.convert("RGB"), dtype=np.uint8, copy=True)
     span_y = 1320.0
     for x0, y0, vy, amp, freq, ph, rad, peak_a in _KOTOBA_WARM_MOTES:
         y = 160.0 + ((y0 - 160.0 - vy * moment) % span_y)
         x = x0 + math.sin(moment * freq + ph) * amp
         tw = 0.84 + 0.16 * math.sin(moment * (freq * 0.8) + ph)
-        sp = _warm_mote_sprite(rad)
-        arr = np.array(sp, dtype=np.uint8, copy=True)
-        arr[..., 3] = (arr[..., 3].astype(np.float32) * (peak_a * tw)).astype(np.uint8)
-        mote = Image.fromarray(arr, "RGBA")
-        dx = max(0, min(W - mote.width, int(round(x - mote.width * 0.5))))
-        dy = max(0, min(H - mote.height, int(round(y - mote.height * 0.5))))
-        overlay.alpha_composite(mote, (dx, dy))
-    return Image.alpha_composite(frame_rgb.convert("RGBA"), overlay).convert("RGB")
+        sp_rgb, sp_al = _warm_mote_sprite_np(rad)
+        sh, sw = sp_rgb.shape[:2]
+        dx = max(0, min(W - sw, int(round(x - sw * 0.5))))
+        dy = max(0, min(H - sh, int(round(y - sh * 0.5))))
+        al = sp_al * (peak_a * tw)
+        patch = out_u8[dy:dy + sh, dx:dx + sw].astype(np.float32)
+        out_u8[dy:dy + sh, dx:dx + sw] = np.clip(patch * (1.0 - al) + sp_rgb * al + 0.5, 0.0, 255.0).astype(np.uint8)
+    return Image.fromarray(out_u8, "RGB")
 
 
-_KOTOBA_OVERSIZED_CACHE: dict[tuple, tuple[Image.Image, Image.Image]] = {}
+_KOTOBA_OVERSIZED_CACHE: dict[tuple, tuple[Image.Image, Image.Image, np.ndarray]] = {}
+_SHARED_PARALLAX_CACHE: dict[int, tuple[Image.Image, object]] = {}
 
 
-def _get_kotoba_oversized(raw_im: Image.Image, fx_x: float, fx_y: float, is_book: bool, book_title: str = "") -> Image.Image:
+def _get_kotoba_oversized(
+    raw_im: Image.Image,
+    fx_x: float,
+    fx_y: float,
+    is_book: bool,
+    book_title: str = "",
+    variant: str = "kotoba",
+) -> tuple[Image.Image, np.ndarray]:
     tw, th = int(W * 1.28), int(H * 1.28)
     clean_bt = (book_title or "").strip() if is_book else ""
-    key = (id(raw_im), raw_im.size, round(fx_x, 3), round(fx_y, 3), is_book, clean_bt)
+    grade_tag = "book" if is_book else variant
+    key = (id(raw_im), raw_im.size, round(fx_x, 3), round(fx_y, 3), is_book, clean_bt, grade_tag)
     if key in _KOTOBA_OVERSIZED_CACHE:
-        cached_src, cached_crop = _KOTOBA_OVERSIZED_CACHE[key]
+        cached_src, cached_crop, cached_arr = _KOTOBA_OVERSIZED_CACHE[key]
         if cached_src is raw_im:
-            return cached_crop
+            return cached_crop, cached_arr
     rgb = raw_im.convert("RGB")
     if is_book and clean_bt:
         if rgb.size != (W, H):
@@ -338,6 +388,10 @@ def _get_kotoba_oversized(raw_im: Image.Image, fx_x: float, fx_y: float, is_book
         rgba_bk = rgb.convert("RGBA")
         rgba_bk.alpha_composite(_cached_tategaki_book_overlay(clean_bt), (0, 0))
         rgb = rgba_bk.convert("RGB")
+    elif grade_tag == "otona":
+        rgb = _grade_otona_source(rgb)
+    elif grade_tag == "kotoba":
+        rgb = ImageEnhance.Color(ImageEnhance.Contrast(rgb).enhance(1.03)).enhance(1.02)
     iw, ih = rgb.size
     sc = max(tw / max(1, iw), th / max(1, ih))
     nw, nh = max(tw, round(iw * sc)), max(th, round(ih * sc))
@@ -345,10 +399,11 @@ def _get_kotoba_oversized(raw_im: Image.Image, fx_x: float, fx_y: float, is_book
     ox = int(round((nw - tw) * clamp(fx_x)))
     oy = int(round((nh - th) * clamp(fx_y)))
     cropped = scaled.crop((ox, oy, ox + tw, oy + th))
+    arr_u8 = np.ascontiguousarray(cropped, dtype=np.uint8)
     if len(_KOTOBA_OVERSIZED_CACHE) >= 32:
         _KOTOBA_OVERSIZED_CACHE.pop(next(iter(_KOTOBA_OVERSIZED_CACHE)))
-    _KOTOBA_OVERSIZED_CACHE[key] = (raw_im, cropped)
-    return cropped
+    _KOTOBA_OVERSIZED_CACHE[key] = (raw_im, cropped, arr_u8)
+    return cropped, arr_u8
 
 
 def _render_photo_at(
@@ -359,13 +414,23 @@ def _render_photo_at(
     fallback_idx: int,
     variant: str,
     book_title: str = "",
-) -> Image.Image:
-    """Render moving clip or C1-smooth sub-pixel Ken Burns / 2-layer 3D Parallax to `1080x1920`."""
+) -> tuple[Image.Image, bool]:
+    """Render moving clip or C1-smooth sub-pixel Ken Burns / 2-layer 3D Parallax to `1080x1920`.
+    Returns `(rgb_frame, already_pregraded)` so `_grade_frame` never repeats heavy ImageEnhance passes."""
+    from . import render as R
     mv = MOVE_MAP.get((getattr(photo, "move", "") or "").strip().lower()) or MOVES[fallback_idx % len(MOVES)]
     fx_x, fx_y = getattr(photo, "focus", (0.5, 0.32 if variant == "kotoba" else 0.38))
 
-    breath_x = 0.0 if variant in ("kotoba", "otona") else (0.008 * math.sin(moment * 1.35 + fallback_idx * 1.7))
-    breath_y = 0.0 if variant in ("kotoba", "otona") else (0.006 * math.cos(moment * 1.05 + fallback_idx * 2.3))
+    # Cinema v8.0: subtle 50mm handheld camera breath (+-4px) on K13 otona to break static AI stiffness
+    if variant == "otona":
+        breath_x = 0.0038 * math.sin(moment * 1.15 + fallback_idx * 1.7)
+        breath_y = 0.0028 * math.cos(moment * 0.90 + fallback_idx * 2.3)
+    elif variant == "kotoba":
+        breath_x = 0.0
+        breath_y = 0.0
+    else:
+        breath_x = 0.008 * math.sin(moment * 1.35 + fallback_idx * 1.7)
+        breath_y = 0.006 * math.cos(moment * 1.05 + fallback_idx * 2.3)
 
     raw_im = None
     is_live_video = False
@@ -379,14 +444,18 @@ def _render_photo_at(
         raw_im = photo.image
 
     is_bk = (variant == "kotoba") and (bool(book_title) or _is_book_hook_photo(photo))
+    # Cinema v8.0 P0 fix: K12 `kotoba` checks `R.FX.get("depth")` (never accidentally running Depth+RMBG+LaMa on 2D anime!)
+    want_depth = bool(R.FX.get("depth")) and bool(getattr(photo, "depth", True))
     if (
         variant in ("kotoba", "otona")
         and not is_live_video
         and (is_bk or getattr(photo, "fit", "cover") != "contain")
-        and (variant == "otona" or bool(book_title) or not getattr(photo, "depth", True))
+        and (variant == "otona" or bool(book_title) or not want_depth)
     ):
         src_im = raw_im if (not is_bk or _is_book_hook_photo(photo)) else _default_kotoba_book_image()
-        over = _get_kotoba_oversized(src_im, fx_x, fx_y, is_book=is_bk, book_title=book_title if is_bk else "")
+        over, over_arr = _get_kotoba_oversized(
+            src_im, fx_x, fx_y, is_book=is_bk, book_title=book_title if is_bk else "", variant=variant,
+        )
         sw, sh = float(over.width), float(over.height)
         ez = _motion_curve(u)
         if is_bk:
@@ -429,8 +498,8 @@ def _render_photo_at(
             ax, ay, bx, by = 0.500, 0.515, 0.500, 0.455
         cw_a, ch_a = sw / z_a, sh / z_a
         cw_b, ch_b = sw / z_b, sh / z_b
-        x0 = clamp(sw * ax - cw_a * 0.5, 0.0, max(0.0, sw - cw_a)) * (1.0 - ez) + clamp(sw * bx - cw_b * 0.5, 0.0, max(0.0, sw - cw_b)) * ez
-        y0 = clamp(sh * ay - ch_a * 0.5, 0.0, max(0.0, sh - ch_a)) * (1.0 - ez) + clamp(sh * by - ch_b * 0.5, 0.0, max(0.0, sh - ch_b)) * ez
+        x0 = clamp(sw * (ax + breath_x) - cw_a * 0.5, 0.0, max(0.0, sw - cw_a)) * (1.0 - ez) + clamp(sw * (bx + breath_x) - cw_b * 0.5, 0.0, max(0.0, sw - cw_b)) * ez
+        y0 = clamp(sh * (ay + breath_y) - ch_a * 0.5, 0.0, max(0.0, sh - ch_a)) * (1.0 - ez) + clamp(sh * (by + breath_y) - ch_b * 0.5, 0.0, max(0.0, sh - ch_b)) * ez
         cw = cw_a * (1.0 - ez) + cw_b * ez
         ch = ch_a * (1.0 - ez) + ch_b * ez
         if _cv2 is not None:
@@ -440,12 +509,12 @@ def _render_photo_at(
             ty = y0 + 0.5 * (sy - 1.0)
             mat = np.array([[sx, 0.0, tx], [0.0, sy, ty]], dtype=np.float32)
             warped = _cv2.warpAffine(
-                np.asarray(over, dtype=np.uint8), mat, (W, H),
+                over_arr, mat, (W, H),
                 flags=_cv2.INTER_CUBIC | _cv2.WARP_INVERSE_MAP,
                 borderMode=_cv2.BORDER_REPLICATE,
             )
-            return Image.fromarray(warped, "RGB")
-        return over.resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch))
+            return Image.fromarray(warped, "RGB"), True
+        return over.resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)), True
 
     if (variant == "showa_cinema" and raw_im.width > raw_im.height * 1.25) or getattr(photo, "fit", "cover") == "contain":
         bg = raw_im.convert("RGB").resize((W, H), Image.Resampling.BILINEAR).filter(ImageFilter.GaussianBlur(28))
@@ -454,11 +523,11 @@ def _render_photo_at(
         fg_w = W
         fg_h = min(1240, max(620, int(round(raw_im.height * (W / max(1, raw_im.width)) * z))))
         fg_w_z = int(round(raw_im.width * (fg_h / max(1, raw_im.height))))
-        fg = raw_im.convert("RGB").resize((fg_w_z, fg_h), Image.Resampling.LANCZOS)
+        fg = raw_im.convert("RGB").resize((fg_w_z, fg_h), Image.Resampling.BICUBIC)
         left = (fg_w_z - W) // 2
         fg = fg.crop((max(0, left), 0, min(fg_w_z, left + W), fg_h))
         bg.paste(fg, ((W - fg.width) // 2, max(230, min(1210 - fg_h, (1200 - fg_h) // 2 + 115))))
-        return bg
+        return bg, False
 
     p = ease(u)
     if mv == "punch" and variant == "otona":
@@ -493,24 +562,32 @@ def _render_photo_at(
     vx = clamp(fx_x + breath_x)
     vy = clamp(fx_y + breath_y)
 
-    if not is_live_video and getattr(photo, "depth", True):
+    if not is_live_video and want_depth:
         key = id(photo.image)
-        if key not in parallax_cache:
+        cached_px = _SHARED_PARALLAX_CACHE.get(key)
+        if cached_px is not None and cached_px[0] is photo.image:
+            px_scene = cached_px[1]
+        elif key in parallax_cache:
+            px_scene = parallax_cache[key]
+        else:
             try:
                 from .depth import Parallax
-                parallax_cache[key] = Parallax(photo.image, (fx_x, fx_y))
+                px_scene = Parallax(photo.image, (fx_x, fx_y))
             except Exception:
-                parallax_cache[key] = None
-        px_scene = parallax_cache[key]
+                px_scene = None
+            parallax_cache[key] = px_scene
+            if len(_SHARED_PARALLAX_CACHE) >= 24:
+                _SHARED_PARALLAX_CACHE.pop(next(iter(_SHARED_PARALLAX_CACHE)))
+            _SHARED_PARALLAX_CACHE[key] = (photo.image, px_scene)
         if px_scene is not None:
-            return px_scene.view_at(W, H, zoom, vx, vy, pan_x=pan_x + breath_x * 600.0, pan_y=pan_y + breath_y * 600.0, push=push_v)
+            return px_scene.view_at(W, H, zoom, vx, vy, pan_x=pan_x + breath_x * 600.0, pan_y=pan_y + breath_y * 600.0, push=push_v), False
 
     iw, ih = raw_im.size
     sc = max(W / max(1, iw), H / max(1, ih)) * zoom
     cw, ch = min(iw, W / sc), min(ih, H / sc)
     x0 = max(0.0, (iw - cw) * vx)
     y0 = max(0.0, (ih - ch) * vy)
-    return raw_im.convert("RGB").resize((W, H), Image.Resampling.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+    return raw_im.convert("RGB").resize((W, H), Image.Resampling.BICUBIC, box=(x0, y0, x0 + cw, y0 + ch)), False
 
 
 def _read_share(marks: tuple, u: float) -> float:
@@ -921,6 +998,27 @@ def _cached_book_story_rows(clean: str):
     return rows, sz, rendered
 
 
+@lru_cache(maxsize=32)
+def _cached_book_scrim(pw: int, ph: int) -> Image.Image:
+    scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(scrim)
+    sd.rounded_rectangle((18, 16, pw - 18, ph - 16), radius=34, fill=(8, 10, 16, 128))
+    return scrim.filter(ImageFilter.GaussianBlur(radius=14.0))
+
+
+def _paste_rgba_band(frame: Image.Image, overlay: Image.Image, x0: int = 0, y0: int = 0) -> None:
+    """Alpha-composite `overlay` onto `frame` strictly within its non-empty crop (zero full-frame 1080x1920 RGBA churn)."""
+    ow, oh = overlay.size
+    rx0, ry0 = max(0, x0), max(0, y0)
+    rx1, ry1 = min(W, x0 + ow), min(H, y0 + oh)
+    if rx1 <= rx0 or ry1 <= ry0:
+        return
+    crop_ov = overlay if (rx0 == x0 and ry0 == y0 and rx1 == x0 + ow and ry1 == y0 + oh) else overlay.crop((rx0 - x0, ry0 - y0, rx1 - x0, ry1 - y0))
+    patch = frame.crop((rx0, ry0, rx1, ry1)).convert("RGBA")
+    patch.alpha_composite(crop_ov)
+    frame.paste(patch.convert("RGB"), (rx0, ry0))
+
+
 def _draw_book_story_caption(
     frame: Image.Image,
     text: str,
@@ -967,23 +1065,27 @@ def _draw_book_story_caption(
     sy0 = max(200, y_top - 32)
     sx1 = min(916, sx0 + sc_w)
     sy1 = min(1440, sy0 + sc_h)
-    pw, ph = sx1 - sx0, sy1 - sy0
-    if pw > 40 and ph > 30:
-        scrim = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-        sd = ImageDraw.Draw(scrim)
-        sd.rounded_rectangle((18, 16, pw - 18, ph - 16), radius=34, fill=(8, 10, 16, 128))
-        scrim = scrim.filter(ImageFilter.GaussianBlur(radius=14.0))
-        patch = frame.crop((sx0, sy0, sx1, sy1)).convert("RGBA")
-        patch.alpha_composite(scrim)
-        frame.paste(patch.convert("RGB"), (sx0, sy0))
 
-    rgba = frame.convert("RGBA")
+    row_positions = []
     cur_y = y_top
+    bx0, by0, bx1, by1 = sx0, sy0, sx1, sy1
     for im in row_ims:
         rx = max(124, min(916 - im.width, 540 - im.width // 2))
-        rgba.alpha_composite(im, (rx, cur_y))
+        row_positions.append((im, rx, cur_y))
+        bx0 = min(bx0, rx)
+        by0 = min(by0, cur_y)
+        bx1 = max(bx1, min(W, rx + im.width))
+        by1 = max(by1, min(H, cur_y + im.height))
         cur_y += line_step
-    frame.paste(rgba.convert("RGB"))
+    bx0, by0 = max(0, bx0), max(0, by0)
+    bx1, by1 = min(W, bx1), min(H, by1)
+    patch = frame.crop((bx0, by0, bx1, by1)).convert("RGBA")
+    pw, ph = sx1 - sx0, sy1 - sy0
+    if pw > 40 and ph > 30:
+        patch.alpha_composite(_cached_book_scrim(pw, ph), (sx0 - bx0, sy0 - by0))
+    for im, rx, ry in row_positions:
+        patch.alpha_composite(im, (rx - bx0, ry - by0))
+    frame.paste(patch.convert("RGB"), (bx0, by0))
 
 
 @lru_cache(maxsize=24)
@@ -1331,22 +1433,23 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
         t_a, t_b, ph, s_idx, p_i, beat = shots[sh_i]
         u = clamp((moment - t_a) / max(0.1, t_b - t_a))
         is_book_shot = (kotoba_uses_book and sh_i == 0)
+        pregraded = False
         if ph is not None:
-            base = _render_photo_at(
+            base, pregraded = _render_photo_at(
                 ph, parallax_cache, u, moment, sh_i, variant,
                 book_title=book_poster_title if is_book_shot else "",
             )
         elif is_book_shot:
             from types import SimpleNamespace
             dummy_bk = SimpleNamespace(image=_default_kotoba_book_image(), title="kotoba_book_base.jpg", file="kotoba_book_base.jpg", page="", move="push-in", focus=(0.5, 0.5), depth=False, clip=None, footage=None)
-            base = _render_photo_at(dummy_bk, parallax_cache, u, moment, sh_i, variant, book_title=book_poster_title)
+            base, pregraded = _render_photo_at(dummy_bk, parallax_cache, u, moment, sh_i, variant, book_title=book_poster_title)
         else:
             base = Image.new("RGB", (W, H), (16, 18, 26))
 
         if is_book_shot:
             frame = _apply_kotoba_warm_motes(base.convert("RGB"), moment)
         else:
-            frame = _grade_frame(base, variant, frame_idx)
+            frame = _grade_frame(base, variant, frame_idx, pregraded=pregraded)
             if is_kotoba:
                 frame = _apply_kotoba_warm_motes(frame, moment)
 
@@ -1367,11 +1470,11 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
             elif sh_i > 0 and (moment - t_a) < book_tr and not (prev_s_idx != s_idx and cur_cut == "hard"):
                 p_ph = shots[sh_i - 1][2]
                 if p_ph is not None:
-                    prev_raw = _render_photo_at(
+                    prev_raw, prev_pre = _render_photo_at(
                         p_ph, parallax_cache, 1.0, moment, sh_i - 1, variant,
                         book_title=book_poster_title if prev_is_book else "",
                     )
-                    prev_frame = prev_raw.convert("RGB") if prev_is_book else _grade_frame(prev_raw, variant, max(0, frame_idx - 1))
+                    prev_frame = prev_raw.convert("RGB") if prev_is_book else _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre)
                     frame = Image.blend(prev_frame, frame, ease(clamp((moment - t_a) / book_tr)))
         else:
             if sh_i > 0:
@@ -1379,8 +1482,8 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                 # Pure 0-frame crisp angle cut inside the same scene on `otona`; gentle 0.16s dissolve only across scenes
                 tr_dur = (0.0 if ps_idx == s_idx else 0.16) if variant == "otona" else 0.20
                 if tr_dur > 0.0 and (moment - t_a) < tr_dur and p_ph is not None:
-                    prev_raw = _render_photo_at(p_ph, parallax_cache, 1.0, moment, sh_i - 1, variant)
-                    prev_frame = _grade_frame(prev_raw, variant, max(0, frame_idx - 1))
+                    prev_raw, prev_pre = _render_photo_at(p_ph, parallax_cache, 1.0, moment, sh_i - 1, variant)
+                    prev_frame = _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre)
                     tr_u = clamp((moment - t_a) / tr_dur)
                     cut_kind = (beat.cut or "").strip() if ps_idx != s_idx else ""
                     if variant == "otona" and cut_kind in ("zoom", "slide", "flash"):
@@ -1400,35 +1503,29 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                 if h_alpha < 0.995:
                     hdr = hdr.copy()
                     hdr.putalpha(hdr.getchannel("A").point(lambda v: round(v * h_alpha)))
-                rgba = frame.convert("RGBA")
-                rgba.alpha_composite(hdr, (0, 0))
-                frame = rgba.convert("RGB")
+                _paste_rgba_band(frame, hdr, 0, 0)
         elif variant == "otona":
             sc0_end = intervals[0][1] if intervals else 4.5
             era_or_ev = (beat.evidence or beat.era or "").strip()
-            rgba = frame.convert("RGBA")
             if moment < sc0_end + 0.25:
                 h_alpha = clamp((sc0_end + 0.25 - moment) / 0.30, 0.0, 1.0)
                 hdr = _top_header_layer(variant, masthead_top or kicker_top or "大人の人間心理", kicker_top, era_or_ev, title_alpha=1.0)
                 if h_alpha < 0.995:
                     hdr = hdr.copy()
                     hdr.putalpha(hdr.getchannel("A").point(lambda v: round(v * h_alpha)))
-                rgba.alpha_composite(hdr, (0, 0))
+                _paste_rgba_band(frame, hdr, 0, 0)
             elif era_or_ev:
                 hdr_ev = _top_header_layer(variant, "", kicker_top, era_or_ev, title_alpha=1.0)
-                rgba.alpha_composite(hdr_ev, (0, 0))
+                _paste_rgba_band(frame, hdr_ev, 0, 0)
             last_sc_start = intervals[-1][0] if intervals else duration
             # Cinema v5.1 bugfix: show bottom Washi takeaway pill ONLY on closing scene (eliminates Scene-1 3-block text pileup!)
             otona_pill_on = bool(kicker_top and len(kicker_top) >= 6 and moment >= last_sc_start)
             if otona_pill_on:
                 b_pill, b_xy = _otona_bottom_pill(kicker_top)
-                rgba.alpha_composite(b_pill, b_xy)
-            frame = rgba.convert("RGB")
+                _paste_rgba_band(frame, b_pill, b_xy[0], b_xy[1])
         elif not is_kotoba:
             hdr = _top_header_layer(variant, masthead_top, kicker_top, beat.era or "", title_alpha=1.0)
-            rgba = frame.convert("RGBA")
-            rgba.alpha_composite(hdr, (0, 0))
-            frame = rgba.convert("RGB")
+            _paste_rgba_band(frame, hdr, 0, 0)
 
         if captions:
             c_i = 0
@@ -1463,14 +1560,11 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
     # on cover.jpg instead of a half-cut comma clause (fixes K12 cover "会議で黙って負けた私が、" truncation!).
     if is_kotoba and book_cut_end <= 0.01:
         ph0 = shots[0][2] if shots else None
-        cover_base = (
-            _apply_kotoba_warm_motes(
-                _grade_frame(_render_photo_at(ph0, parallax_cache, 0.05, 0.04, 0, variant), variant, 8),
-                0.04,
-            )
-            if ph0 is not None
-            else Image.new("RGB", (W, H), (16, 18, 26))
-        )
+        if ph0 is not None:
+            _cb0, _cb0_pre = _render_photo_at(ph0, parallax_cache, 0.05, 0.04, 0, variant)
+            cover_base = _apply_kotoba_warm_motes(_grade_frame(_cb0, variant, 8, pregraded=_cb0_pre), 0.04)
+        else:
+            cover_base = Image.new("RGB", (W, H), (16, 18, 26))
         full_cov_title = (raw_masthead or (beats[0].headline if beats else "") or (beats[0].lines[0] if beats and beats[0].lines else "")).strip()
         if full_cov_title:
             _draw_book_story_caption(cover_base, full_cov_title, "#ffffff", 0.0, keywords=story_keywords, full_text=True)
@@ -1487,18 +1581,22 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
             sfx_events.append((s0_k + 0.05, "tick"))
         elif is_kotoba and idx_k == max(1, len(intervals) - 2):
             sfx_events.append((s0_k + 0.05, "chime"))
+    from . import sharded
+    # Pre-warm oversized graded numpy arrays on parent before fork for CoW sharing across 4 workers
+    for idx_sh, sh in enumerate(shots):
+        if sh[2] is not None and getattr(sh[2], "clip", None) is None and getattr(sh[2], "footage", None) is None:
+            is_bk_w = (kotoba_uses_book and idx_sh == 0)
+            fx_x, fx_y = getattr(sh[2], "focus", (0.5, 0.32 if variant == "kotoba" else 0.38))
+            _get_kotoba_oversized(sh[2].image, fx_x, fx_y, is_book=is_bk_w, book_title=book_poster_title if is_bk_w else "", variant=variant)
     cmd = R.audio_cmd(wav, release, duration, out / "video.mp4", sfx=sfx_events)
     total_frames = math.ceil(duration * FPS)
-    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-        try:
-            for f_i in range(total_frames):
-                fr = compose_at(f_i / FPS, f_i)
-                proc.stdin.write(fr.tobytes())
-        finally:
-            proc.stdin.close()
-            R.close_clips()
-        if proc.wait() != 0:
-            raise RuntimeError(f"FFmpeg encode failed for {variant}")
+    sharded.encode_video(
+        cmd, total_frames, W, H, FPS,
+        lambda f_i: compose_at(f_i / FPS, f_i),
+        out / "video.mp4",
+        photos=photos,
+        on_close=R.close_clips,
+    )
 
 
 def stills_cinema_v3(beats, release, photos, out: Path) -> None:
@@ -1524,15 +1622,16 @@ def stills_cinema_v3(beats, release, photos, out: Path) -> None:
             is_book_still = (is_kotoba and s_idx == 0 and p_i == 0 and (ph is None or _is_book_hook_photo(ph, kicker_top, date_str=pub_date)))
             bk_title_still = (raw_masthead or (beats[0].lines[0] if beats and beats[0].lines else "")) if is_book_still else ""
             still_u = 0.0 if is_book_still else 0.5
+            still_pre = False
             if ph is not None:
-                base = _render_photo_at(ph, parallax_cache, still_u, global_shot * 2.5, global_shot, variant, book_title=bk_title_still)
+                base, still_pre = _render_photo_at(ph, parallax_cache, still_u, global_shot * 2.5, global_shot, variant, book_title=bk_title_still)
             elif is_book_still:
                 from types import SimpleNamespace
                 dummy_bk = SimpleNamespace(image=_default_kotoba_book_image(), title="kotoba_book_base.jpg", file="kotoba_book_base.jpg", page="", move="push-in", focus=(0.5, 0.5), depth=False, clip=None, footage=None)
-                base = _render_photo_at(dummy_bk, parallax_cache, 0.0, 0.0, 0, variant, book_title=bk_title_still)
+                base, still_pre = _render_photo_at(dummy_bk, parallax_cache, 0.0, 0.0, 0, variant, book_title=bk_title_still)
             else:
                 base = Image.new("RGB", (W, H), (16, 18, 26))
-            frame = base.convert("RGB") if is_book_still else _grade_frame(base, variant, global_shot * 4)
+            frame = base.convert("RGB") if is_book_still else _grade_frame(base, variant, global_shot * 4, pregraded=still_pre)
             if is_kotoba and not is_book_still:
                 frame = _apply_kotoba_warm_motes(frame, global_shot * 1.4 + 0.5)
             otona_pill_still = False

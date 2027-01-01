@@ -49,6 +49,7 @@ class Clip:
         header = first.split(maxsplit=3)
         self.width, self.height = int(header[1]), int(header[2])
         self.process, self.number, self.frame, self.prev_frame = None, -1, None, None
+        self._tail_cache: dict[int, Image.Image] = {}
         self.warned = False
 
     def length(self):
@@ -89,6 +90,8 @@ class Clip:
         number = min(number, last)
         if self.frame is not None and number == self.number:
             return self.frame
+        if number in self._tail_cache:
+            return self._tail_cache[number]
         if self.process is None or number < self.number or number > self.number + 5 * FPS:
             self.open(number)
             self.prev_frame = None
@@ -100,6 +103,11 @@ class Clip:
             self.prev_frame = self.frame
             self.frame = Image.frombytes("RGB", (self.width, self.height), data)
             self.number += 1
+            # Cache trailing ~36 frames so reverse ping-pong reads RAM in 0.01ms instead of respawning ffmpeg 30x/sec!
+            if self.number >= max(0, last - 36):
+                self._tail_cache[self.number] = self.frame
+                if len(self._tail_cache) > 48:
+                    self._tail_cache.pop(next(iter(self._tail_cache)))
         if self.frame is None:
             self.open(0)
             data = self.process.stdout.read(size)

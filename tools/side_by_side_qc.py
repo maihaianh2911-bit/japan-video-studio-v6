@@ -294,8 +294,14 @@ def render_qc_board(
             draw.text((x0 + 56, py0 + ph // 2), "Cover unavailable", fill=(160, 170, 190), font=f_small_vn)
 
         early_ts = min(12.0, max(1.0, dur_s * 0.25)) if dur_s > 0 else 12.0
-        late_ts = min(180.0, max(early_ts + 2.0, dur_s * 0.65)) if dur_s > 0 else 180.0
+        late_ts = max(early_ts + 2.0, min(dur_s - 4.0, dur_s * 0.68)) if dur_s > 20.0 else max(early_ts + 2.0, dur_s * 0.65)
         mid_im = _extract_mid_still(video_path, ts=early_ts) if video_path else None
+        if mid_im is None and item.get("still_early_path") and Path(item["still_early_path"]).is_file():
+            try:
+                with Image.open(item["still_early_path"]) as _se:
+                    mid_im = _se.convert("RGB")
+            except Exception:
+                mid_im = None
         if mid_im is not None:
             if mid_im.width > mid_im.height:
                 # Long 16:9 video: stack TWO full-width uncropped 16:9 frames cleanly!
@@ -305,6 +311,12 @@ def render_qc_board(
                 canvas.paste(top_f, (x0 + 16 + pw + 24, py0 + 44))
                 draw.text((x0 + 16 + pw + 30, py0 + 22), f"16:9 Early Frame (t={early_ts:.0f}s)", fill=(180, 195, 220), font=f_small_vn)
                 late_im = _extract_mid_still(video_path, ts=late_ts) if video_path else None
+                if late_im is None and item.get("still_late_path") and Path(item["still_late_path"]).is_file():
+                    try:
+                        with Image.open(item["still_late_path"]) as _sl:
+                            late_im = _sl.convert("RGB")
+                    except Exception:
+                        late_im = None
                 if late_im is not None:
                     bot_f = late_im.resize((pw, sh_16x9), Image.Resampling.LANCZOS)
                     canvas.paste(bot_f, (x0 + 16 + pw + 24, py0 + 44 + sh_16x9 + 46))
@@ -368,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
     for sub in sorted(pdir.iterdir()):
         if not sub.is_dir():
             continue
-        if not any((sub / fn).is_file() for fn in ("video.mp4", "cover.jpg", "cover_9x16.png", "meta.json", "script.txt")):
+        if not any((sub / fn).is_file() for fn in ("video.mp4", "qc_video.mp4", "cover.jpg", "cover_9x16.png", "meta.json", "script.txt")):
             continue
         cid = sub.name
         agg = agg_map.get(cid) or {}
@@ -379,12 +391,15 @@ def main(argv: list[str] | None = None) -> int:
         mot = obj.get("motion") or {}
 
         meta = json.loads((sub / "meta.json").read_text(encoding="utf-8")) if (sub / "meta.json").is_file() else {}
+        meta_ch = meta.get("channel") or meta.get("channel_id") or ""
         if row:
-            ch_lbl = row.get("channel") or meta.get("channel") or cid
+            ch_lbl = row.get("channel") or meta_ch or cid
             iss_lbl = f" (#{row['issue']})" if row.get("issue") not in (None, "") else ""
             ch_tag = f"{ch_lbl}{iss_lbl} — {cid}"
-        elif meta.get("channel") and meta.get("issue"):
-            ch_tag = f"{meta['channel']} (#{meta['issue']}) — {meta.get('style', '')}"
+        elif meta_ch and meta.get("issue"):
+            ch_tag = f"{meta_ch} (#{meta['issue']}) — {meta.get('style', '')}"
+        elif meta_ch and meta.get("style"):
+            ch_tag = f"{meta_ch} — {meta.get('style', '')}"
         else:
             ch_tag = cid
         is_long = agg.get("format_kind") == "long_16x9"
@@ -415,12 +430,19 @@ def main(argv: list[str] | None = None) -> int:
 
         cov_9x16 = sub / "cover_9x16.png"
         chosen_cover = cov_9x16 if cov_9x16.is_file() else (sub / "cover.jpg")
+        chosen_video = (sub / "video.mp4") if (sub / "video.mp4").is_file() else (
+            (sub / "qc_video.mp4") if (sub / "qc_video.mp4").is_file() else Path("")
+        )
+        still_early = (sub / "still_early.jpg") if (sub / "still_early.jpg").is_file() else (sub / "stills_sheet.jpg")
+        still_late = (sub / "still_late.jpg") if (sub / "still_late.jpg").is_file() else Path("")
         items.append({
             "candidate_id": cid,
             "label": ch_tag,
             "verdict": agg.get("gate_verdict", "REVISE"),
             "cover_path": str(chosen_cover),
-            "video_path": str(sub / "video.mp4"),
+            "video_path": str(chosen_video) if chosen_video and chosen_video.is_file() else "",
+            "still_early_path": str(still_early) if still_early.is_file() else "",
+            "still_late_path": str(still_late) if still_late and still_late.is_file() else "",
             "duration_s": float(obj.get("duration_s") or 0.0),
             "lines": lines,
         })
