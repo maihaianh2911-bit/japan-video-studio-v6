@@ -671,7 +671,18 @@ def check_cover_and_stills(
                                 local_p.append(
                                     f"stills/{sf.name}: subtitle ink bleeds into TikTok right-rail UI zone x=956..1066 ({stroked_ink} stroked px)"
                                 )
-                    if story_date >= "2026-12-30" and style_name in ("ura", "kotoba") and not is_book_kotoba and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg")):
+                    need_ura_kotoba_face = (
+                        story_date >= "2026-12-30"
+                        and style_name in ("ura", "kotoba")
+                        and not is_book_kotoba
+                        and not sf.name.endswith(("01.jpg", "scene-01.jpg", "scene-01-1.jpg"))
+                    )
+                    need_headroom_face = (
+                        story_date >= "2027-01-02"
+                        and exp_frame_size == (1080, 1920)
+                        and style_name in ("magazine", "otona", "misuteri", "fushi")
+                    )
+                    if need_ura_kotoba_face or need_headroom_face:
                         det_boxes = faces.find(im)
                         main_f = faces.main_faces(det_boxes or [])
                         has_upper_kotoba_face = any(0.5 * (b[1] + b[3]) * 1920.0 <= 900.0 for b in main_f)
@@ -679,11 +690,17 @@ def check_cover_and_stills(
                             fx_mid = 0.5 * (fb[0] + fb[2])
                             fy_top_px = fb[1] * 1920.0
                             fy_mid_px = 0.5 * (fb[1] + fb[3]) * 1920.0
-                            if style_name == "ura" and 0.22 <= fx_mid <= 0.78 and fy_top_px < 272.0:
+                            fh_norm = fb[3] - fb[1]
+                            if need_headroom_face and fh_norm >= 0.14 and fy_top_px < 10.0:
+                                local_p.append(
+                                    f"stills/{sf.name}: portrait head/forehead sliced at top frame edge "
+                                    f"(face top y={fy_top_px:.0f}px < 10px; lower focus_y or use fit='contain')"
+                                )
+                            if need_ura_kotoba_face and style_name == "ura" and 0.22 <= fx_mid <= 0.78 and fy_top_px < 272.0:
                                 local_p.append(
                                     f"stills/{sf.name}: Channel 5 'ura' top banner overlaps character forehead (face top y={fy_top_px:.0f}px < 272px)"
                                 )
-                            elif style_name == "kotoba" and not has_upper_kotoba_face and 0.25 <= fx_mid <= 0.75 and 955.0 < fy_mid_px <= 1180.0:
+                            elif need_ura_kotoba_face and style_name == "kotoba" and not has_upper_kotoba_face and 0.25 <= fx_mid <= 0.75 and 955.0 < fy_mid_px <= 1180.0:
                                 local_p.append(
                                     f"stills/{sf.name}: Channel 12 'kotoba' face center dropped into lower caption zone (y={fy_mid_px:.0f}px > 955px; lock Upper-Third y=200..780)"
                                 )

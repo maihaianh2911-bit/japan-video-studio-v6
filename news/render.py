@@ -1134,7 +1134,7 @@ MAG_INLINE_RED_RE = re.compile(
     r"(?:明治|大正|昭和|平成|令和)[0-9０-９一二三四五六七八九十元]+年"
     r"|[0-9０-９]+(?:[.,][0-9０-９]+)?(?:億|万|千|百)?(?:年間|年後|年前|年|週間|週|か月|ヶ月|カ月|月|日間|日後|日前|日|時間|分間|分|秒間|秒|歳|名|人|回|度|％|%|トン|円|ページ|通|機|隻|本|行|首|枚|倍|割|キロ|選|つ目|位)"
     r"|(?:一|二|三|四|五)つ目|第[一二三四五1-5１-５]位"
-    r"|「[^」]{2,11}」|『[^』]{2,11}』"
+    r"|「[^」]{2,28}」|『[^』]{2,28}』"
     r"|全ての責任|全責任|全員無罪|命令違反|勅命違反|前代未聞|世界唯一|世界最高権威|世界最高|日本最高|史上初|歴史上初|側室ゼロ|増額なし|一切口をつけず|一本取られた|日本分断|北海道分断|ただ一人|一人も|命乞い|極秘|拒否|絶句|奇襲|誤解|奇跡|命の恩人|半日"
 )
 
@@ -6928,8 +6928,23 @@ def draw_quote(image, line, age, hook=False):
             raw_q = "".join(pieces).strip()
             n_q_rows = 1 if len(raw_q) <= 12 else (2 if len(raw_q) <= 24 else (3 if len(raw_q) <= 36 else 4))
             q_rows = split_balanced_rows(raw_q, max_rows=n_q_rows, max_chars_one=13, target_max_chars=12, strip_comma_at_break=False)
+            expanded_q: list[str] = []
+            for r_raw in q_rows:
+                r_s = r_raw.strip()
+                if not r_s:
+                    continue
+                if len(r_s) > 13 and "、" in r_s and len(expanded_q) + 2 <= QUOTE_ROWS + 1:
+                    c_at = r_s.find("、")
+                    left_q, right_q = r_s[:c_at + 1].strip(), r_s[c_at + 1:].strip()
+                    if len(left_q) >= 4 and len(right_q) >= 4:
+                        expanded_q.extend([left_q, right_q])
+                        continue
+                expanded_q.append(r_s)
+            if len(expanded_q) <= QUOTE_ROWS:
+                q_rows = expanded_q
             words = "\n".join(r.strip() for r in q_rows if r.strip()) or raw_q
-            size = min(largest, 68 if len(words.splitlines()) >= 3 else 74)
+            n_eff = len(words.splitlines())
+            size = min(largest, 58 if n_eff >= 4 else (64 if n_eff == 3 else 72))
             while size > q_min and any(font(size).getlength(r) > 732 for r in words.splitlines()):
                 size -= 2
             if any(font(size).getlength(r) > 744 for r in words.splitlines()):
@@ -7383,6 +7398,11 @@ def draw_page_quote(image, rows, size, block, age):
     q_face = font(size)
     row_spans_list: list[list[tuple[str, bool]] | None] = [None] * len(rows)
     if is_mag and rows:
+        q_draw = ImageDraw.Draw(image)
+        rule_y0 = max(MAG_HEIGHT + 14, y - 16)
+        rule_y1 = min(1482, y + block + 12)
+        q_draw.rectangle((cx - 84, rule_y0, cx + 84, rule_y0 + 4), fill=style.accent)
+        q_draw.rectangle((cx - 84, rule_y1, cx + 84, rule_y1 + 4), fill=style.accent)
         joined_q = "".join(rows)
         char_mask = [flag for seg, flag in _magazine_highlight_spans(joined_q) for _ in seg]
         pos = 0
