@@ -390,6 +390,7 @@ async def run_blueprint(ch_cfg):
         f"以下を設計し、`channel_id`=\"{ch}\"、`bespoke_writer_angles` に互いに大きく切り口が異なる {max(2, min(4, n_w))} 本の作家アングル案を入れて `finish` を呼べ（外部コマンド不要）。"
     )
     for attempt in range(2):
+        attempt_start = time.monotonic()
         try:
             res = await with_budget(
                 lambda: agent(prompt=prompt, schema=STORY_BLUEPRINT_SCHEMA, role=f"{ch} | Phase 0.5 Story Blueprint", model=judge_model),
@@ -398,8 +399,20 @@ async def run_blueprint(ch_cfg):
             if isinstance(res, dict) and res.get("custom_structure_ja"):
                 res["channel_id"] = ch
                 state["blueprints"][ch] = res
+                state["errors"] = [
+                    e for e in state["errors"]
+                    if not (e.get("phase") == "blueprint" and e.get("channel_id") == ch)
+                ]
                 flush()
                 return {"ok": True, "channel_id": ch}
+        except BudgetExceeded:
+            if (time.monotonic() - WORKFLOW_START) >= max_seconds - 15 or (time.monotonic() - attempt_start) < 230:
+                raise
+            if attempt == 0:
+                continue
+            state["errors"].append({"phase": "blueprint", "channel_id": ch, "error": "timeout"})
+            flush()
+            return {"ok": False, "channel_id": ch}
         except Exception as exc:
             if attempt == 1:
                 state["errors"].append({"phase": "blueprint", "channel_id": ch, "error": str(exc)})
@@ -672,7 +685,7 @@ async def execute_tournament(scope):
                     f"キャプション:\n{dr.get('caption_ja', '')}\n\n"
                     "【ミッション — 『0コメント病』撲滅＋TTS誤読/史実チェック】\n"
                     "1. 立場や世代が異なる6人の日本人視聴者がコメント欄に書きそうなリアルな賛否・体験談コメントを6本生成し、本気でコメント欄を開きたくなる人数（0〜6）を厳格判定せよ。\n"
-                    "2. 4/6未満なら、議論・共感・地元/体験談が自然に爆発する『締めの問いかけ（upgraded_closing_cta_ja）』と『改良キャプション（upgraded_caption_ja、ハッシュタグ4〜6個、credits.txt厳禁）』へ磨き上げよ。\n"
+                    "2. 4/6未満なら、議論・共感・地元/体験談が自然に爆発する『締めの問いかけ（upgraded_closing_cta_ja — ※K01/K06/K08/K12/K13では凡庸な『コメントで教えてください。』『保存しておいてください。』厳禁）』と『改良キャプション（upgraded_caption_ja、ハッシュタグ4〜5個、credits.txt/#fyp厳禁）』へ磨き上げよ。\n"
                     "3. 全文からTTS誤読地雷（巨大墓・は約・農水大臣・難読人名/地名・単位）をすべて洗い出し、安全なひらがな読み修正案（`kana_homophone_fixes`）と史実・数値の疑問点（`fact_check_flags`）を列挙せよ。\n"
                     f"`channel_id`=\"{ch}\" を入れて指定JSONで直ちに `finish` を呼べ（外部コマンド不要）。"
                 ),
@@ -881,10 +894,28 @@ async def execute_tournament(scope):
             rew_sc = float(duel["score_b"] if orig_is_a else duel["score_a"])
             orig_won = (duel.get("winner_label") == ("A" if orig_is_a else "B"))
             champ["anti_law12_duel"] = {**duel, "orig_score": orig_sc, "rewritten_score": rew_sc, "rolled_back": False}
-            if orig_won and orig_sc > rew_sc + 0.25 and champ.get("hard_floor_verdict") == "PASS":
-                # Auto-rollback body to the smoother original champion while preserving tts_reading_map & caption!
+            orig_lint_ok = bool(((champ.get("champion_draft") or {}).get("lint_report") or {}).get("pass", True))
+            if (
+                orig_won
+                and orig_sc > rew_sc + 0.25
+                and champ.get("hard_floor_verdict") == "PASS"
+                and orig_lint_ok
+                and not champ["final_rewrite"].get("rolled_back_from_duel")
+            ):
+                # Auto-rollback body to the smoother lint-clean original champion while preserving tts_reading_map & caption!
                 champ["final_rewrite"]["final_script_ja_discarded"] = champ["final_rewrite"]["final_script_ja"]
                 champ["final_rewrite"]["final_script_ja"] = champ["champion_draft"]["script_ja"]
+                champ["final_rewrite"]["rolled_back_from_duel"] = True
+                if _script_lint is not None:
+                    try:
+                        champ["final_rewrite"]["lint_report"] = _script_lint.lint_script(
+                            ch,
+                            champ["final_rewrite"]["final_script_ja"],
+                            caption_ja=champ["final_rewrite"].get("final_caption_ja", ""),
+                            tts_reading_map=champ["final_rewrite"].get("tts_reading_map"),
+                        )
+                    except Exception:
+                        pass
                 champ["anti_law12_duel"]["rolled_back"] = True
                 log(f"ROLLBACK {ch}: Anti-LAW-12 duel preferred ORIG ({orig_sc:.2f} vs {rew_sc:.2f}); preserved smoother champion body.")
         rj = pdata.get("round2_rejudge")
@@ -922,7 +953,7 @@ summary = {
         "script_floor": info.get("script_floor"),
         "hard_floor_verdict": info.get("hard_floor_verdict"),
         "has_final_rewrite": bool(info.get("final_rewrite")),
-        "final_lint_pass": bool(((info.get("final_rewrite") or {}).get("lint_report") or {}).get("pass", True)),
+        "final_lint_pass": bool(((info.get("final_rewrite") or {}).get("lint_report") or {}).get("pass", False)),
         "votes": info["option_votes"],
         "title": (info.get("final_rewrite") or {}).get("final_title_ja") or info["champion_draft"].get("title_ja", ""),
     }

@@ -250,14 +250,15 @@ def _grade_otona_source(rgb: Image.Image) -> Image.Image:
     return ImageEnhance.Color(ImageEnhance.Contrast(out).enhance(1.04)).enhance(1.06)
 
 
-def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0, pregraded: bool = False) -> Image.Image:
+def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0, pregraded: bool = False, moment: float | None = None) -> Image.Image:
     rgb = img if img.mode == "RGB" else img.convert("RGB")
     if variant == "showa_cinema":
         arr = np.asarray(rgb, dtype=np.float32)
         arr[..., 0] = np.clip(arr[..., 0] * 1.03 + 4.0, 0, 255)
         arr[..., 1] = np.clip(arr[..., 1] * 1.00 + 1.5, 0, 255)
         arr[..., 2] = np.clip(arr[..., 2] * 0.96 + 2.0, 0, 255)
-        rng = np.random.default_rng(197500 + (frame_idx // 2) % 16)
+        g_idx = (int(moment * 12.0) if moment is not None else (frame_idx // 2)) % 16
+        rng = np.random.default_rng(197500 + g_idx)
         grain = rng.normal(0.0, 1.9, (H // 2, W // 2, 1)).astype(np.float32)
         if _cv2 is not None:
             g_full = _cv2.resize(grain, (W, H), interpolation=_cv2.INTER_LINEAR)[..., None]
@@ -272,10 +273,11 @@ def _grade_frame(img: Image.Image, variant: str, frame_idx: int = 0, pregraded: 
         arr = np.clip(np.asarray(rgb, dtype=np.int16) + _KOTOBA_GRAIN, 0, 255).astype(np.uint8)
         out = Image.fromarray(arr, "RGB")
         return out if pregraded else ImageEnhance.Color(ImageEnhance.Contrast(out).enhance(1.03)).enhance(1.02)
-    # otona: Cinema v8.0 Kodak Portra 35mm + fine 12fps film grain + fast band-only lower veil (0 full-screen RGBA!)
+    # otona: Cinema v8.1 Kodak Portra 35mm + framerate-independent 12Hz film grain + fast band-only lower veil
     if not pregraded:
         rgb = _grade_otona_source(rgb)
-    arr = np.clip(np.asarray(rgb, dtype=np.int16) + _otona_grain_plate((frame_idx // 2) % 12), 0, 255).astype(np.uint8)
+    grain_slot = (int(moment * 12.0) if moment is not None else (frame_idx // 2)) % 12
+    arr = np.clip(np.asarray(rgb, dtype=np.int16) + _otona_grain_plate(grain_slot), 0, 255).astype(np.uint8)
     inv_al, veil_col = _cinema_shade_otona_band()
     band = arr[1180:, :, :].astype(np.float32)
     arr[1180:, :, :] = np.clip(band * inv_al + veil_col + 0.5, 0.0, 255.0).astype(np.uint8)
@@ -1464,7 +1466,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
         if is_book_shot:
             frame = _apply_kotoba_warm_motes(base.convert("RGB"), moment)
         else:
-            frame = _grade_frame(base, variant, frame_idx, pregraded=pregraded)
+            frame = _grade_frame(base, variant, frame_idx, pregraded=pregraded, moment=moment)
             if is_kotoba:
                 frame = _apply_kotoba_warm_motes(frame, moment)
 
@@ -1489,7 +1491,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                         p_ph, parallax_cache, 1.0, moment, sh_i - 1, variant,
                         book_title=book_poster_title if prev_is_book else "",
                     )
-                    prev_frame = prev_raw.convert("RGB") if prev_is_book else _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre)
+                    prev_frame = prev_raw.convert("RGB") if prev_is_book else _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre, moment=moment)
                     frame = linear_film_dissolve(prev_frame, frame, clamp((moment - t_a) / book_tr))
         else:
             if sh_i > 0:
@@ -1498,7 +1500,7 @@ def encode_cinema_v3(beats, release, photos, demo, intervals, captions, wav: Pat
                 tr_dur = (0.0 if ps_idx == s_idx else 0.16) if variant == "otona" else 0.20
                 if tr_dur > 0.0 and (moment - t_a) < tr_dur and p_ph is not None:
                     prev_raw, prev_pre = _render_photo_at(p_ph, parallax_cache, 1.0, moment, sh_i - 1, variant)
-                    prev_frame = _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre)
+                    prev_frame = _grade_frame(prev_raw, variant, max(0, frame_idx - 1), pregraded=prev_pre, moment=moment)
                     tr_u = clamp((moment - t_a) / tr_dur)
                     cut_kind = (beat.cut or "").strip() if ps_idx != s_idx else ""
                     if variant == "otona" and cut_kind in ("zoom", "slide", "flash"):

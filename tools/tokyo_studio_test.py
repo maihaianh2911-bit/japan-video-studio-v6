@@ -822,6 +822,101 @@ def main() -> int:
         "v8.1 Growth & SEO Kit: 9-channel JST/VN schedule, caption SEO/spam auditor, pinned comments, truth_48h builder & KPI diagnosis",
     ))
 
+    # 45. v8.2 Method D+ Script Brain Lock: rigid listicle ban, serious/poetic CTA tail ban, finditer 2nd TTS trap, spam caption tag & full blacklist in prompt
+    lint_listicle = slint.lint_script("K05", "理由は大きく3つあります。まず1つ目は税金です。2つ目は保険です。" + "あ" * 440)
+    lint_k01_tail = slint.lint_script("K01", "議事録から消えた一言。" + "あ" * 450 + "コメントで教えてください。")
+    lint_k12_save = slint.lint_script("K12", "暗い車内で10分降りられない夜。" + "あ" * 445 + "お守りに、保存しておいてください。")
+    lint_2nd_trap = slint.lint_script(
+        "K06",
+        "米ハーバード大学の研究と米コロンビア大学の証言。" + "あ" * 2040,
+        tts_reading_map={"米ハーバード大学": "あめりかのはーばーどだいがく"},
+    )
+    lint_cap_fyp = slint.lint_script("K05", "178万円の壁。" + "あ" * 460, caption_ja="あなたは？ #税金 #手取り #fyp #社会保険")
+    pb_prompt_k01 = slint.format_playbook_for_prompt("K01")
+    checks.append((
+        any("RIGID_LISTICLE_TEMPLATE" in e for e in lint_listicle["errors"])
+        and any("SPOKEN_COMMENT_BAIT_BANNED" in e for e in lint_k01_tail["errors"])
+        and any("SERIOUS_POETIC_CTA_LEAK" in e for e in lint_k12_save["errors"])
+        and any("TTS_HOMOPHONE_TRAP" in e and "米コロンビア大学" in e for e in lint_2nd_trap["errors"])
+        and any("CAPTION_SPAM_HASHTAG" in e for e in lint_cap_fyp["errors"])
+        and "理由は大きく3つあります" in pb_prompt_k01
+        and "rolled_back_from_duel" in stw_v8_src and "orig_lint_ok" in stw_v8_src,
+        "v8.2 Method D+ Lint & Rollback Lock: anti-listicle, channel-native closing, 2nd-occurrence TTS trap, spam caption tags, untruncated prompt blacklist & lint-safe rollback",
+    ))
+
+    # 46. v8.2 TTS User Dictionary Integrity Lock (zero 1-char Kanji, zero known misreads/homographs, pure Hiragana)
+    udict_v82 = slint.load_tts_user_dict()
+    import re as _re_u
+    checks.append((
+        len(udict_v82) >= 1000
+        and all(_re_u.fullmatch(r"[ぁ-んー]+", v) for v in udict_v82.values())
+        and all(len(k) >= 2 for k in udict_v82.keys())
+        and udict_v82.get("四十日抗争") == "よんじゅうにちこうそう"
+        and udict_v82.get("中岡艮一") == "なかおかこんいち"
+        and not any(bad_k in udict_v82 for bad_k in ("纏", "鯰", "西崎", "分別", "名代", "井島", "関宿")),
+        "v8.2 TTS User Dict Integrity Lock: >=1000 pure-Hiragana multi-char entries, verified historical readings & zero destructive homographs",
+    ))
+
+    # 47. v8.2 compile_story 9-Channel Schema Parity & K13 Role Parsing Lock
+    _cs_ok_all = True
+    for _ch9 in sorted(expected_channels):
+        _sample_script = (
+            "[夫]「皿洗い、手伝おうか？」\n[妻]「ねえ、それ手伝うなの？」\n静かな食卓に湯気だけが揺れていた。"
+            if _ch9 == "K13"
+            else "第一の事実がここにある。第二の転換点が起きる。第三の裏付けを示す。第四の比較が続く。第五の結論が見える。第六の余韻が残る。第七の問いかけを残す。"
+        )
+        _st9, _, _ = cstory.compile_channel_story(
+            _ch9,
+            {"final_title_ja": f"{_ch9} テスト", "final_cover_headline_ja": f"{_ch9}見出し", "final_script_ja": _sample_script, "final_caption_ja": "テスト？\n#日本 #歴史 #解説 #雑学"},
+            date_str="2027-01-03",
+            slug=f"2027-01-03-test-{_ch9.lower()}",
+        )
+        if _ch9 in ("K01", "K05", "K10", "K11", "K12", "K13", "K14") and _st9["voice"] < 2.0:
+            _cs_ok_all = False
+        if not _st9.get("music") or not _st9.get("searches") or "stories/media/music/" not in _st9["searches"][0]:
+            _cs_ok_all = False
+        if _ch9 in ("K11", "K14") and len(_st9["scenes"]) < 7:
+            _cs_ok_all = False
+        if _ch9 == "K13":
+            _l0 = _st9["scenes"][0]["lines"][0]
+            if _l0.get("voice_role") != "husband" or "[夫]" in _l0.get("text", ""):
+                _cs_ok_all = False
+    checks.append((
+        _cs_ok_all,
+        "v8.2 compile_story 9-Channel Parity Lock: valid voice>=2.4 Shorts, real stories/media/music BGM, >=7 chiri scenes & K13 [夫]/[妻] -> voice_role parsing",
+    ))
+
+    # 48. v8.2 topic_radar Forward Fallback + jp_panel_kit fact_pack Propagation Lock
+    with tempfile.TemporaryDirectory() as _td48:
+        _mock_bank_p = Path(_td48) / "mock_bank.json"
+        _mock_bank_p.write_text(__import__("json").dumps({
+            "topics": [
+                {"channel_id": "K01", "batch_priority": 2, "title_ja": "明治の古い鉄道計画", "topic_brief": "明治の古い鉄道計画", "viral_score_est": 9.8},
+                {"channel_id": "K01", "batch_priority": 3, "title_ja": "佐藤栄作 沖縄返還 核抜き密約", "topic_brief": "佐藤栄作 沖縄返還 核抜き密約", "viral_score_est": 9.5},
+                {"channel_id": "K01", "batch_priority": 4, "title_ja": "昭和の新しい外交文書公開", "topic_brief": "昭和の新しい外交文書公開", "viral_score_est": 8.9},
+            ]
+        }, ensure_ascii=False), encoding="utf-8")
+        _fb_res = tradar.pick_batch_from_bank(_mock_bank_p, batch_priority=3, channels=["K01"])
+    _t_fp = kit.prepare_tournament_spec([{"channel_id": "K01", "topic_brief": "吉田茂", "fact_pack": "1953年2月28日衆議院予算委員会"}], mode="v8")
+    checks.append((
+        _fb_res["selected_count"] == 1
+        and _fb_res["topics"][0]["batch_priority"] == 4
+        and "1953年2月28日" in _t_fp["channels"][0]["research_notes"],
+        "v8.2 topic_radar Forward Fallback & Phase 0.5 fact_pack Propagation Lock",
+    ))
+
+    # 49. v8.2 visual_prompt_kit desc/voice_role + growth_kit Duplicate Tag + jp_panel_kit Full-Width Hashtag Lock
+    _dup_cap = gkit.audit_caption_seo("K11", "スマホ地図で確認！あなたはどう思う？\n#世界地図 #世界地図 #地理 #雑学")
+    _k13_sl = vpk.compile_story_shotlist({"style": "otona", "scenes": [{"lines": [{"text": "お帰り", "voice_role": "wife"}]}]})
+    _fw_tag = kit._lint_caption("テスト？ ＃fyp ＃歴史 ＃雑学 ＃日本")
+    checks.append((
+        "linen apron" in k13_cs
+        and _dup_cap["pass"] is False
+        and len(_k13_sl) >= 1 and _k13_sl[0].get("has_dialogue") is True
+        and any("fyp" in x.lower() for x in _fw_tag),
+        "v8.2 Visual/Growth/Panel Micro-Bug Lock: character sheet 'desc', K13 'voice_role', duplicate hashtag fail & full-width ＃ spam guard",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

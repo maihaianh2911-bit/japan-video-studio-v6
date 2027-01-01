@@ -570,17 +570,29 @@ def sync_tts_user_dict(base_url: str, extra_readings: dict[str, str] | None = No
         return False
     payload_words: dict[str, dict] = {}
     for surf, rd in sorted(merged.items()):
-        # VOICEVOX/AivisSpeech user_dict expects Katakana pronunciation (no spaces/commas)
+        # VOICEVOX/AivisSpeech `/import_user_dict` requires full UserDictWord schema (14 fields);
+        # skip 1-char / comma / quote surfaces to avoid hijacking everyday verbs/particles.
+        if len(surf) < 2 or "," in surf or '"' in surf or "\n" in surf:
+            continue
         kata = re.sub(r"[、，。．・\s]+", "", _hira_to_kata(rd))
         if not kata or not re.fullmatch(r"[ァ-ヴー]+", kata):
             continue
         wid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"jvs-tts:{surf}"))
         payload_words[wid] = {
             "surface": surf,
+            "priority": 7,
+            "context_id": 1348,
+            "part_of_speech": "名詞",
+            "part_of_speech_detail_1": "固有名詞",
+            "part_of_speech_detail_2": "一般",
+            "part_of_speech_detail_3": "*",
+            "inflectional_type": "*",
+            "inflectional_form": "*",
+            "stem": "*",
+            "yomi": kata,
             "pronunciation": kata,
             "accent_type": 0,
-            "word_type": "PROPER_NOUN",
-            "priority": 8,
+            "accent_associative_rule": "*",
         }
     if not payload_words:
         return False
@@ -596,7 +608,7 @@ def sync_tts_user_dict(base_url: str, extra_readings: dict[str, str] | None = No
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urlopen(req, timeout=10):
+        with urlopen(req, timeout=30):
             pass
         with _SYNCED_DICT_LOCK:
             _SYNCED_DICT_KEYS.add(cache_key)
@@ -623,15 +635,48 @@ UNIVERSAL_TTS_SAFE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
 _WA_YAKU_KANJI_RE = re.compile(r"は約(?=[0-9０-９一二三四五六七八九十百千万億])")
 _NUMERIC_RENDAKU_SUBS: tuple[tuple[re.Pattern, str], ...] = (
     # Protect irregular Japanese rendaku on money/unit counters that Style-Bert-VITS2 slurs at fast speed
-    # (e.g. `10万8千円` -> `10万はっせんえん` instead of garbled `じゅうまんかせえん`).
-    (re.compile(r"(?<![0-9０-９])8千円"), "はっせんえん"),
-    (re.compile(r"(?<![0-9０-９])3千円"), "さんぜんえん"),
-    (re.compile(r"(?<![0-9０-９])1千円"), "いっせんえん"),
-    (re.compile(r"(?<![0-9０-９])800円"), "はっぴゃくえん"),
-    (re.compile(r"(?<![0-9０-９])600円"), "ろっぴゃくえん"),
-    (re.compile(r"(?<![0-9０-９])300円"), "さんびゃくえん"),
+    # (e.g. `10万8千円` -> `10万はっせんえん`), while NEVER breaking comma/decimal numbers (`1,800円`, `3.600円`).
+    (re.compile(r"(?<![0-9０-９,，.．])8千円"), "はっせんえん"),
+    (re.compile(r"(?<![0-9０-９,，.．])3千円"), "さんぜんえん"),
+    (re.compile(r"(?<![0-9０-９,，.．])1千円"), "いっせんえん"),
+    (re.compile(r"(?<![0-9０-９,，.．])800円"), "はっぴゃくえん"),
+    (re.compile(r"(?<![0-9０-９,，.．])600円"), "ろっぴゃくえん"),
+    (re.compile(r"(?<![0-9０-９,，.．])300円"), "さんびゃくえん"),
 )
-_AIVIS_SENT_SPLIT_RE = re.compile(r"(?<=[。！？!?])(?=\s*[^。！？!?」』）\s])")
+_OPEN_BRACKETS = frozenset("「『（(")
+_CLOSE_BRACKETS = frozenset("」』）)")
+_TERM_PUNCT = frozenset("。！？!?")
+
+
+def _split_aivis_sentences(text: str) -> list[str]:
+    """Split multi-sentence narration into atomic single sentences for Style-Bert-VITS2 ONLY at bracket depth 0,
+    preventing attention-loop repeats without ever breaking inside quotes (`母は「わかった。もういいよ」と言った。`)."""
+    s = (text or "").strip()
+    if not s:
+        return []
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    n = len(s)
+    for i, ch in enumerate(s):
+        buf.append(ch)
+        if ch in _OPEN_BRACKETS:
+            depth += 1
+        elif ch in _CLOSE_BRACKETS:
+            depth = max(0, depth - 1)
+        elif ch in _TERM_PUNCT and depth == 0:
+            j = i + 1
+            while j < n and s[j].isspace():
+                j += 1
+            if j < n and s[j] not in _TERM_PUNCT and s[j] not in _CLOSE_BRACKETS:
+                seg = "".join(buf).strip()
+                if seg:
+                    parts.append(seg)
+                buf = []
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts if (len(parts) >= 2 and all(len(p) >= 4 for p in parts)) else [s]
 _WA_YAKU_KANA_UNIT = (
     r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
@@ -650,7 +695,7 @@ from .jp_wrap import INLINE_RUBY_RE as _RUBY_INLINE_RE, reading_starts_with_numb
 _SHORT_GEO_BOUNDARY_KEYS = frozenset({
     "下野", "関中", "南越", "大坂", "武関", "霊渠", "鉅鹿", "咸陽", "清国", "草履", "手記", "退位",
     "与力", "通詞", "急逝", "勅許", "駕籠", "柄袋", "下賜", "上表", "恭順", "硝煙", "離反", "渡河",
-    "刑場", "猶予", "大鯰", "鯰絵", "鯰", "纏", "弘化", "明暦", "享保", "宝永", "嘉永", "浦賀",
+    "刑場", "猶予", "大鯰", "鯰絵", "弘化", "明暦", "享保", "宝永", "嘉永", "浦賀",
     "大館", "剥製", "河童", "如月", "片足", "最恐", "怪異", "縁側",
 })
 _WAVE_RANGE_RE = re.compile(
@@ -669,7 +714,7 @@ _LONG_NON_DIGIT_KEYS = [
 ]
 _RARE_LONG_PAT = re.compile("|".join(re.escape(k) for k in _LONG_NON_DIGIT_KEYS))
 _RARE_DIGIT_PAT = re.compile(
-    r"(?<![0-9０-９])(?:" + "|".join(re.escape(k) for k in _DIGIT_LEAD_KEYS) + r")"
+    r"(?<![0-9０-９,，.．])(?:" + "|".join(re.escape(k) for k in _DIGIT_LEAD_KEYS) + r")"
 ) if _DIGIT_LEAD_KEYS else None
 _RARE_BOUNDARY_PAT = re.compile(
     r"(?<![一-龥々ヶヵ])(?:"
@@ -782,7 +827,7 @@ def _rekishi_aivis_spoken(line: str, fallback_say: str = "", ruby_markup: str = 
             reverse=True,
         ):
             if k_rm[0].isdigit() or "０" <= k_rm[0] <= "９":
-                text = re.sub(r"(?<![0-9０-９])" + re.escape(k_rm), v_rm, text)
+                text = re.sub(r"(?<![0-9０-９,，.．])" + re.escape(k_rm), v_rm, text)
             else:
                 text = text.replace(k_rm, v_rm)
     # Single-pass rare-reading substitution with digit lookbehind & kanji boundary guards
@@ -1100,7 +1145,7 @@ def _tts_cache_dir() -> Path | None:
 
 def _tts_cache_key(engine_tag: str, speaker: int, spoken: str, params_sig: dict, dict_tag: str) -> str:
     blob = json.dumps(
-        {"v": 8, "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
+        {"v": "8.1.2", "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
         sort_keys=True,
         ensure_ascii=False,
     )
@@ -1369,11 +1414,7 @@ def narration(beats, destination: Path, speed, line_pause=0.0, scene_pause=0.0, 
                     except Exception:
                         pass
             _THREAD_BASE_URL.url = job["base_url"]
-            sub_texts = [job["spoken"]]
-            if job["line_is_aivis"] and request is _DEFAULT_REQUEST:
-                parts = [p.strip() for p in _AIVIS_SENT_SPLIT_RE.split(job["spoken"]) if p.strip()]
-                if len(parts) >= 2 and all(len(p) >= 4 for p in parts):
-                    sub_texts = parts
+            sub_texts = _split_aivis_sentences(job["spoken"]) if (job["line_is_aivis"] and request is _DEFAULT_REQUEST) else [job["spoken"]]
 
             pcm_parts: list[bytes] = []
             last_query: dict = {}

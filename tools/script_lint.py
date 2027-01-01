@@ -39,6 +39,15 @@ _ALLOWED_LATIN_TOKENS = {
 _ELLIPSIS_RE = re.compile(r"……+|\.\.\.+")
 _SPEAKER_TAG_RE = re.compile(r"\[(?:夫|妻|母|父|娘|息子|A|B|ナレ|解説)\]")
 _HIRAGANA_READING_RE = re.compile(r"^[ぁ-んー]+$")
+_RIGID_LISTICLE_RE = re.compile(
+    r"理由は(?:大きく)?[2-5２-５二三四五]つあります|まず[1１一]つ目は|[1１一]つ目は.{1,140}?[2２二]つ目は"
+)
+_GENERIC_COMMENT_BAIT_RE = re.compile(r"コメント(?:欄)?で(?:ぜひ)?教え")
+_SERIOUS_POETIC_SAVE_TAIL_RE = re.compile(r"保存して(?:おいて|確認|見返し)")
+_SPAM_HASHTAGS = frozenset({
+    "#fyp", "#foryou", "#foryoupage", "#おすすめ", "#おすすめにのりたい",
+    "#バズりたい", "#拡散希望", "#運営さん大好き", "#伸びろ",
+})
 
 
 def load_script_playbooks(path: Path = PLAYBOOKS_PATH) -> dict[str, Any]:
@@ -136,20 +145,30 @@ def lint_script(
     if cliches_hit:
         errors.append(f"BANNED_CLICHE_OR_TRAP: {', '.join(cliches_hit)}")
 
-    # 4. TTS homophone trap scan
+    # 3b. Tokyo Studio v8.2 Method D+ hard anti-listicle & channel-native closing guards
+    if _RIGID_LISTICLE_RE.search(raw_text):
+        errors.append("RIGID_LISTICLE_TEMPLATE: avoid mechanical '理由は3つあります／1つ目は…2つ目は…' AI template")
+    serious_poetic = set(pb.get("serious_poetic_channels") or ["K01", "K06", "K08", "K12", "K13"])
+    if _GENERIC_COMMENT_BAIT_RE.search(raw_text):
+        # Matches news/custom.py SCRIPT_BAIT_BANNED across all channels so Gate 2 never passes a Gate 4 rejection
+        errors.append("SPOKEN_COMMENT_BAIT_BANNED: remove generic 'コメントで教えて' from spoken narration (keep natural question or move to caption)")
+    if ch in serious_poetic and _SERIOUS_POETIC_SAVE_TAIL_RE.search(raw_text):
+        errors.append(f"SERIOUS_POETIC_CTA_LEAK ({ch}): remove imperative '保存しておいて' from spoken narration; close with program/cinematic resonance")
+
+    # 4. TTS homophone trap scan (finditer so 2nd unprotected occurrence is never missed)
     tts_traps_hit: list[str] = []
     for item in (pb.get("global_tts_trap_patterns") or []):
         pat = item.get("pattern") or ""
         if not pat:
             continue
-        m = re.search(pat, raw_text)
-        if m:
+        for m in re.finditer(pat, raw_text):
             matched_tok = m.group(0)
-            # If the exact token is explicitly protected in tts_reading_map or user_dict, downgrade to warning only for non-particle traps
             if matched_tok in rmap or matched_tok in udict:
                 if "は約" not in matched_tok and "巨大墓" not in matched_tok:
                     continue
-            tts_traps_hit.append(f"{matched_tok} -> {item.get('fix', '')}")
+            hit_str = f"{matched_tok} -> {item.get('fix', '')}"
+            if hit_str not in tts_traps_hit:
+                tts_traps_hit.append(hit_str)
     if tts_traps_hit:
         errors.append(f"TTS_HOMOPHONE_TRAP: {'; '.join(tts_traps_hit)}")
 
@@ -191,8 +210,11 @@ def lint_script(
             errors.append("CAPTION_LEAK_CREDITS_TXT")
         if ch == "K11" and ("あなたの県" in cap or "都道府県" in cap):
             errors.append("CAPTION_K11_WORLD_LEAK_PREFECTURE")
-        if len(tags) < 3 or len(tags) > 6:
+        if len(tags) < 3 or len(tags) > 5:
             warnings.append(f"CAPTION_HASHTAG_COUNT: {len(tags)} tags (ideal 4-5)")
+        spam_found = [t for t in tags if t.replace("＃", "#").lower() in _SPAM_HASHTAGS]
+        if spam_found:
+            errors.append(f"CAPTION_SPAM_HASHTAG: {', '.join(spam_found)}")
         if "？" not in cap and "?" not in cap and "🌙" not in cap:
             warnings.append("CAPTION_MISSING_DEBATE_OR_EMOJI_CTA")
 
@@ -225,7 +247,7 @@ def format_playbook_for_prompt(channel_id: str, playbooks: dict[str, Any] | None
         return ""
     beats = "\n".join(f"  - {b}" for b in (cfg.get("retention_beats") or []))
     hooks = "\n".join(f"  - {h}" for h in (cfg.get("hook_archetypes") or []))
-    banned = " / ".join(list(cfg.get("banned_phrases") or []) + list((pb.get("global_anti_cliche_blacklist") or [])[:8]))
+    banned = " / ".join(list(cfg.get("banned_phrases") or []) + list(pb.get("global_anti_cliche_blacklist") or []))
     return (
         f"\n【{ch} 演出方針（硬いテンプレ厳禁 — 企画ごとに最適な語り方を自由に設計せよ）】\n"
         f"- チャンネルの声色・空気感: {cfg.get('tone_ja', '')}\n"

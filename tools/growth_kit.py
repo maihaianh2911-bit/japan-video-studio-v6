@@ -274,6 +274,7 @@ def audit_caption_seo(
     passed = (
         len(banned_tags_found) == 0
         and len(leaks_found) == 0
+        and len(dup_tags) == 0
         and has_question_cta
         and 3 <= hashtag_count <= int(max_tags)
         and len(body_clean) >= 12
@@ -393,7 +394,13 @@ def build_publish_schedule(
             raw_item.get("topic_title_ja") or raw_item.get("title_ja") or raw_item.get("title") or ""
         ).strip()
         slug = str(raw_item.get("slug") or "").strip()
-        caption_text = str(raw_item.get("caption_text") or raw_item.get("caption") or "").strip()
+        caption_text = str(
+            raw_item.get("caption_text")
+            or raw_item.get("caption")
+            or raw_item.get("final_caption_ja")
+            or raw_item.get("caption_ja")
+            or ""
+        ).strip()
 
         caption_audit = audit_caption_seo(ch, caption_text, playbook=pb) if caption_text else None
         pinned_comment = generate_pinned_comment(ch, title_ja, playbook=pb)

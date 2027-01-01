@@ -18,12 +18,12 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-_STOP_RE = re.compile(r"[\s、，。．！？!?「」『』（）()【】・…‥ー〜\-_|:：/\\#＃0-9０-９a-zA-Z]+")
-_KW_RE = re.compile(r"[一-龥々]{2,}|[ァ-ヴー]{3,}|[A-Za-z]{3,}")
+_NON_JA_RE = re.compile(r"[^\u3040-\u30ff\u4e00-\u9fff々]+")
+_KW_RE = re.compile(r"[一-龥々]{2,}|[ァ-ヴー]{3,}")
 
 
 def _norm_ja(text: str) -> str:
-    return _STOP_RE.sub("", (text or "").strip()).lower()
+    return _NON_JA_RE.sub("", (text or "").strip())
 
 
 def _bigrams(text: str) -> set[str]:
@@ -42,13 +42,32 @@ def load_existing_topics(root: Path = ROOT) -> list[dict[str, str]]:
     records: list[dict[str, str]] = []
     dalam = root / "DA-LAM.md"
     if dalam.is_file():
+        cur_ch = ""
         for ln in dalam.read_text(encoding="utf-8", errors="ignore").splitlines():
             s = ln.strip()
-            if not s or s.startswith("#") or set(s) <= {"-", "|", ":", " "}:
+            if not s:
                 continue
+            if s.startswith("#"):
+                m_hdr = re.search(r"K(?:ênh|enh)?\s*0?(\d{1,2})\b", s, re.I)
+                if m_hdr:
+                    cur_ch = f"K{int(m_hdr.group(1)):02d}"
+                continue
+            # Parse ONLY markdown table data rows (skip headers/separators & prose descriptions)
+            if not s.startswith("|") or set(s) <= {"-", "|", ":", " "}:
+                continue
+            cols = [c.strip() for c in s.strip("|").split("|")]
+            if len(cols) < 2 or cols[0].lower() in ("#", "stt", "ngày", "date", "kênh", "channel", "---"):
+                continue
+            if all(re.fullmatch(r":?-+:?", c or "-") for c in cols):
+                continue
+            # Detect channel tag in row first, else fall back to current section heading
             m_ch = re.search(r"\bK(\d{2})\b|kenh(\d{2})", s, re.I)
-            ch = f"K{(m_ch.group(1) or m_ch.group(2))}" if m_ch else ""
-            records.append({"source": "DA-LAM.md", "channel": ch, "title": s})
+            ch = f"K{(m_ch.group(1) or m_ch.group(2))}" if m_ch else cur_ch
+            # Keep Japanese title columns & slug, skip Vietnamese prose descriptions when present
+            ja_parts = [c for c in cols if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", c)]
+            title_clean = " ".join(ja_parts) if ja_parts else " ".join(cols[:2])
+            if title_clean.strip():
+                records.append({"source": "DA-LAM.md", "channel": ch, "title": title_clean.strip()})
     stories_dir = root / "stories"
     if stories_dir.is_dir():
         for sp in sorted(stories_dir.glob("*.json")):
@@ -151,12 +170,14 @@ def pick_batch_from_bank(
     missing_channels: list[str] = []
     for ch in target_chs:
         pool = by_ch.get(ch) or []
-        # Sort so exact requested batch_priority comes first, then ascending batch_priority, then highest viral_score_est
+        # Sort forward-first: exact batch_priority -> next higher unused priorities (p > batch_priority) -> earlier fallback
         pool_sorted = sorted(
             pool,
             key=lambda x: (
-                0 if int(x.get("batch_priority", 99)) == int(batch_priority) else 1,
-                abs(int(x.get("batch_priority", 99)) - int(batch_priority)),
+                0 if int(x.get("batch_priority", 99)) >= int(batch_priority) else 1,
+                (int(x.get("batch_priority", 99)) - int(batch_priority))
+                if int(x.get("batch_priority", 99)) >= int(batch_priority)
+                else (int(batch_priority) - int(x.get("batch_priority", 99))),
                 -float(x.get("viral_score_est", 0.0)),
             ),
         )
@@ -201,7 +222,9 @@ def main() -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 1 if res["rejected_count"] > 0 else 0
 
-    if args.from_bank and args.from_bank.is_file():
+    if args.from_bank:
+        if not args.from_bank.is_file():
+            raise FileNotFoundError(f"Topic bank file not found: {args.from_bank}")
         picked = pick_batch_from_bank(args.from_bank, batch_priority=args.pick_batch, threshold=args.threshold)
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

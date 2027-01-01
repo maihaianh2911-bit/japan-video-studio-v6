@@ -18,6 +18,7 @@ import json
 import multiprocessing as mp
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import subprocess
@@ -88,7 +89,7 @@ def _upgrade_mux_loudnorm_2pass(mux_cmd: list[str]) -> list[str]:
         pass1_cmd.extend(["-vn", "-f", "null", "-"])
 
     try:
-        proc = subprocess.run(pass1_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+        proc = subprocess.run(pass1_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
         stderr = proc.stderr or ""
         # Find the LAST JSON block emitted by loudnorm=print_format=json
         j_start = stderr.rfind("{")
@@ -290,14 +291,31 @@ def encode_video(
             p.start()
             procs.append(p)
 
-        failures = []
-        for _ in range(len(procs)):
-            _, err_msg = err_q.get()
-            if err_msg:
-                failures.append(err_msg)
-        for p in procs:
-            p.join()
-            if p.exitcode not in (0, None) and not failures:
+        failures: list[str] = []
+        reported: set[int] = set()
+        while len(reported) < len(procs):
+            try:
+                s_done, err_msg = err_q.get(timeout=0.5)
+                reported.add(int(s_done))
+                if err_msg:
+                    failures.append(err_msg)
+            except queue.Empty:
+                if not any(p.is_alive() for p in procs):
+                    # Drain any messages put right before exit
+                    while True:
+                        try:
+                            s_done, err_msg = err_q.get_nowait()
+                            reported.add(int(s_done))
+                            if err_msg:
+                                failures.append(err_msg)
+                        except queue.Empty:
+                            break
+                    break
+        for idx_p, p in enumerate(procs):
+            p.join(timeout=5.0)
+            if p.exitcode not in (0, None) and idx_p not in reported:
+                failures.append(f"shard {idx_p} died unexpectedly (exitcode={p.exitcode})")
+            elif p.exitcode not in (0, None) and not failures:
                 failures.append(f"shard process exited with code {p.exitcode}")
 
         if failures:

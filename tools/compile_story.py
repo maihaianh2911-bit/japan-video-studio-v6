@@ -28,73 +28,87 @@ CHANNEL_DEFAULTS: dict[str, dict] = {
     "K01": {
         "style": "magazine",
         "speaker": "aivis:阿井田 茂/Calm",
-        "pace": {"speed": 1.15, "line_pause": 0.14, "scene_pause": 0.24},
-        "voice": 1.0,
-        "bgm": "music:file:stories/media/assets/magazine-serious-piano.mp3",
+        "pace": {"speed": 1.15, "line_pause": 0.20, "scene_pause": 0.34},
+        "voice": 2.4,
+        "kicker": "政治家の決断",
+        "bgm": "music:file:stories/media/music/owner-flute-1-long.mp3",
+        "bgm_volume": 0.24,
     },
     "K05": {
         "style": "fushi",
-        "speaker": "aivis:阿井田 茂/Calm",
-        "pace": {"speed": 1.16, "line_pause": 0.14, "scene_pause": 0.24},
-        "voice": 1.0,
-        "bgm": "music:file:stories/media/assets/fushi-ironic-jazz.mp3",
+        "speaker": "aivis:Shinjou Tomoharu/ノーマル",
+        "pace": {"speed": 1.16, "line_pause": 0.18, "scene_pause": 0.28},
+        "voice": 2.4,
+        "kicker": "お金の現実",
+        "bgm": "music:file:stories/media/music/kotoba-modern-rhodes.mp3",
+        "bgm_volume": 0.24,
     },
     "K06": {
         "style": "rekishi",
         "speaker": "aivis:Shinjou Tomoharu/ノーマル",
-        "pace": {"speed": 1.18, "line_pause": 0.26, "scene_pause": 0.42},
+        "pace": {"speed": 1.05, "line_pause": 0.40, "scene_pause": 0.50},
         "voice": 1.0,
         "rekishi": {"theme": "sekaishi"},
-        "bgm": "music:file:stories/media/assets/rekishi-sekaishi-epic.mp3",
+        "bgm": "music:file:stories/media/music/owner-flute-1-long.mp3",
+        "bgm_volume": 0.22,
     },
     "K08": {
         "style": "rekishi",
         "speaker": "aivis:阿井田 茂/Calm",
-        "pace": {"speed": 1.15, "line_pause": 0.28, "scene_pause": 0.44},
+        "pace": {"speed": 1.04, "line_pause": 0.40, "scene_pause": 0.50},
         "voice": 1.0,
         "rekishi": {"theme": "nihonshi"},
-        "bgm": "music:file:stories/media/assets/rekishi-nihonshi-koto.mp3",
+        "bgm": "music:file:stories/media/music/owner-flute-1-long.mp3",
+        "bgm_volume": 0.22,
     },
     "K10": {
         "style": "misuteri",
         "speaker": "aivis:Shinjou Tomoharu/ノーマル",
-        "pace": {"speed": 1.14, "line_pause": 0.16, "scene_pause": 0.26},
-        "voice": 1.0,
-        "bgm": "music:file:stories/media/assets/misuteri-dark-ambient.mp3",
+        "pace": {"speed": 1.12, "line_pause": 0.22, "scene_pause": 0.28},
+        "voice": 2.4,
+        "bgm": "music:file:stories/media/music/kagaku-scifi-tension.mp3",
+        "bgm_volume": 0.22,
     },
     "K11": {
         "style": "chiri",
         "speaker": "aivis:阿井田 茂/Calm",
-        "pace": {"speed": 1.16, "line_pause": 0.14, "scene_pause": 0.24},
-        "voice": 1.0,
+        "pace": {"speed": 1.15, "line_pause": 0.18, "scene_pause": 0.28},
+        "voice": 2.4,
         "chiri": {"scope": "world"},
-        "bgm": "music:file:stories/media/assets/chiri-curiosity-pulse.mp3",
+        "bgm": "music:file:stories/media/music/chiri-pulse-discovery.mp3",
+        "bgm_volume": 0.24,
     },
     "K12": {
         "style": "kotoba",
         "speaker": "voicevox:No.7/アナウンス",
         "pace": {"speed": 1.15, "line_pause": 0.20, "scene_pause": 0.34},
-        "voice": 1.0,
-        "bgm": "music:file:stories/media/assets/kotoba-modern-rhodes.mp3",
+        "voice": 2.4,
+        "bgm": "music:file:stories/media/music/kotoba-modern-rhodes.mp3",
+        "bgm_volume": 0.24,
     },
     "K13": {
         "style": "otona",
         "speaker": "aivis:まお/おちつき",
-        "pace": {"speed": 1.13, "line_pause": 0.20, "scene_pause": 0.34},
-        "voice": 1.0,
-        "bgm": "music:file:stories/media/assets/otona-warm-acoustic.mp3",
+        "pace": {"speed": 1.13, "line_pause": 0.22, "scene_pause": 0.36},
+        "voice": 2.4,
+        "kicker": "夫婦の静かな本音",
+        "bgm": "music:file:stories/media/music/bach-prelude-c-warm.mp3",
+        "bgm_volume": 0.22,
     },
     "K14": {
         "style": "chiri",
         "speaker": "aivis:阿井田 茂/Calm",
-        "pace": {"speed": 1.16, "line_pause": 0.14, "scene_pause": 0.24},
-        "voice": 1.0,
+        "pace": {"speed": 1.15, "line_pause": 0.18, "scene_pause": 0.28},
+        "voice": 2.4,
         "chiri": {"scope": "japan"},
-        "bgm": "music:file:stories/media/assets/chiri-curiosity-pulse.mp3",
+        "bgm": "music:file:stories/media/music/chiri-pulse-discovery.mp3",
+        "bgm_volume": 0.24,
     },
 }
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？!?])(?![」』）)])")
+_K13_ROLE_PREFIX_RE = re.compile(r"^\s*\[(夫|妻|母|父|娘|息子|A|B)\]\s*")
+_K13_ROLE_MAP = {"夫": "husband", "父": "husband", "息子": "husband", "A": "husband", "妻": "wife", "母": "wife", "娘": "wife", "B": "wife"}
 
 
 def _split_sentences(script_ja: str) -> list[str]:
@@ -154,32 +168,54 @@ def compile_channel_story(
 
     lines = _split_sentences(script_ja)
     is_long = cfg["style"] == "rekishi"
-    target_scenes = 10 if is_long else (7 if cfg["style"] in ("kotoba", "otona") else 6)
+    target_scenes = 10 if is_long else (7 if cfg["style"] in ("kotoba", "otona", "chiri") else 6)
     grouped = _group_into_scenes(lines, target_scenes)
 
     scenes: list[dict] = []
     for idx, sc_lines in enumerate(grouped, 1):
+        line_objs: list[dict] = []
+        for ln in sc_lines:
+            clean_ln = ln
+            role_val = ""
+            if ch == "K13":
+                m_r = _K13_ROLE_PREFIX_RE.match(clean_ln)
+                if m_r:
+                    role_val = _K13_ROLE_MAP.get(m_r.group(1), "")
+                    clean_ln = clean_ln[m_r.end():].strip()
+            item_ln: dict = {"text": clean_ln}
+            if role_val:
+                item_ln["voice_role"] = role_val
+            line_objs.append(item_ln)
         sc_obj: dict = {
-            "headline": cover_h[:24] if idx == 1 else f"展開 {idx}",
-            "lines": [{"text": ln} for ln in sc_lines],
+            "headline": cover_h.replace("\n", "")[:24] if idx == 1 else f"展開 {idx}",
+            "lines": line_objs,
         }
         if is_long and idx == 1:
             sc_obj["rekishi"] = {"kind": "hook", "hook_layout": "left_stage"}
         scenes.append(sc_obj)
 
+    bgm_entry = cfg.get("bgm") or ""
     story: dict = {
         "stage": stage,
         "date": date_str,
         "style": cfg["style"],
         "title": title,
-        "masthead": cover_h,
         "source": source_label,
         "speaker": cfg["speaker"],
         "pace": dict(cfg["pace"]),
         "voice": cfg["voice"],
-        "searches": [],
+        "searches": [bgm_entry] if bgm_entry else [],
         "scenes": scenes,
     }
+    if bgm_entry:
+        story["music"] = {"pick": "1-1", "volume": float(cfg.get("bgm_volume", 0.24))}
+    # K01 magazine requires short <=12-char masthead (or omitted) + valid K1_SEALS kicker; K05/K13 also expect kicker
+    if cfg["style"] == "magazine":
+        story["masthead"] = cover_h.replace("\n", "")[:12]
+    else:
+        story["masthead"] = cover_h
+    if cfg.get("kicker"):
+        story["kicker"] = str(final_data.get("kicker") or cfg["kicker"]).strip()
     if reading_map:
         story["tts_reading_map"] = {str(k).strip(): str(v).strip() for k, v in reading_map.items() if str(k).strip() and str(v).strip()}
     if "chiri" in cfg:
@@ -188,9 +224,17 @@ def compile_channel_story(
         story["rekishi"] = dict(cfg["rekishi"])
 
     problems: list[str] = []
-    # Run non-destructive validation + Tokyo Studio v8.1 deterministic script_lint so callers see exact render-prep checklist
+    # Run real news.custom.validate() + TTS homophone audit + deterministic script_lint
     try:
-        problems.extend(custom.tts_homophone_and_typo_problems(story))
+        for vp in custom.validate(story):
+            if vp not in problems:
+                problems.append(vp)
+    except Exception:
+        pass
+    try:
+        for tp in custom.tts_homophone_and_typo_problems(story):
+            if tp not in problems:
+                problems.append(tp)
     except Exception:
         pass
     try:
@@ -227,8 +271,8 @@ def main() -> int:
         doc = json.loads(args.tournament.read_text(encoding="utf-8"))
         for ch, info in sorted((doc.get("champions") or {}).items()):
             verdict = str(info.get("hard_floor_verdict") or "")
-            if not args.allow_unpassed and verdict == "SWAP_TOPIC_TO_GATE_1":
-                print(f"[SKIP] {ch}: hard_floor_verdict={verdict} (must swap topic at Gate 1)")
+            if not args.allow_unpassed and not verdict.startswith("PASS"):
+                print(f"[SKIP] {ch}: hard_floor_verdict={verdict} (not PASS*; use --allow-unpassed to override)")
                 continue
             fdata = info.get("final_rewrite") or info.get("champion_draft") or {}
             slug = _slugify(args.date, ch, f"batch-{args.date.replace('-', '')}")

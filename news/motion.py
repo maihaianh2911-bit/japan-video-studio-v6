@@ -174,13 +174,19 @@ def render_contain_subpixel(
 
 def linear_film_dissolve(before: Image.Image, after: Image.Image, amount: float) -> Image.Image:
     """Linear-light optical film dissolve (sqrt(a^2*(1-s) + b^2*s)) — eliminates muddy sRGB mid-grey dip."""
+    if before.mode != "RGB":
+        before = before.convert("RGB")
+    if after.mode != "RGB":
+        after = after.convert("RGB")
+    if after.size != before.size:
+        after = after.resize(before.size, Image.Resampling.BILINEAR)
     s = smootherstep(amount)
     if s <= 0.005:
         return before
     if s >= 0.995:
         return after
-    a0 = np.asarray(before.convert("RGB") if before.mode != "RGB" else before, dtype=np.float32)
-    a1 = np.asarray(after.convert("RGB") if after.mode != "RGB" else after, dtype=np.float32)
+    a0 = np.asarray(before, dtype=np.float32)
+    a1 = np.asarray(after, dtype=np.float32)
     out = np.sqrt(np.maximum(0.0, a0 * a0 * (1.0 - s) + a1 * a1 * s))
     return Image.fromarray(np.clip(out + 0.5, 0.0, 255.0).astype(np.uint8), "RGB")
 
@@ -215,6 +221,12 @@ def apply_capcut_transition(
     kind: str = "zoom_whip",
 ) -> Image.Image:
     """Apply CapCut-grade optical motion-blur transition (`zoom_whip`, `whip_pan`, `whip_up`, `film_dissolve`, `light_flash`)."""
+    if before.mode != "RGB":
+        before = before.convert("RGB")
+    if after.mode != "RGB":
+        after = after.convert("RGB")
+    if after.size != before.size:
+        after = after.resize(before.size, Image.Resampling.BILINEAR)
     u = clamp01(amount)
     if u <= 0.005:
         return before
@@ -245,11 +257,11 @@ def snap_shot_cuts_to_captions(
     explicit_starts: dict[int, float] | None = None,
     min_hold: float = 1.05,
 ) -> list[float]:
-    """Compute shot start times `[t_0, t_1, ..., t_{n-1}]` inside `[s0, s1]`, snapping unpinned interior cuts
-    to the nearest natural spoken clause/caption start (`c.start`) so edits land on breaths instead of mid-word."""
+    """Compute strictly monotonic shot start times `[t_0, t_1, ..., t_{n-1}]` inside `[s0, s1]`, snapping unpinned
+    interior cuts to the nearest natural spoken clause/caption start (`c.start`) while honoring later pinned cues."""
     if n_photos <= 1:
         return [s0]
-    dur = max(0.2, s1 - s0)
+    dur = max(0.05, s1 - s0)
     eff_min = min(min_hold, dur / max(1.0, n_photos * 1.15))
     cap_starts = sorted(
         {
@@ -262,12 +274,25 @@ def snap_shot_cuts_to_captions(
     starts = [s0]
     for p_i in range(1, n_photos):
         rem = n_photos - p_i
-        if p_i in pinned and starts[-1] + 0.25 <= pinned[p_i] <= s1 - 0.25 * rem:
+        # Look ahead to next valid pinned cue (if any) so unpinned slots never crowd out later explicit cues
+        next_p, next_t = n_photos, s1
+        for k_p in sorted(pinned):
+            if k_p > p_i and k_p < n_photos:
+                cand_pt = float(pinned[k_p])
+                if starts[-1] < cand_pt < s1:
+                    next_p, next_t = k_p, cand_pt
+                    break
+        rem_seg = max(1, next_p - p_i)
+        seg_span = max(0.01, next_t - starts[-1])
+        step_floor = min(0.2, max(0.005, seg_span / (rem_seg + 1.5)))
+        pin_floor = min(0.25, step_floor)
+        if p_i in pinned and starts[-1] + pin_floor <= float(pinned[p_i]) <= s1 - step_floor * rem:
             starts.append(float(pinned[p_i]))
             continue
-        target = starts[-1] + (s1 - starts[-1]) / (rem + 1)
-        lo = max(starts[-1] + eff_min, target - 0.85)
-        hi = min(s1 - eff_min * rem, target + 0.85)
+        target = starts[-1] + seg_span / (rem_seg + 1.0)
+        lo_hold = min(eff_min, seg_span / (rem_seg + 1.1))
+        lo = max(starts[-1] + lo_hold, target - 0.85)
+        hi = min(next_t - lo_hold * rem_seg, target + 0.85)
         best = None
         best_dist = 1e9
         for cs in cap_starts:
@@ -277,5 +302,6 @@ def snap_shot_cuts_to_captions(
                     best_dist = d
                     best = cs
         cand = best if best is not None else target
-        starts.append(max(starts[-1] + 0.2, min(s1 - 0.2 * rem, cand)))
+        hi_bound = max(starts[-1] + step_floor, next_t - step_floor * rem_seg)
+        starts.append(max(starts[-1] + step_floor, min(hi_bound, cand)))
     return starts

@@ -458,6 +458,36 @@ def main() -> int:
         "Cinema v8.1 CapCut-Smooth locks 60fps Shorts/30fps Long, continuous momentum curves, float32 sub-pixel warps & shift=4 polygons, optical transitions, breath-snapped cuts & Closed-GOP",
     ))
 
+    # 18. Cinema v8.1.2 Forensic Hardening Lock: comma-price rendaku guard, 14-field VOICEVOX/Aivis UserDictWord schema,
+    #     bracket-safe Aivis sentence split, forward lookahead clip interpolation, monotonic/pinned snap_shot_cuts,
+    #     RGBA+size-safe light_flash, non-deadlocking sharded err_q, 48kHz click detector + -60dB 60fps freeze guard, 12Hz otona grain
+    _sp_price = voice._rekishi_aivis_spoken("10万8千円と1,800円を纏める。")
+    _aiv_q = voice._split_aivis_sentences("母は「わかった。もういいよ」と言った。")
+    _aiv_2 = voice._split_aivis_sentences("まずは締め日を確認しよう。あなたの職場は春に残業が増えますか？")
+    _sync_src = inspect.getsource(voice.sync_tts_user_dict)
+    _snap_short = _motion.snap_shot_cuts_to_captions(0.0, 0.5, 4, [])
+    _snap_pin = _motion.snap_shot_cuts_to_captions(0.0, 10.0, 3, [], explicit_starts={2: 2.0})
+    _rgba_a = Image.new("RGBA", (64, 64), (10, 20, 30, 255))
+    _rgba_b = Image.new("RGBA", (48, 48), (200, 180, 160, 255))
+    _lf_safe = _motion.apply_capcut_transition(_rgba_a, _rgba_b, 0.05, kind="light_flash")
+    _sh_enc_src = inspect.getsource(_sharded.encode_video)
+    _pf_ab_src = inspect.getsource(preflight.check_audio_broadcast)
+    _kot_gr_src = inspect.getsource(kotoba._grade_frame)
+    checks.append((
+        "10万はっせんえん" in _sp_price and "1,800円" in _sp_price and "1,はっぴゃくえん" not in _sp_price
+        and "纏める" in _sp_price and "まといめる" not in _sp_price
+        and len(_aiv_q) == 1 and len(_aiv_2) == 2
+        and '"part_of_speech"' in _sync_src and '"yomi"' in _sync_src and '"context_id"' in _sync_src
+        and all(_snap_short[i] < _snap_short[i + 1] for i in range(len(_snap_short) - 1)) and _snap_short[-1] < 0.5
+        and _snap_pin[2] == 2.0 and _snap_pin[0] < _snap_pin[1] < _snap_pin[2]
+        and _lf_safe.mode == "RGB" and _lf_safe.size == (64, 64)
+        and "self.next_frame" in _clip_src and "rife.interpolate(self.frame, self.next_frame" in _clip_src
+        and "queue.Empty" in _sh_enc_src
+        and '"48000"' in _pf_snr_src and "freezedetect=n=-60dB" in _pf_bf_src and "max_clicks" in _pf_ab_src
+        and "int(moment * 12.0)" in _kot_gr_src,
+        "Cinema v8.1.2 Forensic Hardening: comma-price & 纏 guard, 14-field UserDictWord, bracket-safe Aivis split, forward clip lookahead, monotonic cuts, RGBA-safe transitions, deadlock-free shards & 48kHz/-60dB Gate 4",
+    ))
+
     failed = [msg for ok, msg in checks if not ok]
     for ok, msg in checks:
         print(f"  [{'OK' if ok else 'FAIL'}] {msg}")

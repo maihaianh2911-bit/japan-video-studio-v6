@@ -368,7 +368,7 @@ def build_character_sheet(
             )
             if age_gender:
                 details.append(age_gender)
-            for key in ("anchor", "appearance", "face", "hair", "description", "visual"):
+            for key in ("anchor", "appearance", "face", "hair", "description", "desc", "visual"):
                 val = str(char.get(key) or "").strip()
                 if val and val not in details:
                     details.append(val)
@@ -635,7 +635,7 @@ def compile_story_shotlist(
                 t = str(ln.get("text") or "").strip()
                 if t:
                     line_texts.append(t)
-                if ln.get("voice"):
+                if ln.get("voice_role") or ln.get("voice") or ln.get("who"):
                     has_voice_switch = True
             elif isinstance(ln, str) and ln.strip():
                 line_texts.append(ln.strip())

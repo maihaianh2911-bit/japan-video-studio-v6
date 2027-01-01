@@ -819,12 +819,12 @@ def _measure_cover_mobile35(cover_path: Path) -> dict[str, float]:
 def _lint_caption(caption_text: str, genre_jp: str = "") -> list[str]:
     issues: list[str] = []
     txt = caption_text or ""
-    tags = re.findall(r"#[^\s#]+", txt)
+    tags = re.findall(r"[#＃][^\s#＃]+", txt)
     if len(tags) > 6:
         issues.append(f"Hashtag quá nhiều ({len(tags)} tags; tối đa 6)")
     if len(tags) < 3:
         issues.append(f"Thiếu hashtag bản xứ ({len(tags)} tags)")
-    spam_tags = [t for t in tags if t.lower() in ("#fyp", "#foryou", "#foryoupage", "#おすすめ", "#バズりたい", "#拡散希望", "#運営さん大好き")]
+    spam_tags = [t for t in tags if t.replace("＃", "#").lower() in ("#fyp", "#foryou", "#foryoupage", "#おすすめ", "#バズりたい", "#拡散希望", "#運営さん大好き")]
     if spam_tags:
         issues.append(f"Hashtag spam bị TikTok Nhật giảm phân phối: {', '.join(spam_tags)}")
     if any(tok in txt.lower() for tok in ("credits.txt", "wikimedia", "public domain", "voicevox:")):
@@ -2332,7 +2332,8 @@ def prepare_tournament_spec(topics: list[dict[str, str]], mode: str = "full") ->
             "director_name_ja": d["name_ja"],
             "director_role_ja": d["role_ja"],
             "topic_brief": item["topic_brief"],
-            "research_notes": item.get("research_notes", ""),
+            "research_notes": fact_notes,
+            "fact_pack": fact_notes,
             "script_floor": script_floor,
             "max_ai_smell": max_ai,
             "max_rewrite_rounds": int(fl.get("max_rewrite_rounds", 2)),
@@ -2439,6 +2440,7 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
     fmt_map = verdicts_doc.get("format_map", {})
     ch_map = verdicts_doc.get("channel_map", {})
     cal_applied = bool(verdicts_doc.get("calibration_notes_applied", False))
+    exp_p = int(verdicts_doc.get("expected_personas") or (2 if verdicts_doc.get("panel_mode") == "lean" else 4))
     aggregated = {
         cid: aggregate_candidate_verdicts(
             cid,
@@ -2446,6 +2448,7 @@ def _cmd_score_backtest(args: argparse.Namespace) -> int:
             payload.get("director"),
             obj_map.get(cid),
             format_kind=_infer_format_kind(cid, obj_map.get(cid), fmt_map, ch_map),
+            expected_personas=exp_p,
             calibration_notes_applied=cal_applied,
         )
         for cid, payload in raw_map.items()

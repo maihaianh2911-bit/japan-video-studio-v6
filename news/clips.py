@@ -76,7 +76,7 @@ class Clip:
                                capture_output=True, check=True).stdout
         header = first.split(maxsplit=3)
         self.width, self.height = int(header[1]), int(header[2])
-        self.process, self.number, self.frame, self.prev_frame = None, -1, None, None
+        self.process, self.number, self.frame, self.next_frame = None, -1, None, None
         self._tail_cache: dict[int, Image.Image] = {}
         self.warned = False
 
@@ -98,12 +98,22 @@ class Clip:
              "-vf", f"fps={src_rate:.4f}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
             stdout=subprocess.PIPE)
         self.number = number - 1
+        self.frame = None
+        self.next_frame = None
         if self not in OPEN:
             OPEN.append(self)
 
+    def _read_next_raw(self, size: int) -> Image.Image | None:
+        if self.process is None or self.process.stdout is None:
+            return None
+        data = self.process.stdout.read(size)
+        if len(data) < size:
+            return None
+        return Image.frombytes("RGB", (self.width, self.height), data)
+
     def at(self, seconds):
-        """The frame `seconds` after the clip's `start`: native-rate decode + optical-flow interpolation for 60fps
-        (zero 24->30/60fps pulldown stutter) and cosine-eased turnaround (zero sharp V-bounce)."""
+        """The frame `seconds` after the clip's `start`: native-rate decode + forward lookahead optical-flow
+        interpolation for 60fps (zero 24->30/60fps pulldown stutter) and cosine-eased turnaround."""
         eff_sec = max(0.0, float(seconds))
         avail_len = self.length()
         if avail_len > 0.4 and eff_sec > avail_len:
@@ -119,53 +129,60 @@ class Clip:
         frac = exact_f - number
         last = max(0, int(self.seconds * src_rate) - 1)
         number = min(number, last)
-        if self.frame is not None and number == self.number:
-            if self.prev_frame is not None and 0.05 < frac < 0.95:
-                try:
-                    from . import rife
-                    if rife.available():
-                        return rife.interpolate(self.prev_frame, self.frame, frac)
-                except Exception:
-                    pass
-            return self.frame
         if number in self._tail_cache:
             base_im = self._tail_cache[number]
             nxt_im = self._tail_cache.get(min(last, number + 1))
-            if nxt_im is not None and nxt_im is not base_im and 0.05 < frac < 0.95:
-                try:
-                    from . import rife
-                    if rife.available():
-                        return rife.interpolate(base_im, nxt_im, frac)
-                except Exception:
-                    pass
+            if nxt_im is not None and nxt_im is not base_im:
+                if frac >= 0.95:
+                    return nxt_im
+                if 0.05 < frac < 0.95:
+                    try:
+                        from . import rife
+                        if rife.available():
+                            return rife.interpolate(base_im, nxt_im, frac)
+                    except Exception:
+                        pass
             return base_im
+        size = self.width * self.height * 3
+        tail_keep = max(48, int(math.ceil(src_rate * 1.25)) + 2)
         if self.process is None or number < self.number or number > self.number + 5 * src_rate:
             self.open(number)
-            self.prev_frame = None
-        size = self.width * self.height * 3
         while self.number < number:
-            data = self.process.stdout.read(size)
-            if len(data) < size:
-                break
-            self.prev_frame = self.frame
-            self.frame = Image.frombytes("RGB", (self.width, self.height), data)
+            if self.next_frame is not None:
+                self.frame = self.next_frame
+                self.next_frame = None
+            else:
+                nxt = self._read_next_raw(size)
+                if nxt is None:
+                    break
+                self.frame = nxt
             self.number += 1
-            if self.number >= max(0, last - 48):
+            if self.number >= max(0, last - tail_keep):
                 self._tail_cache[self.number] = self.frame
-                if len(self._tail_cache) > 64:
+                if len(self._tail_cache) > tail_keep + 16:
                     self._tail_cache.pop(next(iter(self._tail_cache)))
         if self.frame is None:
             self.open(0)
-            data = self.process.stdout.read(size)
-            self.frame = Image.frombytes("RGB", (self.width, self.height), data)
+            self.frame = self._read_next_raw(size)
             self.number = 0
-        if self.prev_frame is not None and 0.05 < frac < 0.95:
-            try:
-                from . import rife
-                if rife.available():
-                    return rife.interpolate(self.prev_frame, self.frame, frac)
-            except Exception:
-                pass
+        if self.next_frame is None and self.number < last and frac > 0.05:
+            peek = self._read_next_raw(size)
+            if peek is not None:
+                self.next_frame = peek
+                if self.number + 1 >= max(0, last - tail_keep):
+                    self._tail_cache[self.number + 1] = peek
+                    if len(self._tail_cache) > tail_keep + 16:
+                        self._tail_cache.pop(next(iter(self._tail_cache)))
+        if self.next_frame is not None and self.frame is not None:
+            if frac >= 0.95:
+                return self.next_frame
+            if 0.05 < frac < 0.95:
+                try:
+                    from . import rife
+                    if rife.available():
+                        return rife.interpolate(self.frame, self.next_frame, frac)
+                except Exception:
+                    pass
         return self.frame
 
 

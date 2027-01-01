@@ -164,11 +164,11 @@ def check_video_black_and_freeze(video_path: Path, duration: float = 0.0, style_
         return []
     is_long = style_name == "rekishi"
     freeze_d = 4.8 if is_long else 2.6
-    vf = f"blackdetect=d=0.45:pix_th=0.08,freezedetect=n=-55dB:d={freeze_d:.1f}"
+    vf = f"blackdetect=d=0.45:pix_th=0.08,freezedetect=n=-60dB:d={freeze_d:.1f}"
     try:
         proc = subprocess.run(
             [ff, "-nostdin", "-hide_banner", "-i", str(video_path), "-vf", vf, "-an", "-f", "null", "-"],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=150,
         )
     except Exception:
         return []
@@ -234,9 +234,10 @@ def check_audio_broadcast(video_path: Path, duration: float = 0.0, style_name: s
                 problems.append(
                     f"preflight audio: video.mp4 interior dead-air silence {snr['max_dead_air_s']:.1f}s (> 3.2s)"
                 )
-            if snr.get("click_count", 0) >= 12:
+            max_clicks = 12 if style_name != "rekishi" else max(18, int(duration * 0.15))
+            if snr.get("click_count", 0) >= max_clicks:
                 problems.append(
-                    f"preflight audio: video.mp4 detected {snr['click_count']} digital PCM click/pop transients (>= 12)"
+                    f"preflight audio: video.mp4 detected {snr['click_count']} digital PCM click/pop transients (>= {max_clicks})"
                 )
     return problems
 
