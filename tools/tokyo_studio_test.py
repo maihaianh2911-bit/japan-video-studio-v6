@@ -1248,12 +1248,13 @@ def main() -> int:
 
     # 52. v8.3 Batch-2 9-Channel Championship Pre-Baked Lock (`data/dot2_v82_championship.json`):
     #     Validates ALL 9 real Batch-2 Method D+ championship scripts, captions, reading maps, visual shotlists & SEO!
+    import json as _json52
     _dot2_path = ROOT / "data" / "dot2_v82_championship.json"
     _dot2_failures: list[str] = []
     if not _dot2_path.is_file():
         _dot2_failures.append("missing data/dot2_v82_championship.json")
     else:
-        _dot2_doc = json.loads(_dot2_path.read_text(encoding="utf-8"))
+        _dot2_doc = _json52.loads(_dot2_path.read_text(encoding="utf-8"))
         _dot2_champs = _dot2_doc.get("champions") or {}
         if sorted(_dot2_champs.keys()) != sorted(["K01", "K05", "K06", "K08", "K10", "K11", "K12", "K13", "K14"]):
             _dot2_failures.append(f"unexpected channels: {sorted(_dot2_champs.keys())}")

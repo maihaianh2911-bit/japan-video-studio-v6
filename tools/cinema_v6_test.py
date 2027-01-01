@@ -532,12 +532,14 @@ def main() -> int:
         _mt_ok = False
     _dict_count = len(voice._load_external_tts_readings())
     _dlg_split = voice._split_aivis_sentences("「なんだ急に。茶葉くらいしか出せんぞ」")
+    _dlg_single = voice._split_aivis_sentences("「みかん、紙袋の底にも入れておいたぞ」")
     _emb_keep = voice._split_aivis_sentences("母は「わかった。もういいよ」と言った。")
     checks.append((
         "with _LOCK:" in _faces_src
         and _mt_ok
         and _dict_count >= 1500
         and _dlg_split == ["なんだ急に。", "茶葉くらいしか出せんぞ"]
+        and _dlg_single == ["みかん、紙袋の底にも入れておいたぞ"]
         and len(_emb_keep) == 1,
         "Cinema v8.3 Thread-Safe YuNet FaceDetectorYN, Outer-Quote Aivis Stutter Fix & >=1,500 TTS dict entries",
     ))

@@ -721,7 +721,7 @@ def _split_aivis_sentences(text: str) -> list[str]:
             parts.append(p)
     if len(parts) >= 2 and all(len(p) >= 4 for p in parts):
         return parts
-    return [s]
+    return [unwrapped if (unwrapped and unwrapped != s) else s]
 _WA_YAKU_KANA_UNIT = (
     r"(?:じゅう|じゅっ|じっ|ひゃく|ひゃっ|びゃく|びゃっ|ぴゃく|ぴゃっ|せん|ぜん|まん|おく|ちょう|てん"
     r"|ねん|かげつ|にち|じかん|ふん|ぷん|びょう|にん|ばい|わり|ぱーせんと|めーとる|きろ|せんち|みり|ぐらむ|とん|えん|ど|かい|ほん|ぼん|ぽん|まい|こ|ひき|とう|だい|けん|せき"
@@ -1199,7 +1199,7 @@ def _tts_cache_dir() -> Path | None:
 
 def _tts_cache_key(engine_tag: str, speaker: int, spoken: str, params_sig: dict, dict_tag: str) -> str:
     blob = json.dumps(
-        {"v": "8.3.0", "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
+        {"v": "8.3.1", "e": engine_tag, "sp": speaker, "t": spoken, "p": params_sig, "d": dict_tag},
         sort_keys=True,
         ensure_ascii=False,
     )

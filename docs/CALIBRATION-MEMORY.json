@@ -1,436 +1,610 @@
 {
-  "schema_version": "7.0",
-  "system_name": "Tokyo Studio v7.0 — 9-Channel Frozen Standard (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents)",
-  "process_freeze": {
-    "status": "FROZEN_FOR_3_BATCHES",
-    "target_real_batches": 3,
-    "target_real_videos": 27,
-    "canonical_spec": "docs/QUY-TRINH-9-KENH-CHUAN.md",
-    "only_mutable_store": "docs/CALIBRATION-MEMORY.json"
-  },
-  "updated_at": "2027-01-01",
-  "script_gate_floors": {
-    "short_9x16": {
-      "winner_avg_min": 7.5,
-      "max_ai_smell": 3.5,
-      "min_save_or_comment_out_of_6": 3,
-      "max_rewrite_rounds": 2,
-      "action_on_round2_fail": "SWAP_TOPIC_TO_GATE_1"
-    },
-    "long_16x9": {
-      "winner_avg_min": 7.8,
-      "max_ai_smell": 3.0,
-      "min_save_or_comment_out_of_6": 3,
-      "max_rewrite_rounds": 2,
-      "action_on_round2_fail": "SWAP_TOPIC_TO_GATE_1"
-    }
-  },
-  "pass_thresholds": {
-    "short_9x16": {
-      "median_overall_score_min": 7.8,
-      "director_score_min": 7.5,
-      "watch_past_3s_rate_min": 0.75,
-      "predicted_avg_watch_s_min": 18.0,
-      "organic_comment_or_save_rate_min": 0.4,
-      "max_ai_smell_score": 3.5,
-      "max_critical_audio_visual_flags": 0
-    },
-    "long_16x9": {
-      "median_overall_score_min": 8.0,
-      "director_score_min": 7.8,
-      "watch_past_15s_rate_min": 0.75,
-      "predicted_avg_watch_s_min": 120.0,
-      "organic_comment_or_save_rate_min": 0.45,
-      "max_ai_smell_score": 3.0,
-      "max_critical_audio_visual_flags": 0
-    }
-  },
-  "empirical_laws": [
-    {
-      "id": "LAW-01-AUDIO-NOISE-FLAG",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K10",
-      "observation": "#436 Nintoku achieved #2 retention (14.67s avg, 11.5% full watch) yet stalled at 165 views with 0 likes because TikTok Quality Advisor flagged '背景のノイズを減らす' due to noisy dark drone BGM bed.",
-      "rule": "Any audible hiss/hum/drone competing with voice or calibrated PCM Speech-to-Bed SNR05 < 13.0 dB or integrated loudness outside [-17.5, -12.0] LUFS or True Peak > -0.5 dBTP is an automatic CRITICAL REJECT."
-    },
-    {
-      "id": "LAW-02-FRAME0-MOTION",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K14",
-      "observation": "#440 Iwate plunged at 0:01 because map drag started at span[0]=0.16 (1.3s dead static freeze) and cross_section showed an unlabeled bare triangle.",
-      "rule": "Frame-0 visual motion (t=0.04s->0.60s pixel delta) MUST be >= 0.85 and all charts/cross-sections MUST carry native Japanese unit/peak labels."
-    },
-    {
-      "id": "LAW-03-MOBILE-35PCT-LEGIBILITY",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K05",
-      "observation": "#435 850-man tax wall plunged at 0:02 (3.42s avg, 1.5% full) because cover text was tiny 50px floating in white void and law banner rendered white text on white background.",
-      "rule": "Headline must read instantly at 35% mobile thumbnail scale with high contrast (>= 70px cover or bold crimson pill); any washed-out or same-color text-on-background is CRITICAL REJECT."
-    },
-    {
-      "id": "LAW-04-SCENE1-CLUTTER-AND-GLOOM",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K13",
-      "observation": "#439 Fuufu achieved 4.5% like rate (5 likes/111 views — strongest emotional resonance!) yet died at 3.15s avg (0.8% full) because Scene 1 stacked 3 colliding text blocks and all 16 scenes were murky dark.",
-      "rule": "Zero overlapping/triple-stacked text blocks in Scene 1; warm readable midtones (mean luma >= 95 for family/healing genres); protect emotional hook clarity in first 2.0s."
-    },
-    {
-      "id": "LAW-05-BLOAT-AND-WASHED-SUBS",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K12",
-      "observation": "#438 Yasashii Hito stalled at 71 views / 5.30s avg (26% @ 0:03) due to a 3.8s static book opener, 50px washed subtitles with fade blink, and bloated 79s runtime.",
-      "rule": "Shorts must target 60-69s tight pacing, subtitles >= 60px with feathered contrast scrim, and zero static book/title holds > 2.2s."
-    },
-    {
-      "id": "LAW-06-NATIVE-CAPTION-CLEAN",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K11",
-      "observation": "#437 World Map held 41% @ 0:03 (325 views) but leaked copy-pasted 'あなたの県では' caption from Japan prefecture template and slowed down mid-video.",
-      "rule": "Captions must match exact channel scope (zero 'あなたの県では' on world maps, zero credits.txt bot-text, 4-6 native JP hashtags + debate question)."
-    },
-    {
-      "id": "LAW-07-FACE-CONFLICT-WINNER",
-      "source_batch": "batch_0_2026_12_30",
-      "channel": "K01",
-      "observation": "#434 Koizumi 2005 led all 7 channels (1,064 views, 20.88s avg, 18.4% full, 55% @ 0:02, 11 likes, 3 saves, 2 shares, +1 follow) via instant close-up real face + red era badge + conflict hook + crisp voice.",
-      "rule": "Real human face / immediate visual subject + clear red anchor badge + conflict-first sentence at 0.0s is the proven retention baseline."
-    },
-    {
-      "id": "LAW-08-TTS-HOMOPHONE-AND-TYPO-GUARD",
-      "source_batch": "batch_0_2026_12_30_blind_backtest",
-      "channel": "ALL",
-      "observation": "Blind Japanese audio listen-back uncovered catastrophic TTS misreadings & typos missed by text checks: K10 0:05 '巨大墓だ'->'きょだいバカだ' (0 likes!), K01 0:24 '島村農水大臣'->'しまむらの薄い大臣' + typo '罷権', K14 0:21 '人口は約'->'じんこう はやく', K13 0:36 subtitle typo '無駄だ'->'無職だ'.",
-      "rule": "Every rendered MP4 MUST pass multimodal Japanese audio listen-back before upload; in kana 'say' fields, always separate particles before やく ('じんこうは、やく'), avoid ambiguous compound kanji ('巨大な墓だ'), and proofread every subtitle against script."
-    },
-    {
-      "id": "LAW-09-K12-VOICE-MATURITY",
-      "source_batch": "batch_0_2026_12_30_blind_backtest",
-      "channel": "K12",
-      "observation": "All 3 blind Japanese female personas (23F, 38F, 56F) + Director Kuroda flagged that high-pitched (~360Hz) anime-girl TTS clashed with mature adult human-relationship essays.",
-      "rule": "Verify voice warmth/maturity for K12 adult essays via multimodal Japanese audio review; avoid juvenile high-pitched squeak on serious adult psychology themes."
-    },
-    {
-      "id": "LAW-10-K05-ZERO-SUBTITLE-BLACKOUT",
-      "source_batch": "batch_0_2026_12_30_blind_backtest",
-      "channel": "K05",
-      "observation": "Blind audit caught >25s of missing spoken subtitles whenever chapter banners appeared on K05, blinding muted commuter viewers on Japanese trains.",
-      "rule": "Never suppress narration subtitles during section banners; keep core Yen/% figures visible for muted mobile viewers."
-    },
-    {
-      "id": "LAW-11-PCM-SNR05-GATE",
-      "source_batch": "batch_0_2026_12_30_blind_backtest",
-      "channel": "ALL",
-      "observation": "Calibrated 5th-percentile PCM Speech-to-Bed SNR cleanly separated old Cinema v5.0 noisy mixes (5.9-11.0 dB) from Cinema v5.1 Broadcast -14.5 LUFS (16.2 dB).",
-      "rule": "Objective preflight enforces SNR05 >= 13.0 dB alongside [-17.5, -12.0] LUFS and TP <= -0.5 dBTP."
-    },
-    {
-      "id": "LAW-12-ANTI-PATCH-OVERLOAD",
-      "source_batch": "batch_2_2027_01_01_gate2_live_test",
-      "channel": "ALL",
-      "observation": "Cramming 10+ legal/spec footnotes from Fact-Checker into 490 spoken chars turned K05 (6.9->5.6) and K10 (6.2->6.9) into telegraphic/Wikipedia dumps with high AI smell (4.8-6.5).",
-      "rule": "Split every Gate 2/5 revision into Bucket A (spoken body fixes: max 3-4 natural human beats, core accuracy & TTS safety only) vs Bucket B (caption/card footnotes: detailed legal caveats, exact dimension ranges, secondary exceptions). Director holds Anti-Wikipedia veto."
-    },
-    {
-      "id": "LAW-13-NEGATIVE-GUARDRAILS-ONLY",
-      "source_batch": "batch_2_2027_01_01_gate2_live_test",
-      "channel": "ALL",
-      "observation": "Rigid positive creative templates (e.g. forcing every K01 opener to use '「…」') caused AI to fabricate paraphrased quotes inside quotation marks.",
-      "rule": "Lock ONLY negative error guardrails (zero fabricated quotes/years, zero childish hiragana subtitle escapes, zero TTS traps, hard floor 7.5/7.8 max 2 rounds) while keeping creative openings flexible via 2 contrasting writer angles judged blind."
-    }
-  ],
-  "channel_pitfall_memory": {
-    "K01": [
-      "一次発言以外の意訳・要約を鍵括弧「…」に絶対入れない（実発言がなければ地の文で語る）",
-      "年号が異なる複数事件（例: 1969年と1971年／1932年事件と1933年判決）を明確に分離する",
-      "字幕に平仮名逃げ（たんがんしょ・きんこ等）を書かず正しい漢字表記＋tts_reading_mapへ分離する",
-      "暗殺犯・当事者を地の文で美化せず『当時の世論では〜とする同情論が広がった』と報道中立性を守る"
-    ],
-    "K05": [
-      "読み上げ480字に免責事項を詰め込み電報調化しない（本文＝4ビート会話、詳細注記＝キャプション分離）",
-      "小の月（6月29日等）の月末前日退職を30日と誤記しない",
-      "協会けんぽ本人負担率は40歳未満約14.1〜14.2%・40歳以上介護保険込み約15.0%で整合させる",
-      "耳で通じない造語・硬語（新職・誤天引き・未調整・賞与要件等）を自然な話し言葉へ直す"
-    ],
-    "K10": [
-      "冒頭5〜10秒に数値レンジ4連発や硬い語（最上部・基底部）を並べるWikipedia朗読禁止（人間サイズ比喩＋詳細レンジはキャプションへ）",
-      "『米〇〇大学』はTTS『こめ』誤読リスクが高いため『アメリカの〇〇大学』へ直す",
-      "字幕の平仮名逃げ（よなぐにじま・せつり等）を禁止し漢字表記＋tts_reading_mapへ分離する"
-    ],
-    "K11": [
-      "英語圏ネタの無自覚な直訳禁止（例：『太平洋から朝日が昇る』は日本の太平洋側では毎朝の日常→『アメリカ大陸西岸の文脈』限定必須）",
-      "経度と真南の通過国（例：NY西経74度の真南はコロンビア・ペルー内陸）をGIS厳密照合する",
-      "『地球儀で見直して』ではなくスマホ地図アプリで今すぐ検証できる導線にする"
-    ],
-    "K12": [
-      "AI自己啓発ワード（静かなSOS・本当の強さとは・弱さではありません連呼）を徹底排除する",
-      "LINE仕様矛盾（『打っては消す＝既読』と『3日未読』の混同）や移動手段の空間破綻（車・電車・玄関混在）を禁止する",
-      "23:30の暗い寝室に寄り添うやさしい『です・ます』調へ全編統一し、本文とキャプションのコメント合図（🌙等）を一致させる"
-    ],
-    "K13": [
-      "5秒以内に会話・衝突へ即突入する（22秒前置き解説を禁止）",
-      "TTSで機械音化する笑い声表記（ふふ…等）を禁止し、三点リーダー『……』は最大3〜4箇所に絞る",
-      "夫の1往復聖人化とシットコム軽口オチを禁止し、小津・是枝調の生活音と後ろ姿・肩越し・手元・湯気で口元を完全回避する"
-    ],
-    "K14": [
-      "TTS致命地雷『たった1つの道が（＝みち誤読）』禁止→『北海道だけで』へ、『1国レベル（一個誤認）』→『国1つ分』へ",
-      "縦長県（東北6県等）の物理形状と面積を混同せず『面積なら丸ごと入る』と明示する",
-      "ネット流行語『バグ』連呼を控え、47都道府県視聴者が地元比較で参加できる1点集中CTAにする"
-    ],
-    "K08": [
-      "兵力内訳（例：関ヶ原南宮山周辺は通説約2.8〜3万名）と冒頭優位表現の自己矛盾ゼロを守る",
-      "『鶴翼の陣』『問い鉄砲』『宰相殿の空弁当』等の後世軍記・伝承と一次史料を誠実に区分する",
-      "難読武将名・地名は正しい漢字表記＋tts_reading_map完全分離を徹底する"
-    ],
-    "K06": [
-      "一次証言に確認できない創作セリフを鍵括弧「…」で断定しない",
-      "ウムラウト等を含む生外国語（Sofort, unverzüglich等）を読み上げ本文に直書きしない（音声は日本語、原語は字幕・テロップのみ）",
-      "終章の定型AI道徳締め（『今も残る見えない壁』等）を排し、具体的な歴史的ジレンマで締める"
-    ]
-  },
-  "channel_viral_anchors_fewshot": {
-    "K01": {
-      "anchor_9_0": "『現職総理を射殺した犯人に、なぜ死刑はゼロだったのか。全国から届いたのは、減刑嘆願書と、切り落とされた指でした。』（0.0s逆説実録＋1932/1933年号厳格分離＋報道中立性＋NHKアーカイブ調、Gate 2実測8.5点・AI臭2.2）",
-      "anchor_5_0": "『1972年の沖縄返還の裏には密約がありました…』（新聞要約調＋意訳を「…」に入れる＋異なる年の密約を混同、3s維持65%）"
-    },
-    "K05": {
-      "anchor_9_0": "『退職日たった1日差で、ボーナスの社会保険料が約15万円変わります。』（4ビート自然な会話体＋正確な協会けんぽ14〜15%＋FP1詳細早見表をキャプション分離）",
-      "anchor_5_0": "15論点の免責事項を490字に電報調で詰め込む原稿（AI臭6.5）や、通常月で損する罠を隠した釣り動画"
-    },
-    "K10": {
-      "anchor_9_0": "0.0sで視覚的違和感＋人間サイズ比喩（ビル8階分）→人工説→自然地形説で一度落とし→自然派自身も完全否定できない余白で鳥肌反転→1問の鋭い3択CTA",
-      "anchor_5_0": "開始5秒で寸法レンジ4連発＋最上部/基底部のWikipedia朗読、または平仮名逃げ字幕＋中盤教科書調"
-    },
-    "K11": {
-      "anchor_9_0": "『南米の西海岸・チリは、アメリカの東海岸・ニューヨークより東にあります。』（GIS100%正確な赤線縦断＋日本視聴者向け文脈限定＋14カット高速テンポ、Gate 2実測7.8点）",
-      "anchor_5_0": "『太平洋から朝日が昇る場所がある』（日本の太平洋側で毎朝起きる直訳ミス）や『あなたの県では』コピペ事故"
-    },
-    "K12": {
-      "anchor_9_0": "『玄関の鍵を回す前、30秒だけ動けなくなる夜、ありませんか。』（1シーン統一＋リアルな未読LINE仕様＋やさしいです・ます統一＋低負荷『🌙』コメント導線、Gate 2実測7.6点）",
-      "anchor_5_0": "『本当に頭がいい人が論破しない理由』（具体行動ゼロのAI自己啓発ポエム、Save/Cmt 0%・AI臭6.0）"
-    },
-    "K13": {
-      "anchor_9_0": "0.0s即会話『皿洗い、手伝おうか？』『……ねえ、それ手伝うなの？』→夫の一瞬の戸惑い→小津・是枝調の生活音オチ『洗剤、どこだっけ？』『シンクの右。ありがとうね』＋口元回避6カット（Gate 2実測8.1点・Save/Cmt 83%）",
-      "anchor_5_0": "22秒間ダラダラ解説してから初セリフ、同じ寂しさの言い換え重複、AI静止画の口元アップ（Dot 1実測5.38・Save/Cmt 0%）"
-    },
-    "K14": {
-      "anchor_9_0": "『北海道を本州にそのままスライドすると、面積なら東北6県が丸ごと入ってお釣りが来ます。』＋函館〜根室vs東京〜大阪＋オーストリア比較＋東京約38個/香川約44個の47都道府県CTA（Gate 2実測7.9点）",
-      "anchor_5_0": "『たった1つの道が（＝みち誤読）』地雷や『バグ』連呼、形状と面積の混同"
-    },
-    "K08": {
-      "anchor_9_0": "『関ヶ原の立体地形図を見ると、徳川家康は三方を山に囲まれた袋小路にいます…実は西軍の主力約3万人は一度も刀を抜かなかった』（5章3D地形図連動＋一次史料と伝承の誠実な切り分け＋脇坂4隊明記、Gate 2実測7.9点・AI臭2.7）",
-      "anchor_5_0": "14秒の教科書前置き紹介＋俗説の無批判断定＋兵力内訳の自己矛盾"
-    },
-    "K06": {
-      "anchor_9_0": "『28年間、東西を裂き続けた155キロのベルリンの壁は、1人の官僚の読み間違いからわずか4時間33分で崩れ落ちました。』（18:57→21:20→23:30の緊迫5章＋実証言のみ引用＋越権か現場責任かの歴史ジレンマ、Gate 2実測8.1点・AI臭2.6）",
-      "anchor_5_0": "創作セリフの鍵括弧断定＋生外国語TTS事故＋『今も残る見えない壁』の定型AI道徳締め"
-    }
-  },
-  "persona_calibration": {
-    "k01_sato_kenichi": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.23 across n=2)"
-    },
-    "k01_watanabe_kazuko": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.34 across n=2)"
-    },
-    "k01_mori_ryota": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K01 casual 0.8s scroller" },
-    "k01_ishida_masaru": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K01 critical fact-checker" },
-    "k05_takahashi_yuji": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 core fan" },
-    "k05_nakano_ayumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 core fan" },
-    "k05_endo_kaito": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 casual scroller" },
-    "k05_kato_shingo": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K05 FP1 tax fact-checker" },
-    "k10_tanaka_daisuke": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.42 across n=4)"
-    },
-    "k10_suzuki_hina": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.20 across n=2)"
-    },
-    "k10_nakamura_shota": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.06 across n=3)"
-    },
-    "k10_okada_tomoya": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K10 archaeology fact-checker" },
-    "k11_aoki_ren": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 core fan" },
-    "k11_yamamoto_koji": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.85 across n=3)"
-    },
-    "k11_hayashi_mia": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 casual scroller" },
-    "k11_fukuda_kenji": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K11 GIS map police" },
-    "k12_takahashi_misaki": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.33 across n=3)"
-    },
-    "k12_kobayashi_naomi": {
-      "weight": 1.0,
-      "score_bias_offset": 0.0,
-      "notes": "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.36 across n=2)"
-    },
-    "k12_saito_yuna": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K12 casual aesthetic scroller" },
-    "k12_miura_kaho": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K12 clinical psychologist" },
-    "k13_matsumoto_keiko": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 core fan" },
-    "k13_watanabe_haruo": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 core fan" },
-    "k13_kubo_shiori": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 casual scroller" },
-    "k13_ohashi_naoko": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K13 proofreader" },
-    "k14_sasaki_daiki": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 core fan" },
-    "k14_inoue_takumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 core fan" },
-    "k14_yamada_kenta": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 casual scroller" },
-    "k14_kobayashi_tetsu": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K14 terrain fact-checker" },
-    "k08_takeda_hiroshi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 core fan" },
-    "k08_nakajima_yumi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 core fan" },
-    "k08_ogawa_sho": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 casual scroller" },
-    "k08_shimizu_akira": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K08 Long 16:9 history teacher" },
-    "k06_fujita_koichi": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 core fan" },
-    "k06_kurokawa_sota": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 core fan" },
-    "k06_suzuki_haruka": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 casual scroller" },
-    "k06_morimoto_ryu": { "weight": 1.0, "score_bias_offset": 0.0, "notes": "v7.0 K06 Long 16:9 military historian" },
-    "director_k01_kuroda": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K01 Specialist Director" },
-    "director_k05_morishita": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K05 Specialist Director" },
-    "director_k10_kamiya": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K10 Specialist Director" },
-    "director_k11_hayakawa": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K11 Specialist Director" },
-    "director_k12_shiraishi": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K12 Specialist Director" },
-    "director_k13_fujimoto": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K13 Specialist Director" },
-    "director_k14_yoshimura": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K14 Specialist Director" },
-    "director_k08_nishimura": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K08 Long 16:9 Showrunner" },
-    "director_k06_takayanagi": { "weight": 1.35, "score_bias_offset": 0.0, "notes": "K06 Long 16:9 Showrunner" }
-  },
-  "batches": [
-    {
-      "batch_id": "batch_0_2026_12_30",
-      "label": "Đợt 0 (Pre-v5.1 Baseline — 7 kênh Short đăng 30/12/2026)",
-      "engine_version": "Cinema v5.0",
-      "records": [
-        {
-          "issue": 434,
-          "channel": "K01",
-          "slug": "2026-12-31-kenh01-koizumi-2005-yusei-kaisan",
-          "views": 1064,
-          "avg_watch_s": 20.88,
-          "full_watch_pct": 18.4,
-          "hold_3s_pct": 55.0,
-          "likes": 11,
-          "comments": 0,
-          "shares": 2,
-          "saves": 3,
-          "follows": 1,
-          "quality_flags": []
-        },
-        {
-          "issue": 436,
-          "channel": "K10",
-          "slug": "2026-12-31-kenh10-nintoku-tennouryou-kinsokuchi",
-          "views": 165,
-          "avg_watch_s": 14.67,
-          "full_watch_pct": 11.5,
-          "hold_3s_pct": 35.0,
-          "likes": 0,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": [
-            "背景のノイズを減らす"
-          ]
-        },
-        {
-          "issue": 437,
-          "channel": "K11",
-          "slug": "2026-12-31-kenh11-sekai-chizu-nihon-europe-russia",
-          "views": 325,
-          "avg_watch_s": 8.84,
-          "full_watch_pct": 3.6,
-          "hold_3s_pct": 41.0,
-          "likes": 1,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": []
-        },
-        {
-          "issue": 440,
-          "channel": "K14",
-          "slug": "2026-12-31-kenh14-iwate-1to3ken-kyodai-menseki",
-          "views": 126,
-          "avg_watch_s": 7.89,
-          "full_watch_pct": 3.2,
-          "hold_3s_pct": 28.0,
-          "likes": 1,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": []
-        },
-        {
-          "issue": 438,
-          "channel": "K12",
-          "slug": "2026-12-31-kenh12-yasashii-hito-totsuzen-inakunaru",
-          "views": 71,
-          "avg_watch_s": 5.3,
-          "full_watch_pct": 2.2,
-          "hold_3s_pct": 26.0,
-          "likes": 1,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": []
-        },
-        {
-          "issue": 435,
-          "channel": "K05",
-          "slug": "2026-12-31-kenh05-shoukyuu-100man-850man-kabe",
-          "views": 136,
-          "avg_watch_s": 3.42,
-          "full_watch_pct": 1.5,
-          "hold_3s_pct": 18.0,
-          "likes": 2,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": []
-        },
-        {
-          "issue": 439,
-          "channel": "K13",
-          "slug": "2026-12-31-kenh13-fuufu-tanin-nichijou-zatsudan",
-          "views": 111,
-          "avg_watch_s": 3.15,
-          "full_watch_pct": 0.8,
-          "hold_3s_pct": 16.0,
-          "likes": 5,
-          "comments": 0,
-          "shares": 0,
-          "saves": 0,
-          "follows": 0,
-          "quality_flags": []
-        }
-      ]
-    }
-  ],
-  "backtest_history": [
-    {
-      "date": "2026-12-31",
-      "batch_id": "batch_0_2026_12_30",
-      "mode": "100% Blind Multimodal (video.mp4 frames+audio + cover + script + caption)",
-      "spearman_rho_score_vs_retention": 0.8214,
-      "spearman_rho_watch_vs_retention": 0.75,
-      "top1_hit": true,
-      "flaw_recall_pct": 100.0,
-      "avg_watch_mae_s": 3.88,
-      "hold_3s_mae_pct": 15.6
-    }
-  ]
+    "schema_version":  "7.0",
+    "system_name":  "Tokyo Studio v7.0 — 9-Channel Frozen Standard (9 Niche Directors + 36 Niche Japanese Personas = 45 Agents)",
+    "process_freeze":  {
+                           "status":  "FROZEN_FOR_3_BATCHES",
+                           "target_real_batches":  3,
+                           "target_real_videos":  27,
+                           "canonical_spec":  "docs/QUY-TRINH-9-KENH-CHUAN.md",
+                           "only_mutable_store":  "docs/CALIBRATION-MEMORY.json"
+                       },
+    "updated_at":  "2027-01-01",
+    "script_gate_floors":  {
+                               "short_9x16":  {
+                                                  "winner_avg_min":  7.5,
+                                                  "max_ai_smell":  3.5,
+                                                  "min_save_or_comment_out_of_6":  3,
+                                                  "max_rewrite_rounds":  2,
+                                                  "action_on_round2_fail":  "SWAP_TOPIC_TO_GATE_1"
+                                              },
+                               "long_16x9":  {
+                                                 "winner_avg_min":  7.8,
+                                                 "max_ai_smell":  3.0,
+                                                 "min_save_or_comment_out_of_6":  3,
+                                                 "max_rewrite_rounds":  2,
+                                                 "action_on_round2_fail":  "SWAP_TOPIC_TO_GATE_1"
+                                             }
+                           },
+    "pass_thresholds":  {
+                            "short_9x16":  {
+                                               "median_overall_score_min":  7.8,
+                                               "director_score_min":  7.5,
+                                               "watch_past_3s_rate_min":  0.75,
+                                               "predicted_avg_watch_s_min":  18.0,
+                                               "organic_comment_or_save_rate_min":  0.4,
+                                               "max_ai_smell_score":  3.5,
+                                               "max_critical_audio_visual_flags":  0
+                                           },
+                            "long_16x9":  {
+                                              "median_overall_score_min":  8.0,
+                                              "director_score_min":  7.8,
+                                              "watch_past_15s_rate_min":  0.75,
+                                              "predicted_avg_watch_s_min":  120.0,
+                                              "organic_comment_or_save_rate_min":  0.45,
+                                              "max_ai_smell_score":  3.0,
+                                              "max_critical_audio_visual_flags":  0
+                                          }
+                        },
+    "empirical_laws":  [
+                           {
+                               "id":  "LAW-01-AUDIO-NOISE-FLAG",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K10",
+                               "observation":  "#436 Nintoku achieved #2 retention (14.67s avg, 11.5% full watch) yet stalled at 165 views with 0 likes because TikTok Quality Advisor flagged \u0027背景のノイズを減らす\u0027 due to noisy dark drone BGM bed.",
+                               "rule":  "Any audible hiss/hum/drone competing with voice or calibrated PCM Speech-to-Bed SNR05 \u003c 13.0 dB or integrated loudness outside [-17.5, -12.0] LUFS or True Peak \u003e -0.5 dBTP is an automatic CRITICAL REJECT."
+                           },
+                           {
+                               "id":  "LAW-02-FRAME0-MOTION",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K14",
+                               "observation":  "#440 Iwate plunged at 0:01 because map drag started at span[0]=0.16 (1.3s dead static freeze) and cross_section showed an unlabeled bare triangle.",
+                               "rule":  "Frame-0 visual motion (t=0.04s-\u003e0.60s pixel delta) MUST be \u003e= 0.85 and all charts/cross-sections MUST carry native Japanese unit/peak labels."
+                           },
+                           {
+                               "id":  "LAW-03-MOBILE-35PCT-LEGIBILITY",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K05",
+                               "observation":  "#435 850-man tax wall plunged at 0:02 (3.42s avg, 1.5% full) because cover text was tiny 50px floating in white void and law banner rendered white text on white background.",
+                               "rule":  "Headline must read instantly at 35% mobile thumbnail scale with high contrast (\u003e= 70px cover or bold crimson pill); any washed-out or same-color text-on-background is CRITICAL REJECT."
+                           },
+                           {
+                               "id":  "LAW-04-SCENE1-CLUTTER-AND-GLOOM",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K13",
+                               "observation":  "#439 Fuufu achieved 4.5% like rate (5 likes/111 views — strongest emotional resonance!) yet died at 3.15s avg (0.8% full) because Scene 1 stacked 3 colliding text blocks and all 16 scenes were murky dark.",
+                               "rule":  "Zero overlapping/triple-stacked text blocks in Scene 1; warm readable midtones (mean luma \u003e= 95 for family/healing genres); protect emotional hook clarity in first 2.0s."
+                           },
+                           {
+                               "id":  "LAW-05-BLOAT-AND-WASHED-SUBS",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K12",
+                               "observation":  "#438 Yasashii Hito stalled at 71 views / 5.30s avg (26% @ 0:03) due to a 3.8s static book opener, 50px washed subtitles with fade blink, and bloated 79s runtime.",
+                               "rule":  "Shorts must target 60-69s tight pacing, subtitles \u003e= 60px with feathered contrast scrim, and zero static book/title holds \u003e 2.2s."
+                           },
+                           {
+                               "id":  "LAW-06-NATIVE-CAPTION-CLEAN",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K11",
+                               "observation":  "#437 World Map held 41% @ 0:03 (325 views) but leaked copy-pasted \u0027あなたの県では\u0027 caption from Japan prefecture template and slowed down mid-video.",
+                               "rule":  "Captions must match exact channel scope (zero \u0027あなたの県では\u0027 on world maps, zero credits.txt bot-text, 4-6 native JP hashtags + debate question)."
+                           },
+                           {
+                               "id":  "LAW-07-FACE-CONFLICT-WINNER",
+                               "source_batch":  "batch_0_2026_12_30",
+                               "channel":  "K01",
+                               "observation":  "#434 Koizumi 2005 led all 7 channels (1,064 views, 20.88s avg, 18.4% full, 55% @ 0:02, 11 likes, 3 saves, 2 shares, +1 follow) via instant close-up real face + red era badge + conflict hook + crisp voice.",
+                               "rule":  "Real human face / immediate visual subject + clear red anchor badge + conflict-first sentence at 0.0s is the proven retention baseline."
+                           },
+                           {
+                               "id":  "LAW-08-TTS-HOMOPHONE-AND-TYPO-GUARD",
+                               "source_batch":  "batch_0_2026_12_30_blind_backtest",
+                               "channel":  "ALL",
+                               "observation":  "Blind Japanese audio listen-back uncovered catastrophic TTS misreadings \u0026 typos missed by text checks: K10 0:05 \u0027巨大墓だ\u0027-\u003e\u0027きょだいバカだ\u0027 (0 likes!), K01 0:24 \u0027島村農水大臣\u0027-\u003e\u0027しまむらの薄い大臣\u0027 + typo \u0027罷権\u0027, K14 0:21 \u0027人口は約\u0027-\u003e\u0027じんこう はやく\u0027, K13 0:36 subtitle typo \u0027無駄だ\u0027-\u003e\u0027無職だ\u0027.",
+                               "rule":  "Every rendered MP4 MUST pass multimodal Japanese audio listen-back before upload; in kana \u0027say\u0027 fields, always separate particles before やく (\u0027じんこうは、やく\u0027), avoid ambiguous compound kanji (\u0027巨大な墓だ\u0027), and proofread every subtitle against script."
+                           },
+                           {
+                               "id":  "LAW-09-K12-VOICE-MATURITY",
+                               "source_batch":  "batch_0_2026_12_30_blind_backtest",
+                               "channel":  "K12",
+                               "observation":  "All 3 blind Japanese female personas (23F, 38F, 56F) + Director Kuroda flagged that high-pitched (~360Hz) anime-girl TTS clashed with mature adult human-relationship essays.",
+                               "rule":  "Verify voice warmth/maturity for K12 adult essays via multimodal Japanese audio review; avoid juvenile high-pitched squeak on serious adult psychology themes."
+                           },
+                           {
+                               "id":  "LAW-10-K05-ZERO-SUBTITLE-BLACKOUT",
+                               "source_batch":  "batch_0_2026_12_30_blind_backtest",
+                               "channel":  "K05",
+                               "observation":  "Blind audit caught \u003e25s of missing spoken subtitles whenever chapter banners appeared on K05, blinding muted commuter viewers on Japanese trains.",
+                               "rule":  "Never suppress narration subtitles during section banners; keep core Yen/% figures visible for muted mobile viewers."
+                           },
+                           {
+                               "id":  "LAW-11-PCM-SNR05-GATE",
+                               "source_batch":  "batch_0_2026_12_30_blind_backtest",
+                               "channel":  "ALL",
+                               "observation":  "Calibrated 5th-percentile PCM Speech-to-Bed SNR cleanly separated old Cinema v5.0 noisy mixes (5.9-11.0 dB) from Cinema v5.1 Broadcast -14.5 LUFS (16.2 dB).",
+                               "rule":  "Objective preflight enforces SNR05 \u003e= 13.0 dB alongside [-17.5, -12.0] LUFS and TP \u003c= -0.5 dBTP."
+                           },
+                           {
+                               "id":  "LAW-12-ANTI-PATCH-OVERLOAD",
+                               "source_batch":  "batch_2_2027_01_01_gate2_live_test",
+                               "channel":  "ALL",
+                               "observation":  "Cramming 10+ legal/spec footnotes from Fact-Checker into 490 spoken chars turned K05 (6.9-\u003e5.6) and K10 (6.2-\u003e6.9) into telegraphic/Wikipedia dumps with high AI smell (4.8-6.5).",
+                               "rule":  "Split every Gate 2/5 revision into Bucket A (spoken body fixes: max 3-4 natural human beats, core accuracy \u0026 TTS safety only) vs Bucket B (caption/card footnotes: detailed legal caveats, exact dimension ranges, secondary exceptions). Director holds Anti-Wikipedia veto."
+                           },
+                           {
+                               "id":  "LAW-13-NEGATIVE-GUARDRAILS-ONLY",
+                               "source_batch":  "batch_2_2027_01_01_gate2_live_test",
+                               "channel":  "ALL",
+                               "observation":  "Rigid positive creative templates (e.g. forcing every K01 opener to use \u0027「…」\u0027) caused AI to fabricate paraphrased quotes inside quotation marks.",
+                               "rule":  "Lock ONLY negative error guardrails (zero fabricated quotes/years, zero childish hiragana subtitle escapes, zero TTS traps, hard floor 7.5/7.8 max 2 rounds) while keeping creative openings flexible via 2 contrasting writer angles judged blind."
+                           },
+                           {
+                               "id":  "LAW-14-AIVIS-OUTER-QUOTE-STUTTER",
+                               "source_batch":  "v83_multi_engine_live_smoke_2027_01_01",
+                               "channel":  "K13",
+                               "observation":  "Live 60fps 2-voice K13 otona MP4 listen-back caught AivisSpeech (Style-Bert-VITS2 阿井田 茂/Calm) repeating the opening word (「なんだ急に。茶葉くらいしか出せんぞ」 -\u003e 「なんだ……なんだ急に」) because outer dialogue quotes kept bracket depth=1 across the internal period.",
+                               "rule":  "Unwrap outer enclosing dialogue quotes (「…。」 / 『…。』) before depth-0 atomic sentence splitting in news/voice.py (_split_aivis_sentences) so multi-sentence dialogue lines always synthesize one sentence per /audio_query call."
+                           },
+                           {
+                               "id":  "LAW-15-OPENCV5-YUNET-THREAD-LOCK",
+                               "source_batch":  "v83_multi_engine_live_smoke_2027_01_01",
+                               "channel":  "ALL",
+                               "observation":  "Multi-still K12 kotoba Cloud render crashed in post_render_gate.py ThreadPoolExecutor with OpenCV 5.0.0 forwardGraph (-215:Assertion failed buf.shape() == m.shape()) because shared cv2.FaceDetectorYN is not thread-safe.",
+                               "rule":  "Serialize shared cv2.FaceDetectorYN setInputSize+detect calls behind a module threading.Lock() in news/faces.py across all multi-threaded callers."
+                           }
+                       ],
+    "channel_pitfall_memory":  {
+                                   "K01":  [
+                                               "一次発言以外の意訳・要約を鍵括弧「…」に絶対入れない（実発言がなければ地の文で語る）",
+                                               "年号が異なる複数事件（例: 1969年と1971年／1932年事件と1933年判決）を明確に分離する",
+                                               "字幕に平仮名逃げ（たんがんしょ・きんこ等）を書かず正しい漢字表記＋tts_reading_mapへ分離する",
+                                               "暗殺犯・当事者を地の文で美化せず『当時の世論では〜とする同情論が広がった』と報道中立性を守る"
+                                           ],
+                                   "K05":  [
+                                               "読み上げ480字に免責事項を詰め込み電報調化しない（本文＝4ビート会話、詳細注記＝キャプション分離）",
+                                               "小の月（6月29日等）の月末前日退職を30日と誤記しない",
+                                               "協会けんぽ本人負担率は40歳未満約14.1〜14.2%・40歳以上介護保険込み約15.0%で整合させる",
+                                               "耳で通じない造語・硬語（新職・誤天引き・未調整・賞与要件等）を自然な話し言葉へ直す"
+                                           ],
+                                   "K10":  [
+                                               "冒頭5〜10秒に数値レンジ4連発や硬い語（最上部・基底部）を並べるWikipedia朗読禁止（人間サイズ比喩＋詳細レンジはキャプションへ）",
+                                               "『米〇〇大学』はTTS『こめ』誤読リスクが高いため『アメリカの〇〇大学』へ直す",
+                                               "字幕の平仮名逃げ（よなぐにじま・せつり等）を禁止し漢字表記＋tts_reading_mapへ分離する"
+                                           ],
+                                   "K11":  [
+                                               "英語圏ネタの無自覚な直訳禁止（例：『太平洋から朝日が昇る』は日本の太平洋側では毎朝の日常→『アメリカ大陸西岸の文脈』限定必須）",
+                                               "経度と真南の通過国（例：NY西経74度の真南はコロンビア・ペルー内陸）をGIS厳密照合する",
+                                               "『地球儀で見直して』ではなくスマホ地図アプリで今すぐ検証できる導線にする"
+                                           ],
+                                   "K12":  [
+                                               "AI自己啓発ワード（静かなSOS・本当の強さとは・弱さではありません連呼）を徹底排除する",
+                                               "LINE仕様矛盾（『打っては消す＝既読』と『3日未読』の混同）や移動手段の空間破綻（車・電車・玄関混在）を禁止する",
+                                               "23:30の暗い寝室に寄り添うやさしい『です・ます』調へ全編統一し、本文とキャプションのコメント合図（🌙等）を一致させる"
+                                           ],
+                                   "K13":  [
+                                               "5秒以内に会話・衝突へ即突入する（22秒前置き解説を禁止）",
+                                               "TTSで機械音化する笑い声表記（ふふ…等）を禁止し、三点リーダー『……』は最大3〜4箇所に絞る",
+                                               "夫の1往復聖人化とシットコム軽口オチを禁止し、小津・是枝調の生活音と後ろ姿・肩越し・手元・湯気で口元を完全回避する"
+                                           ],
+                                   "K14":  [
+                                               "TTS致命地雷『たった1つの道が（＝みち誤読）』禁止→『北海道だけで』へ、『1国レベル（一個誤認）』→『国1つ分』へ",
+                                               "縦長県（東北6県等）の物理形状と面積を混同せず『面積なら丸ごと入る』と明示する",
+                                               "ネット流行語『バグ』連呼を控え、47都道府県視聴者が地元比較で参加できる1点集中CTAにする"
+                                           ],
+                                   "K08":  [
+                                               "兵力内訳（例：関ヶ原南宮山周辺は通説約2.8〜3万名）と冒頭優位表現の自己矛盾ゼロを守る",
+                                               "『鶴翼の陣』『問い鉄砲』『宰相殿の空弁当』等の後世軍記・伝承と一次史料を誠実に区分する",
+                                               "難読武将名・地名は正しい漢字表記＋tts_reading_map完全分離を徹底する"
+                                           ],
+                                   "K06":  [
+                                               "一次証言に確認できない創作セリフを鍵括弧「…」で断定しない",
+                                               "ウムラウト等を含む生外国語（Sofort, unverzüglich等）を読み上げ本文に直書きしない（音声は日本語、原語は字幕・テロップのみ）",
+                                               "終章の定型AI道徳締め（『今も残る見えない壁』等）を排し、具体的な歴史的ジレンマで締める"
+                                           ]
+                               },
+    "channel_viral_anchors_fewshot":  {
+                                          "K01":  {
+                                                      "anchor_9_0":  "『新元号の発表まで残り8時間、二つの有力案が思わぬ一文字で消えました。』（1989年1月7日6:33→13:00電話遮断懇談会→20分決着→14:36発表の秒読み実録＋英字エム/ティー/エス/エイチ完全カナ化＋Bucket B考案者分離、Method D+盲検9.20点）",
+                                                      "anchor_5_0":  "『1972年の沖縄返還の裏には密約がありました…』（新聞要約調＋意訳を「…」に入れる＋異なる年の密約を混同、3s維持65%）"
+                                                  },
+                                          "K05":  {
+                                                      "anchor_9_0":  "『同じ世帯年収1000万円でも、稼ぎ方で手取りが年51万円変わります。』（片働き725万vs共働き776万＝家族旅行丸ごと1回分・10年510万差＋税率10%→20%倍増＆給与所得控除195万上限頭打ちvs288万＋試算条件Bucket B分離、Method D+盲検9.15点）",
+                                                      "anchor_5_0":  "15論点の免責事項を490字に電報調で詰め込む原稿（AI臭6.5）や、通常月で損する罠を隠した釣り動画"
+                                                  },
+                                          "K10":  {
+                                                      "anchor_9_0":  "『超高層ビル街・大手町の将門塚は、占領軍の重機さえ消せなかった。』（1923年大蔵省仮庁舎と1928年鎮魂碑＋戦後ブルドーザー横転→工事環境と神田明神陳情で一度冷静に落とし→令和の隣接オフィスが今も塚へ背を向けぬ机配置で鳥肌反転、Method D+盲検9.20点）",
+                                                      "anchor_5_0":  "開始5秒で寸法レンジ4連発＋最上部/基底部のWikipedia朗読、または平仮名逃げ字幕＋中盤教科書調"
+                                                  },
+                                          "K11":  {
+                                                      "anchor_9_0":  "『細長すぎる国チリは南北4300キロ、日本も欧州も軽々と突き抜けます。』（平均幅175km/最狭90km→宗谷岬起点でフィリピン・セブ島到達→北欧ノルウェー南部から地中海を越えサハラ砂漠到達→メルカトル錯覚＋標高6000mアンデス壁と太平洋航路の因果、Method D+盲検9.12点）",
+                                                      "anchor_5_0":  "『太平洋から朝日が昇る場所がある』（日本の太平洋側で毎朝起きる直訳ミス）や『あなたの県では』コピペ事故"
+                                                  },
+                                          "K12":  {
+                                                      "anchor_9_0":  "『自分の夜を削って引き受けた頼み事ほど、相手は翌日には忘れています。』（23:30の灯りを落とした一室へ全14文を100%空間ロック＋説教・心理学用語ゼロ＋『一度持ち帰りますね』のひと呼吸＋低負荷『🌙』合図、Method D+盲検9.35点）",
+                                                      "anchor_5_0":  "『本当に頭がいい人が論破しない理由』（具体行動ゼロのAI自己啓発ポエム、Save/Cmt 0%・AI臭6.0）"
+                                                  },
+                                          "K13":  {
+                                                      "anchor_9_0":  "0.0s即父娘掛け合い『[父]「このみかん、箱の底の甘いところだ。向こうで二人で食えよ」』→年2回帰省＝残り50回（百日）の静かな算数→父には残回数を一切言わせず発車直後『袋の底にほうじ茶も入れといたぞ』とだけ電話して切る是枝・小津流引き算＋来月の週末切符予約（Method D+盲検9.42点）",
+                                                      "anchor_5_0":  "22秒間ダラダラ解説してから初セリフ、同じ寂しさの言い換え重複、AI静止画の口元アップ（Dot 1実測5.38・Save/Cmt 0%）"
+                                                  },
+                                          "K14":  {
+                                                      "anchor_9_0":  "『北海道の面積には、九州7県と四国4県が丸ごと入ってまだ余ります。』（面積比較83,424km²vs11県55,585km²＋お釣りで関東8割超と、実寸本州スライド伊勢湾〜福島県沖＆車移動600km超＝東京〜岡山をGIS厳密分離＋岩手5個/東京38個/香川44個CTA、Method D+盲検9.20点）",
+                                                      "anchor_5_0":  "『たった1つの道が（＝みち誤読）』地雷や『バグ』連呼、形状と面積の混同"
+                                                  },
+                                          "K08":  {
+                                                      "anchor_9_0":  "『38隻のロシア大艦隊がわずか2日間で壊滅し、日本の損失は水雷艇3隻に留まりました。ところが決戦直前の1905年5月、バルチック艦隊が7日間も消息を絶ちます。』（空白の7日間と27日正午北上期限＋15対9ノット船底兵站差＋14:05敵前大回頭15分＋昭和大艦巨砲主義への呪縛、全章オープンループ付2178字、Method D+盲検9.40点）",
+                                                      "anchor_5_0":  "14秒の教科書前置き紹介＋俗説の無批判断定＋兵力内訳の自己矛盾"
+                                                  },
+                                          "K06":  {
+                                                      "anchor_9_0":  "『世界経済の3割を握った清帝国は、なぜ4000人の英軍に屈したのか。』（英語新聞と国際法を学んだ知将・林則徐の防備→英軍北上と宮廷パニックによる林則徐追放→奕山の虚偽戦勝報告と喫水2m未満ネメシス号→鎮江・京杭大運河遮断と魏源『海国図志』が幕末日本を救う連鎖、全章オープンループ付2178字、Method D+盲検9.42点）",
+                                                      "anchor_5_0":  "創作セリフの鍵括弧断定＋生外国語TTS事故＋『今も残る見えない壁』の定型AI道徳締め"
+                                                  }
+                                      },
+    "persona_calibration":  {
+                                "k01_sato_kenichi":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.23 across n=2)"
+                                                     },
+                                "k01_watanabe_kazuko":  {
+                                                            "weight":  1.0,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.34 across n=2)"
+                                                        },
+                                "k01_mori_ryota":  {
+                                                       "weight":  1.0,
+                                                       "score_bias_offset":  0.0,
+                                                       "notes":  "v7.0 K01 casual 0.8s scroller"
+                                                   },
+                                "k01_ishida_masaru":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K01 critical fact-checker"
+                                                      },
+                                "k05_takahashi_yuji":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v7.0 K05 core fan"
+                                                       },
+                                "k05_nakano_ayumi":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K05 core fan"
+                                                     },
+                                "k05_endo_kaito":  {
+                                                       "weight":  1.0,
+                                                       "score_bias_offset":  0.0,
+                                                       "notes":  "v7.0 K05 casual scroller"
+                                                   },
+                                "k05_kato_shingo":  {
+                                                        "weight":  1.0,
+                                                        "score_bias_offset":  0.0,
+                                                        "notes":  "v7.0 K05 FP1 tax fact-checker"
+                                                    },
+                                "k10_tanaka_daisuke":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.42 across n=4)"
+                                                       },
+                                "k10_suzuki_hina":  {
+                                                        "weight":  1.0,
+                                                        "score_bias_offset":  0.0,
+                                                        "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-1.20 across n=2)"
+                                                    },
+                                "k10_nakamura_shota":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.06 across n=3)"
+                                                       },
+                                "k10_okada_tomoya":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K10 archaeology fact-checker"
+                                                     },
+                                "k11_aoki_ren":  {
+                                                     "weight":  1.0,
+                                                     "score_bias_offset":  0.0,
+                                                     "notes":  "v7.0 K11 core fan"
+                                                 },
+                                "k11_yamamoto_koji":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=-0.85 across n=3)"
+                                                      },
+                                "k11_hayashi_mia":  {
+                                                        "weight":  1.0,
+                                                        "score_bias_offset":  0.0,
+                                                        "notes":  "v7.0 K11 casual scroller"
+                                                    },
+                                "k11_fukuda_kenji":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K11 GIS map police"
+                                                     },
+                                "k12_takahashi_misaki":  {
+                                                             "weight":  1.0,
+                                                             "score_bias_offset":  0.0,
+                                                             "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.33 across n=3)"
+                                                         },
+                                "k12_kobayashi_naomi":  {
+                                                            "weight":  1.0,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "Calibrated via 2026-12-30 blind multimodal backtest (mean_err=+0.36 across n=2)"
+                                                        },
+                                "k12_saito_yuna":  {
+                                                       "weight":  1.0,
+                                                       "score_bias_offset":  0.0,
+                                                       "notes":  "v7.0 K12 casual aesthetic scroller"
+                                                   },
+                                "k12_miura_kaho":  {
+                                                       "weight":  1.0,
+                                                       "score_bias_offset":  0.0,
+                                                       "notes":  "v7.0 K12 clinical psychologist"
+                                                   },
+                                "k13_matsumoto_keiko":  {
+                                                            "weight":  1.0,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "v7.0 K13 core fan"
+                                                        },
+                                "k13_watanabe_haruo":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v7.0 K13 core fan"
+                                                       },
+                                "k13_kubo_shiori":  {
+                                                        "weight":  1.0,
+                                                        "score_bias_offset":  0.0,
+                                                        "notes":  "v7.0 K13 casual scroller"
+                                                    },
+                                "k13_ohashi_naoko":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K13 proofreader"
+                                                     },
+                                "k14_sasaki_daiki":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K14 core fan"
+                                                     },
+                                "k14_inoue_takumi":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K14 core fan"
+                                                     },
+                                "k14_yamada_kenta":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K14 casual scroller"
+                                                     },
+                                "k14_kobayashi_tetsu":  {
+                                                            "weight":  1.0,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "v7.0 K14 terrain fact-checker"
+                                                        },
+                                "k08_takeda_hiroshi":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v7.0 K08 Long 16:9 core fan"
+                                                       },
+                                "k08_nakajima_yumi":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K08 Long 16:9 core fan"
+                                                      },
+                                "k08_ogawa_sho":  {
+                                                      "weight":  1.0,
+                                                      "score_bias_offset":  0.0,
+                                                      "notes":  "v7.0 K08 Long 16:9 casual scroller"
+                                                  },
+                                "k08_shimizu_akira":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K08 Long 16:9 history teacher"
+                                                      },
+                                "k06_fujita_koichi":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K06 Long 16:9 core fan"
+                                                      },
+                                "k06_kurokawa_sota":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K06 Long 16:9 core fan"
+                                                      },
+                                "k06_suzuki_haruka":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v7.0 K06 Long 16:9 casual scroller"
+                                                      },
+                                "k06_morimoto_ryu":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v7.0 K06 Long 16:9 military historian"
+                                                     },
+                                "director_k01_kuroda":  {
+                                                            "weight":  1.35,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "K01 Specialist Director"
+                                                        },
+                                "director_k05_morishita":  {
+                                                               "weight":  1.35,
+                                                               "score_bias_offset":  0.0,
+                                                               "notes":  "K05 Specialist Director"
+                                                           },
+                                "director_k10_kamiya":  {
+                                                            "weight":  1.35,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "K10 Specialist Director"
+                                                        },
+                                "director_k11_hayakawa":  {
+                                                              "weight":  1.35,
+                                                              "score_bias_offset":  0.0,
+                                                              "notes":  "K11 Specialist Director"
+                                                          },
+                                "director_k12_shiraishi":  {
+                                                               "weight":  1.35,
+                                                               "score_bias_offset":  0.0,
+                                                               "notes":  "K12 Specialist Director"
+                                                           },
+                                "director_k13_fujimoto":  {
+                                                              "weight":  1.35,
+                                                              "score_bias_offset":  0.0,
+                                                              "notes":  "K13 Specialist Director"
+                                                          },
+                                "director_k14_yoshimura":  {
+                                                               "weight":  1.35,
+                                                               "score_bias_offset":  0.0,
+                                                               "notes":  "K14 Specialist Director"
+                                                           },
+                                "director_k08_nishimura":  {
+                                                               "weight":  1.35,
+                                                               "score_bias_offset":  0.0,
+                                                               "notes":  "K08 Long 16:9 Showrunner"
+                                                           },
+                                "director_k06_takayanagi":  {
+                                                                "weight":  1.35,
+                                                                "score_bias_offset":  0.0,
+                                                                "notes":  "K06 Long 16:9 Showrunner"
+                                                            }
+                            },
+    "batches":  [
+                    {
+                        "batch_id":  "batch_0_2026_12_30",
+                        "label":  "Đợt 0 (Pre-v5.1 Baseline — 7 kênh Short đăng 30/12/2026)",
+                        "engine_version":  "Cinema v5.0",
+                        "records":  [
+                                        {
+                                            "issue":  434,
+                                            "channel":  "K01",
+                                            "slug":  "2026-12-31-kenh01-koizumi-2005-yusei-kaisan",
+                                            "views":  1064,
+                                            "avg_watch_s":  20.88,
+                                            "full_watch_pct":  18.4,
+                                            "hold_3s_pct":  55.0,
+                                            "likes":  11,
+                                            "comments":  0,
+                                            "shares":  2,
+                                            "saves":  3,
+                                            "follows":  1,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  436,
+                                            "channel":  "K10",
+                                            "slug":  "2026-12-31-kenh10-nintoku-tennouryou-kinsokuchi",
+                                            "views":  165,
+                                            "avg_watch_s":  14.67,
+                                            "full_watch_pct":  11.5,
+                                            "hold_3s_pct":  35.0,
+                                            "likes":  0,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+                                                                  "背景のノイズを減らす"
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  437,
+                                            "channel":  "K11",
+                                            "slug":  "2026-12-31-kenh11-sekai-chizu-nihon-europe-russia",
+                                            "views":  325,
+                                            "avg_watch_s":  8.84,
+                                            "full_watch_pct":  3.6,
+                                            "hold_3s_pct":  41.0,
+                                            "likes":  1,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  440,
+                                            "channel":  "K14",
+                                            "slug":  "2026-12-31-kenh14-iwate-1to3ken-kyodai-menseki",
+                                            "views":  126,
+                                            "avg_watch_s":  7.89,
+                                            "full_watch_pct":  3.2,
+                                            "hold_3s_pct":  28.0,
+                                            "likes":  1,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  438,
+                                            "channel":  "K12",
+                                            "slug":  "2026-12-31-kenh12-yasashii-hito-totsuzen-inakunaru",
+                                            "views":  71,
+                                            "avg_watch_s":  5.3,
+                                            "full_watch_pct":  2.2,
+                                            "hold_3s_pct":  26.0,
+                                            "likes":  1,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  435,
+                                            "channel":  "K05",
+                                            "slug":  "2026-12-31-kenh05-shoukyuu-100man-850man-kabe",
+                                            "views":  136,
+                                            "avg_watch_s":  3.42,
+                                            "full_watch_pct":  1.5,
+                                            "hold_3s_pct":  18.0,
+                                            "likes":  2,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        },
+                                        {
+                                            "issue":  439,
+                                            "channel":  "K13",
+                                            "slug":  "2026-12-31-kenh13-fuufu-tanin-nichijou-zatsudan",
+                                            "views":  111,
+                                            "avg_watch_s":  3.15,
+                                            "full_watch_pct":  0.8,
+                                            "hold_3s_pct":  16.0,
+                                            "likes":  5,
+                                            "comments":  0,
+                                            "shares":  0,
+                                            "saves":  0,
+                                            "follows":  0,
+                                            "quality_flags":  [
+
+                                                              ]
+                                        }
+                                    ]
+                    }
+                ],
+    "backtest_history":  [
+                             {
+                                 "date":  "2026-12-31",
+                                 "batch_id":  "batch_0_2026_12_30",
+                                 "mode":  "100% Blind Multimodal (video.mp4 frames+audio + cover + script + caption)",
+                                 "spearman_rho_score_vs_retention":  0.8214,
+                                 "spearman_rho_watch_vs_retention":  0.75,
+                                 "top1_hit":  true,
+                                 "flaw_recall_pct":  100.0,
+                                 "avg_watch_mae_s":  3.88,
+                                 "hold_3s_mae_pct":  15.6
+                             }
+                         ]
 }

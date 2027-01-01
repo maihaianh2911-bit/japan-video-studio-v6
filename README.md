@@ -1,8 +1,10 @@
-# Japan Video Studio (`Cinema v8.1.2 + Tokyo Studio v8.2`)
+# Japan Video Studio (`Cinema v8.3 + Tokyo Studio v8.3`)
 
 Kho sản xuất **100% Cloud-First** trên GitHub Actions (`ubuntu-24.04` 4 vCPU / 16 GB RAM) cho **14 Kênh Video Nhật Bản**:
 - **9 Kênh Content Tự Xây (`7 Kênh Short 9:16 @ 60fps` + `2 Kênh Tài Liệu Lịch Sử 16:9 @ 30fps`)**
 - **5 Kênh Reup Bình Luận Khóa Phách (`Transformative Beat-Locked Commentary 9:16`)**
+
+> 🚀 **BẮT ĐẦU PHIÊN MỚI / MÁY MỚI:** Đọc ngay **[`docs/BAN-GIAO-PHIEN-MOI.md`](docs/BAN-GIAO-PHIEN-MOI.md)** và **[`docs/DOT2-V82-CHAMPIONSHIP.md`](docs/DOT2-V82-CHAMPIONSHIP.md)** — toàn bộ **9 kịch bản Đợt 2 (`Mean 9.27/10`)** đã đúc sẵn tại [`data/dot2_v82_championship.json`](data/dot2_v82_championship.json), từ điển TTS **`1.718` từ** đã kiểm chứng thực tế trên đủ **7/7 engine**.
 
 ---
 
@@ -37,21 +39,13 @@ Kho sản xuất **100% Cloud-First** trên GitHub Actions (`ubuntu-24.04` 4 vCP
 
 ---
 
-## 2. Tài Liệu Chuẩn Duy Nhất (`v8.2`)
+## 2. Tài Liệu Chuẩn Duy Nhất (`v8.3`)
 
-1. [`docs/BAN-GIAO-PHIEN-MOI.md`](docs/BAN-GIAO-PHIEN-MOI.md) — Tóm tắt bàn giao phiên mới / chuyển máy mới.
-2. [`AGENTS.md`](AGENTS.md) & [`CLAUDE.md`](CLAUDE.md) — Đặc tả kiến trúc `Cinema v8.1.2 + Tokyo Studio v8.2`.
-3. [`docs/QUY-TRINH-9-KENH-CHUAN.md`](docs/QUY-TRINH-9-KENH-CHUAN.md) — Quy trình 6 cổng (`Gate 1 → Gate 6`) cho 9 kênh tự xây.
-4. [`docs/QUY-TRINH-5-KENH-REUP-CHUAN.md`](docs/QUY-TRINH-5-KENH-REUP-CHUAN.md) — Quy trình cho 5 kênh Reup.
-5. [`DA-LAM.md`](DA-LAM.md) & [`DA-LAM-REUP.md`](DA-LAM-REUP.md) — Sổ chống trùng đề tài.
-6. [`docs/SCORECARD-9-KENH.md`](docs/SCORECARD-9-KENH.md) & [`docs/CALIBRATION-MEMORY.json`](docs/CALIBRATION-MEMORY.json) — Bảng điểm thực chiến & bộ nhớ tự hiệu chuẩn 45 tác tử Nhật.
-7. **Kho dữ liệu chuẩn v8.2 (`data/`):** `tts_user_dict.json` (`1,074` từ), `viral_topic_bank.json` (`90` đề tài), `script_playbooks.json` (`Method D+`), `visual_prompt_bible.json`, `growth_seo_playbook.json`.
-
----
-
-## 3. Vận Hành 100% Cloud-First (GitHub Actions)
-
-- **Kiểm tra & Render 9 kênh:** đẩy kịch bản `stories/<slug>.json` + `captions/<slug>.txt` lên `main` → `.github/workflows/news-video.yml` tự kiểm định, tìm ảnh/dựng 60fps 4 nhân, chạy Gate 4 (`48 kHz` click shield + `freezedetect -60dB` + `-14.5 LUFS`) và lưu lên nhánh `renders` / Releases.
-- **Soi khung hình trước khi render (Gate 3):** chạy `.github/workflows/stills-gate.yml`.
-- **Chuẩn bị proxy & bảng QC (Gate 5):** chạy `.github/workflows/gate5-prep.yml`.
-- **Tải bàn giao 1 lệnh về `Downloads`:** chạy `tools/deliver_batch.ps1`.
+1. [`docs/BAN-GIAO-PHIEN-MOI.md`](docs/BAN-GIAO-PHIEN-MOI.md) — Tóm tắt bàn giao tự động phiên mới / chuyển máy mới.
+2. [`docs/DOT2-V82-CHAMPIONSHIP.md`](docs/DOT2-V82-CHAMPIONSHIP.md) & [`data/dot2_v82_championship.json`](data/dot2_v82_championship.json) — Bộ **9 kịch bản Đợt 2 vô địch (`Mean 9.27/10`)** sẵn sàng biên dịch & render.
+3. [`AGENTS.md`](AGENTS.md) & [`CLAUDE.md`](CLAUDE.md) — Đặc tả kiến trúc `Cinema v8.3 + Tokyo Studio v8.3`.
+4. [`docs/QUY-TRINH-9-KENH-CHUAN.md`](docs/QUY-TRINH-9-KENH-CHUAN.md) — Quy trình 6 cổng (`Gate 1 → Gate 6`) cho 9 kênh tự xây.
+5. [`docs/QUY-TRINH-5-KENH-REUP-CHUAN.md`](docs/QUY-TRINH-5-KENH-REUP-CHUAN.md) — Quy trình cho 5 kênh Reup.
+6. [`DA-LAM.md`](DA-LAM.md) & [`DA-LAM-REUP.md`](DA-LAM-REUP.md) — Sổ chống trùng đề tài.
+7. [`docs/SCORECARD-9-KENH.md`](docs/SCORECARD-9-KENH.md) & [`docs/CALIBRATION-MEMORY.json`](docs/CALIBRATION-MEMORY.json) — Bảng điểm thực chiến & 15 luật thực nghiệm (`LAW-01 → LAW-15`) + 9 chuẩn vàng `Method D+`.
+8. **Kho dữ liệu chuẩn v8.3 (`data/`):** `tts_user_dict.json` (`1,718` từ), `dot2_v82_championship.json` (`9` kịch bản Đợt 2), `viral_topic_bank.json` (`90` đề tài Đợt 3–12), `script_playbooks.json`, `visual_prompt_bible.json`, `growth_seo_playbook.json`.

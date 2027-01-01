@@ -1,24 +1,48 @@
-# 🚀 HỒ SƠ BÀN GIAO PHIÊN MỚI — JAPAN VIDEO STUDIO (`CINEMA v8.1.1 + TOKYO STUDIO v8.2`)
+# 🚀 HỒ SƠ BÀN GIAO TỰ ĐỘNG — JAPAN VIDEO STUDIO (`CINEMA v8.3 + TOKYO STUDIO v8.3`)
 
 > **Ngày cập nhật:** `01/01/2027` · **Kho chính thức:** `https://github.com/maihaianh2911-bit/japan-video-studio-v6` (`branch: main`)
-> **Trạng thái kiểm chứng:** 100% Cloud CI XANH (`cinema_v6_test`, `tokyo_studio_test`, `encode_test` 60fps cả 6 engine Short + 30fps `rekishi`, `post_render_gate`, `rekishi_test`, `reup_test`) + Đã nghiệm thu mẫu render thật **25s 60fps** (`Run #53133786408`, 81 giây render Cloud, Gate 4 `0 lỗi`).
+> **Chỉ thị cho AI phiên mới / máy mới:** Chỉ cần kết nối GitHub vào repo này và đọc file này + [`docs/DOT2-V82-CHAMPIONSHIP.md`](DOT2-V82-CHAMPIONSHIP.md) + [`AGENTS.md`](../AGENTS.md) là nắm trọn **100% bối cảnh, kiến trúc, dữ liệu và bước chạy tiếp theo** mà không cần chủ kênh giải thích lại.
 
 ---
 
-## 1. Môi Trường 100% Cloud-First & Bảo Vệ Máy Cục Bộ
-- **Máy cục bộ:** Windows 10 (`Core i3-12100F`, `16 GB` RAM), **KHÔNG cài local Git/Python/FFmpeg/ONNX** — toàn bộ test, tìm ảnh, kiểm định `stills-gate.yml`, render 4 nhân 60fps và xuất MP4 lên Release chạy trên **GitHub Actions `ubuntu-24.04` (4 vCPU, 16 GB RAM)**, đẩy code bằng PowerShell 5.1 Git Data API (`UTF-8 LF no-BOM`).
-- **Giới hạn đồng thời an toàn RAM:** Gate 2 text `max_concurrent=9`, Gate 3 ảnh `max_concurrent=2`, Gate 5 video `tier="triage"`, `max_concurrent=2` (Short) / `long_max_concurrent=1` (Long `K06/K08`), bật `resume=True`.
-- **Phân quyền:** Hạn mức AI rộng — AI + Hội đồng Nhật chủ động chấm mù, sửa lỗi và chốt kịch bản/âm thanh/hình ảnh đạt chuẩn trước khi bàn giao.
+## 1. Trạng Thái Hiện Tại (`v8.3` — Đã Dọn Sạch Repo, Thử Lửa Đủ 7/7 Engine & Đúc Sẵn 9 Kịch Bản Đợt 2 `9.27/10`)
 
-## 2. Tài Liệu Quy Chuẩn Mới Nhất (`v8.2`)
-- **9 Kênh Content Tự Xây (`Cinema v8.1.1 + Tokyo Studio v8.2`):** [`docs/QUY-TRINH-9-KENH-CHUAN.md`](QUY-TRINH-9-KENH-CHUAN.md), [`AGENTS.md`](../AGENTS.md), [`CLAUDE.md`](../CLAUDE.md), [`docs/SCORECARD-9-KENH.md`](SCORECARD-9-KENH.md), [`docs/CALIBRATION-MEMORY.json`](CALIBRATION-MEMORY.json), [`DA-LAM.md`](../DA-LAM.md).
-- **Kho Dữ Liệu & Công Cụ v8.2:** `data/tts_user_dict.json` (`1,100+` từ), `data/viral_topic_bank.json` (`90` đề tài Đợt 3–12), `data/script_playbooks.json`, `data/visual_prompt_bible.json`, `data/growth_seo_playbook.json`, `tools/script_lint.py`, `tools/visual_prompt_kit.py`, `tools/growth_kit.py`, `tools/compile_story.py`.
-- **5 Kênh Reup Bình Luận (`Reup Studio v1.0`):** [`docs/QUY-TRINH-5-KENH-REUP-CHUAN.md`](QUY-TRINH-5-KENH-REUP-CHUAN.md), [`DA-LAM-REUP.md`](../DA-LAM-REUP.md).
+1. **Repo `main` đã dọn gọn sạch (`~31 MB`, giảm >55% dung lượng rác):**
+   - Đã xóa sạch `40.7 MB` ảnh tạm Đợt 1, 18 JSON/caption Đợt 1 đã hoàn tất (lịch sử chống trùng lưu đầy đủ trong [`DA-LAM.md`](../DA-LAM.md) và điểm số trong [`docs/SCORECARD-9-KENH.md`](SCORECARD-9-KENH.md)), 7 tài liệu cũ thời `v4–v6` dễ gây nhiễu luật, và 13 script local chết.
+   - Vận hành **100% Cloud-First** trên GitHub Actions `ubuntu-24.04` (`4 vCPU, 16 GB RAM`) — máy cục bộ **không cần cài** Git, Python, FFmpeg, ONNX, VOICEVOX hay AivisSpeech.
 
-## 3. Những Gì Đã Nâng Cấp Xong Trước Đợt 2
-- **Cinema v8.1.1 CapCut-Smooth:** 60fps native cho cả 7 kênh Short (`30fps` cho 2 kênh Long), đường cong động lượng liên tục `capcut_curve`, biến đổi `float32` sub-pixel + bản đồ `shift=4`, chuyển cảnh quang học `zoom_whip/whip_pan/film_dissolve`, cắt cảnh bám nhịp thở phụ đề, 4-core sharded Closed-GOP, Stereo M/S + 2-pass linear `-14.5 LUFS`, bộ đo click siêu âm `48 kHz`.
-- **Zero-Misread TTS v8.1.1:** Từ điển `1,100+` thuật ngữ nạp `/import_user_dict`, khóa biên Kanji 2 chữ, tách câu đơn nguyên tử cho AivisSpeech chống lặp tiếng, bảo vệ biến âm số đếm (`8千円`, `3千円`, `800円/600円/300円`), khóa `pitchScale=0.0`.
-- **Script Brain v8.2 (`Method D+`):** Đã kiểm chứng mù trên 12 kịch bản thật (`Method D: 8.58/10` vs `Method C: 8.10` vs `Tự do: 6.95` vs `Luật cứng: 4.15`); khóa cứng Phase 0.5 cắt may riêng từng video + cấm chép nguyên văn brief + cấm khung liệt kê `"理由は大きく3つあります"` + cấm đuôi CTA công nghiệp trên `K01/K06/K08/K12/K13` + mài đọc thành tiếng `音読`.
+2. **Đã thử lửa thực tế MP4 + nghe kiểm chứng đa phương thức trên ĐỦ 7/7 ENGINE (`0 lỗi Gate 4`):**
+   - `K05` (`fushi` 60fps — `Run #53133786408`), `K01` (`magazine` 60fps — `Run #53150655206`), `K10` (`misuteri` 60fps — `Run #53149727669`), `K11/K14` (`chiri` 60fps đa giác `shift=4` — `Run #53149727669`), `K12` (`kotoba` 60fps hạt phim 12Hz + `voicevox:No.7/アナウンス` — `Run #53152540166`), `K13` (`otona` 60fps hội thoại 2 giọng `凛音エル` × `阿井田 茂` — `Run #53152540166`), `K08/K06` (`rekishi` 30fps 16:9 + bìa dọc `cover_9x16.png` + bản đồ 3D + Furigana `ruby` không cần `say` — `Run #53149727669`).
+   - *(Các gói MP4 mẫu vẫn lưu trên nhánh `renders` tại `2027-01-02-test-*`).*
+   - **2 lỗi thực chiến bắt được qua MP4 thật và đã vá vĩnh viễn (`LAW-14` & `LAW-15`):**
+     - `news/voice.py`: Mở ngoặc thoại bao ngoài (`_unwrap_outer_dialogue_quote`) trước khi tách câu đơn AivisSpeech + nâng cache `"8.3.1"` → **diệt 100% lỗi lắp bắp lặp chữ đầu câu thoại nhiều câu** (`「なんだ急に。茶葉くらいしか出せんぞ」`) và chống nuốt âm đầu câu thoại đơn.
+     - `news/faces.py`: Khóa luồng `_LOCK = threading.Lock()` quanh `cv2.FaceDetectorYN` → **diệt 100% lỗi crash đa luồng OpenCV 5.0 `forwardGraph`** khi `post_render_gate.py` kiểm tra nhiều ảnh `stills/`.
 
-## 4. Bước Tiếp Theo
-- Bắt đầu **Đợt 2 (`9` video)** theo đường ray `Cinema v8.1.1 + Tokyo Studio v8.2` (`Gate 1 → Gate 2 Method D+ → Gate 3 Visual Bible & stills-gate.yml → Gate 4 Cloud 60fps Render & 48kHz Shield → Gate 5 Two-Tier Triage → Giao 9 MP4 + Lịch đăng JST/VN + Comment ghim 2 phút`).
+3. **Từ điển phát âm TTS nâng lên `1.718` mục chuẩn Hiragana (`data/tts_user_dict.json`):**
+   - Quét toàn bộ **90 đề tài** trong `data/viral_topic_bank.json` + toàn bộ **9 kịch bản Đợt 2**, nạp trực tiếp qua `/import_user_dict` (14 trường `UserDictWord`) trên cả VOICEVOX 0.26.1 và AivisSpeech 1.3.1 + `_apply_reading_map` dự phòng.
+
+4. **ĐÃ ĐÚC SẴN & KHÓA VALIDATOR TRỌN BỘ 9 KỊCH BẢN ĐỢT 2 (`MEAN 9.27/10` — `Method D+`):**
+   - Đã chạy giải đấu **27 Biên kịch đối kháng (3 góc kể/kênh) + 45 Giám khảo Nhật chấm mù (36 Khán giả + 9 Đạo diễn chuyên kênh) + Biên tập đọc thành tiếng (`音読`)**:
+     - `K01` (`9.20/10`), `K05` (`9.15/10`), `K10` (`9.20/10`), `K11` (`9.12/10`), `K12` (`9.35/10`), `K13` (`9.42/10`), `K14` (`9.20/10`), `K08` (`9.40/10`), `K06` (`9.42/10`).
+   - Lưu đầy đủ kịch bản, caption Bucket B, `tts_reading_map`, comment ghim 2 phút, khung giờ đăng JST/VN và storyboard hình ảnh tại:
+     - File máy đọc (tương thích thẳng `compile_story.py --tournament`): **[`data/dot2_v82_championship.json`](../data/dot2_v82_championship.json)**
+     - File báo cáo đầy đủ: **[`docs/DOT2-V82-CHAMPIONSHIP.md`](DOT2-V82-CHAMPIONSHIP.md)**
+   - Đã khóa cứng bằng **`Check #52` trong `tools/tokyo_studio_test.py`** (chạy Python thật kiểm tra cả 9 kịch bản qua `compile_story → custom.validate() == [] → captions.problems() == [] → script_lint → visual_prompt_kit → growth_kit`).
+
+---
+
+## 2. Việc Cần Làm Ngay Khi Chủ Kênh Ra Lệnh "Làm Đợt 2"
+
+> **KHÔNG cần viết lại kịch bản Gate 2** (trừ khi chủ kênh muốn đổi đề tài). Bộ 9 kịch bản vô địch (`9.27/10`) đã nằm sẵn ở [`data/dot2_v82_championship.json`](../data/dot2_v82_championship.json)!
+
+1. **Bước 1 (Biên dịch 9 kịch bản vô địch sang `stories/` & `captions/` ở `stage: "script"`):**
+   - Dùng `tools/compile_story.py --tournament data/dot2_v82_championship.json --date 2027-01-02 --out-dir .` (hoặc biên dịch trên workflow/script).
+2. **Bước 2 (Gate 3 — Tạo ảnh AI & Tìm ảnh tư liệu thật + Đạo diễn chuyên kênh duyệt ảnh TRƯỚC khi render):**
+   - Ảnh tư liệu thật (`K01, K08, K06` + phần thực tế `K10`): chạy `stage: "find"` hoặc ảnh tư liệu chuẩn Public Domain/Wikimedia + kiểm chứng niên đại.
+   - Ảnh AI chuyên biệt (`K05` tranh châm biếm màu nước không chữ, `K10` dark cinema luma 75–105, `K12` màu nước 23:30 một không gian duy nhất, `K13` phim 35mm Kore-eda/Ozu giấu miệng 100%): tạo theo đúng `visual_storyboard` trong `data/dot2_v82_championship.json` & [`data/visual_prompt_bible.json`](../data/visual_prompt_bible.json).
+   - Bản đồ GIS (`K11` Chile→Châu Âu/Nhật, `K14` Hokkaido→Tây Nhật/Bản đồ 11 tỉnh): cấu hình đa giác cầu `chiri` (lưu ý đặt `map_labels` tránh vùng phụ đề dưới `y=1200..1450`).
+   - Duyệt sạch qua `stills-gate.yml` / `tools/image_qc_workflow.py` (`max_concurrent=2`).
+3. **Bước 3 (Gate 4 — Dựng 9 Video 60fps/30fps trên GitHub Actions):**
+   - Chuyển 9 file sang `stage: "render"` và đẩy lên `main` → `news-video.yml` dựng song song 4 nhân trên Cloud (`0%` CPU máy cục bộ) và vượt khiên hậu kiểm `post_render_gate.py`.
+4. **Bước 4 (Gate 5 — Hội đồng Nhật chấm mù MP4 + Giao hàng 1 lệnh về `Downloads`):**
+   - Chạy `gate5-prep.yml` (`prepare`) → chấm `tools/tokyo_studio_workflow.py` (`tier="triage"`, `max_concurrent=2` Short / `1` Long, `resume=True`) → xuất `qc_board.png` → tải đủ 9 MP4 đặt tên kèm caption sẵn về `Downloads` bằng `tools/deliver_batch.ps1` + ghi sổ `DA-LAM.md` & `SCORECARD-9-KENH.md`.
