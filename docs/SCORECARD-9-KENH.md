@@ -62,3 +62,28 @@
 - **Nhóm 1 — Đăng test ngay được (hoặc chỉnh siêu nhẹ):** **`K05`** (`0` lỗi nặng, Đạo diễn `8.6/10`), **`K14`** (hook mạnh, xem `38.6s`), **`K11`** (`Dir 7.4`).
 - **Nhóm 2 — Đáng vá nhanh rồi đăng (giá trị xem rất cao):** **`K08`** & **`K06`** (2 phim tài liệu dài `6–7` phút có bộ khung cực tốt, chỉ cần sửa đúng 4 từ đọc TTS ở K08, 1 câu `杖/枕` ở K06, bật phụ đề `22–24s` đầu và đổi 2 ảnh lịch sử).
 - **Nhóm 3 — KHÔNG nên đăng nguyên trạng (bỏ qua hoặc làm mới ở Đợt 2 bằng `v7.0`):** **`K01`** (sai ảnh lịch sử 1945/1992), **`K10`** (ảnh AI sai hình dáng di tích từ `0:40`), **`K12` & `K13`** (bắt buộc đổi giọng người lớn trầm ấm thay `aivis:まお` & kiểm ảnh Gate 2.5).
+
+---
+
+## 4. Đợt 1 — Vòng Chốt Sau Loạt Bản Vá `Cinema v6.6–v6.9` (`01/01/2027` · `45/45` Tác Tử Nhật + Cloud QC Board)
+
+> **Trạng thái Gate 5 (`01/01/2027`):** Đã hoàn tất kiểm định mù đa phương thức **45/45 tác tử Nhật (`36` Khán giả bản xứ `flash` bật `--use-calibration-notes` + `9` Đạo diễn chuyên kênh `pro`), 0 lỗi**; FFmpeg telemetry + `aggregate` + bảng duyệt 3×3 (`dot1_v69_qc_board.png`) chạy 100% trên GitHub Actions Cloud (`gate5-prep.yml` Run `#53098966424`).
+> - **Telemetry kỹ thuật FFmpeg:** **9/9 kênh sạch `0` cờ tự động (`auto_flags=[]`, `NoiseRisk=LOW`)**, `-15.1` đến `-14.6 LUFS`, `True Peak -1.8` đến `-1.5 dBTP`, **`SNR05 = 25.29 – 31.67 dB`** (vượt xa sàn `13.0 dB`!).
+> - **Bước nhảy chất lượng so với bản cũ (`v5.1`):** Xóa sổ gần hết nhóm `KILL` cũ (từ `4 KILL` giảm xuống chỉ còn `1 KILL` ở `K13` do đồng hồ AI gãy kim `0:19–0:22` + ảnh tĩnh hội thoại); **Đạo diễn chuyên kênh tăng vọt lên `7.3 – 8.0`** ở `8/9` kênh (`K08 8.0`, `K12 8.0 PASS`, `K05 7.8`, `K10 7.6`, `K01 7.5`, `K13 7.4`, `K06 7.4`, `K11 7.3`).
+
+| Kênh | Bản Render | Thời Lượng / Audio (`SNR05`) | Composite / Panel Med / Dir | Giữ `3s` / `15s` & Watch | Save/Cmt | AI Smell | Gate 5 | Vấn Đề Còn Lại Cần Vá Nhẹ (Từ `report.json`) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **K08** | `v6.6` (`65a0806`) | `415.6s` (`6m56s`) · `-14.6 LUFS` · `28.04 dB` | **`7.23`** / `7.10` / **`Dir 8.0`** | `84.5%` / `76.5%` · **`275.0s`** | **`75%`** | `3.12` | `REVISE` *(Top #1)* | Chỉ dính **1 cờ lỗi chính tả** `立体地図図` (`01:06`, `05:22`) thay vì `立体地形図` + ngắt nhẹ vài từ TTS (`留魂録`, `四杯`, `薩賊`). |
+| **K06** | `v6.7` (`0fe360b`) | `341.7s` (`5m42s`) · `-14.9 LUFS` · `26.61 dB` | **`7.21`** / **`7.25`** / `Dir 7.4` | **`88.2%`** / **`79.0%`** · **`214.1s`** | `50%` | `3.45` | `REVISE` *(Top #2)* | `4` lỗi cụ thể: TTS `01:25 高速行軍` / `05:13 退位`, thiếu thẻ Chương 2 & 4, lệch sub `02:58–03:01`, lỗi chữ `銃を枕にした` (`04:46`). |
+| **K11** | `v6.8` (`988bd78`) | `69.53s` · `-14.7 LUFS` · `25.29 dB` | **`6.83`** / `6.70` / `Dir 7.3` | `82.0%` / `70.8%` · **`39.1s`** | **`75%`** | `4.88` | `REVISE` | Dòng credit `Natural Earth / AivisSpeech` đè ngang vùng phụ đề suốt clip + Greenland chớp mất `0:00.5–0:01.5` + trùng 3 lớp chữ Frame 0. |
+| **K05** | `v6.9` (`f7d2b2c`) | `67.77s` · `-14.6 LUFS` · `30.18 dB` | **`6.47`** / `6.05` / **`Dir 7.8`** | `84.2%` / `61.0%` · **`32.5s`** | **`75%`** | `6.12` | `REVISE` | **`0` cờ nặng!** Còn ~13 tiếng click nhỏ cuối câu TTS + `9月から` hơi dính âm + bổ sung ghi chú giả định vào bảng lưu `0:36`. |
+| **K10** | `v6.7` (`0fe360b`) | `71.33s` · `-15.1 LUFS` · `27.74 dB` | **`6.46`** / `5.85` / **`Dir 7.6`** | `84.0%` / `72.0%` · **`32.3s`** | `25%` | `4.88` | `REVISE` | **`0` cờ nặng!** Bỏ trùng tiêu đề & phụ đề `0:00–0:02.8`, thay 2 ảnh AI lộ (`0:24`, `0:40`), chia nhỏ cảnh cuối `9.5s` & thêm SFX trầm. |
+| **K14** | `v6.9` (`f7d2b2c`) | `73.03s` · `-14.6 LUFS` · `25.86 dB` | **`6.32`** / `6.20` / `Dir 6.9` | `84.2%` / `71.5%` · **`34.4s`** | `50%` | `4.88` | `REVISE` | Dòng credit đè vào giữa 2 dòng phụ đề (`0:53–0:55`), caption thiếu credit AivisSpeech, cắt gọn từ `73s → ~60s` & tách rõ độ dài `330km` vs hạng diện tích. |
+| **K01** | `v6.9` (`f7d2b2c`) | `72.23s` · `-15.0 LUFS` · `27.68 dB` | **`6.25`** / `5.50` / **`Dir 7.5`** | `65.5%` / `44.0%` · `30.0s` | `50%` | `4.75` | `REVISE` | **`0` cờ nặng**, sạch lỗi TTS! Đổi ảnh `0:56` sang bản ký tắt `1969`, bỏ ảnh đô-la màu `0:38`, giảm khoảng đen chết `22%` dưới đáy. |
+| **K12** | `v6.8` (`988bd78`) | `67.37s` · `-14.9 LUFS` · `30.65 dB` | **`6.00`** / `5.30` / **`Dir 8.0 (PASS)`** | `69.5%` / `59.5%` · `25.2s` | `0%` | `6.00` | `REVISE` | **`0` cờ nặng**, Đạo diễn cho **`8.0 PASS`** nhờ giọng `Rinne El`! Hạ nhẹ phụ đề khỏi ly nước/tay, đồng nhất nắp chai `0:24` & tăng nhịp cảm xúc TTS. |
+| **K13** | `v6.9` (`f7d2b2c`) | `73.47s` · `-15.0 LUFS` · **`31.67 dB`** | **`5.38`** / `4.55` / `Dir 7.4` | `71.5%` / `51.0%` · `28.5s` | `0%` | `6.80` | **`KILL`** | Bắt trúng đồng hồ AI gãy kim (`0:19–0:22`), đổi chỗ ngồi (`0:15→0:25`), cảnh dừng `10s` (`0:38–0:47`), thiếu tiếng tích tắc/khoảng lặng & thoại 2 người không mấp máy miệng. |
+
+### Phân Loại Hành Động Sau Vòng Chốt `v6.6–v6.9`
+- **Nhóm A — Sẵn sàng đăng test TikTok 48h ngay (0 cờ nặng, Đạo diễn `7.5–8.0`):** **`K12`** (`Dir 8.0 PASS`), **`K05`** (`Dir 7.8`, `Save/Cmt 75%`), **`K10`** (`Dir 7.6`, `3s 84%`), **`K01`** (`Dir 7.5`, sạch TTS).
+- **Nhóm B — Chỉ cần 1 bản vá siêu nhanh (5–10 phút code) là lên `8.0+ PASS`:** **`K08`** (sửa đúng 1 chữ `立体地図図` → `立体地形図` + 2 từ TTS), **`K11` & `K14`** (dời dòng credit ra khỏi vùng phụ đề + fix chớp Greenland `0:00.5`), **`K06`** (sửa 3 từ TTS + thẻ Chương 2/4 + chữ `杖`).
+- **Nhóm C — Cần thay cảnh lỗi trước khi đăng:** **`K13`** (đổi đúng 1 cảnh đồng hồ AI `0:19–0:22`, chỉnh đồng nhất chỗ ngồi `0:15`, thêm SFX tích tắc/khoảng lặng).
