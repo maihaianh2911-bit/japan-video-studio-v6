@@ -1,0 +1,151 @@
+{
+    "stage":  "find",
+    "date":  "2027-01-02",
+    "style":  "misuteri",
+    "title":  "超高層ビル街でGHQも消せなかった禁足地「将門塚」の謎",
+    "masthead":  "将門塚",
+    "source":  "千代田区教育委員会・将門塚保存会史料・神田明神史料",
+    "source_url":  "https://ja.wikipedia.org/wiki/%E5%B0%86%E9%96%80%E5%A1%9A",
+    "speaker":  "aivis:Shinjou Tomoharu/ノーマル",
+    "voice":  2.4,
+    "pace":  {
+                 "speed":  1.12,
+                 "line_pause":  0.22,
+                 "scene_pause":  0.28
+             },
+    "fx":  {
+               "motion":  true,
+               "depth":  false,
+               "text":  true,
+               "face":  false,
+               "enhance":  true
+           },
+    "keywords":  [
+                     "将門塚",
+                     "禁足地",
+                     "平将門",
+                     "占領軍",
+                     "神田明神"
+                 ],
+    "tts_reading_map":  {
+                            "大手町":  "おおてまち",
+                            "占領軍":  "せんりょうぐん",
+                            "石塚":  "いしづか",
+                            "金融街":  "きんゆうがい",
+                            "一角":  "いっかく",
+                            "禁足地":  "きんそくち",
+                            "将門塚":  "まさかどづか",
+                            "平将門":  "たいらのまさかど",
+                            "祀る":  "まつる",
+                            "関東大震災":  "かんとうだいしんさい",
+                            "直後":  "ちょくご",
+                            "大蔵省":  "おおくらしょう",
+                            "仮庁舎":  "かりちょうしゃ",
+                            "大蔵大臣":  "おおくらだいじん",
+                            "早速整爾":  "はやみせいじ",
+                            "祟り":  "たたり",
+                            "鎮魂碑":  "ちんこんひ",
+                            "建立":  "こんりゅう",
+                            "横転":  "おうてん",
+                            "怨霊":  "おんりょう",
+                            "神田明神":  "かんだみょうじん",
+                            "陳情":  "ちんじょう",
+                            "連合国軍":  "れんごうこくぐん",
+                            "一等地":  "いっとうち",
+                            "佇む":  "たたずむ",
+                            "退けた":  "しりぞけた",
+                            "威光":  "いこう"
+                        },
+    "searches":  [
+                     "wiki:将門塚 =\u003e real photograph of Masakadozuka stone tomb shrine in Otemachi Tokyo",
+                     "wiki:平将門 =\u003e historical Japanese artwork or statue of Taira no Masakado",
+                     "wiki:神田明神 =\u003e photograph of Kanda Myojin Shinto shrine Tokyo",
+                     "wiki:関東大震災 =\u003e 1923 Great Kanto Earthquake Tokyo ruins archival photograph",
+                     "wiki:大手町 (千代田区) =\u003e modern Otemachi Tokyo financial skyscraper skyline",
+                     "wiki:早速整爾 =\u003e archival portrait photograph of Hayami Seiji Japanese Finance Minister 1926",
+                     "Masakado tomb Otemachi Tokyo =\u003e real photograph of Masakado kubizuka monument surrounded by office buildings",
+                     "Occupied Tokyo 1945 GHQ =\u003e archival 1945 post-war Tokyo occupation photograph",
+                     "music:file:stories/media/music/kagaku-scifi-tension.mp3"
+                 ],
+    "music":  {
+                  "pick":  "9-1",
+                  "volume":  0.22
+              },
+    "scenes":  [
+                   {
+                       "label":  "禁足地・将門塚",
+                       "misuteri":  {
+                                        "lead":  "超高層ビル街の禁足地",
+                                        "title":  "将門塚",
+                                        "ruby":  "まさかどづか",
+                                        "hold":  3.2
+                                    },
+                       "lines":  [
+                                     {
+                                         "text":  "超高層ビル街・大手町の将門塚は、占領軍の重機さえ消せなかった。"
+                                     },
+                                     {
+                                         "text":  "金融街の一角に、平安の武将・平将門の首を祀る禁足地が眠っている。"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "1923年・大蔵省仮庁舎",
+                       "lines":  [
+                                     {
+                                         "text":  "1923年の関東大震災の直後、周辺の跡地に大蔵省の仮庁舎が建てられると異変が起きた。"
+                                     },
+                                     {
+                                         "text":  "大蔵大臣の早速整爾ら関係者の急死や負傷が続き、当時の世間で平将門の祟りだと噂された。"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "1928年・鎮魂碑建立",
+                       "lines":  [
+                                     {
+                                         "text":  "事態を重く見た当局は1928年、仮庁舎の一部を取り壊して鎮魂碑を建立している。"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "戦後・占領軍の撤去計画",
+                       "lines":  [
+                                     {
+                                         "text":  "さらに終戦後、占領軍が塚の撤去に乗り出した。"
+                                     },
+                                     {
+                                         "text":  "周辺を接収し、駐車場を造ろうとしたのだ。"
+                                     },
+                                     {
+                                         "text":  "ところが作業中のブルドーザーが突如横転して日本人運転手が亡くなり、現場は凍りついた。"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "史料と神田明神の陳情",
+                       "lines":  [
+                                     {
+                                         "text":  "もっとも史料を辿れば、怨霊の仕業とは断定できない。"
+                                     },
+                                     {
+                                         "text":  "戦後の危うい工事環境と、地元や神田明神の切実な陳情が連合国軍に撤去を断念させたのだ。"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "令和の一等地と机配置",
+                       "lines":  [
+                                     {
+                                         "text":  "だが巨額の再開発が続く令和の今も、一等地に佇むこの塚だけは一歩も動かされていない。"
+                                     },
+                                     {
+                                         "text":  "しかも隣接する高層ビルの社内では、今も塚へ決して背を向けぬよう机が配置されている。"
+                                     },
+                                     {
+                                         "text":  "二つの権力を退けたのは偶然と人々の祈りか、それとも千年眠る平将門の威光だろうか。"
+                                     }
+                                 ]
+                   }
+               ]
+}
