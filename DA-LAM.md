@@ -116,6 +116,7 @@ Kinh tế, thuế, BHXH & toán dòng tiền Yên Nhật thực chiến.
 | 30/12/2026 | なぜ他人が500円払って捨てる「廃タイヤ」の回収業者が、裏で月1000万円も稼ぎ出せるのか？入口と出口で二重に抜く錬金術 | Bóc trần mô hình kinh doanh ngược đời ăn tiền cả hai đầu của ngành thu gom lốp xe phế thải tại Nhật (クロメン｜裏マネー学): đầu vào không tốn tiền nhập hàng mà còn thu phí xử lý 300 yên/chiếc (gom 2 vạn chiếc bỏ túi trước 600 vạn yên), đầu ra tuyển lốp còn hông tốt xuất sang Đông Nam Á – Trung Đông giá 3.000 yên/chiếc, lốp rách băm thành viên nhiên liệu nhiệt cao bán cho nhà máy giấy và rút lõi thép bán phế liệu đạt doanh thu trên 1.000 vạn yên/tháng | #429 | `2026-12-30-kenh05-haitaiya-1000man-ura` |
 | 31/12/2026 | 昇給100万円でも手取りが半分消える残酷な罠！会社員だけを狙い撃ちする「年収850万円の壁」と社会保険30％の算数 | Toán thuế & BHXH Nhật thực chiến (@makotosan1.3): lương tăng 800→900 vạn yên mất gần nửa do BHXH công ty đóng ngầm 15% (tổng 30%), khấu trừ lương chạm trần 195 vạn yên ở mốc 850 vạn yên, thuế 33% và cắt hỗ trợ học phí THPT ở mốc 910 vạn yên đối lập chủ doanh nghiệp trừ chi phí trước thuế | #435 | `2026-12-31-kenh05-shoukyuu-100man-850man-kabe` |
 | 01/01/2027 | 【保存版】4〜6月の残業で年10.8万円損する罠｜7月以降と徹底比較 | Bẫy tăng ca tháng 4–6 bị cố định bậc BHXH cả năm (tăng ~10,8 vạn yên/năm) đối chiếu tăng ca từ tháng 7 trở đi | #2 | `2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana` |
+| 02/01/2027 | 同じ世帯年収1000万円でも手取り年51万円差！片働きと共働きで税金が激変する仕組み | Toán thuế & BHXH Nhật thực chiến (@makotosan1.3): cùng thu nhập hộ 1.000 vạn yên nhưng 1 người kiếm 1.000 vạn (~725 vạn thực nhận) mất hơn 51 vạn yên/năm so với vợ chồng mỗi người 500 vạn (~776 vạn thực nhận) do thuế lũy tiến cá nhân 20% vs 10% và 2 suất khấu trừ lương 288 vạn vs trần 195 vạn | — | `2027-01-02-kenh05-nenshu-1000man-tedori` |
 | Ngày | Chuyện (tiếng Nhật) | Ý chính | Phiếu | Tên kịch bản |
 | --- | --- | --- | --- | --- |
 | 14/12/2026 | 「そなたの首をチョンと切るぞ」童謡『てるてる坊主』から消された3番の歌詞と本当の由来 | Lời 3 bị xóa khỏi sách giáo khoa của đồng dao Teru Teru Bōzu (1921), truyền thuyết nhà sư cầu nắng và lý do không được vẽ mặt búp bê cầu nắng từ đầu | #226 | `2026-12-14-teruteru-bozu-3ban` |
@@ -145,6 +146,7 @@ Bí ẩn lịch sử, cổ vật (`オーパーツ`) & đất cấm (`禁足地`
 | 30/12/2026 | 駅前の大通りにあるのに1000年間誰も入れない…一歩入れば二度と出られない禁足地「八幡の藪知らず」 | Thánh địa cấm bước chân giữa lòng đô thị Nhật Bản: rừng trúc Yawata no Yabushirazu tại thành phố Ichikawa tỉnh Chiba nằm sát mặt đường lớn trước tòa thị chính, rộng chỉ 18m vuông nhìn xuyên qua thấy đường bên kia nhưng suốt hơn 1.000 năm gắn liền truyền thuyết Taira no Masakado không một ai — kể cả thần chức coi đền — dám bước vào cắt một cây trúc đổ | #424 | `2026-12-30-kenh10-yawata-no-yabushirazu-kinsokuchi` |
 | 31/12/2026 | 国の禁足地「仁徳天皇陵」――ピラミッドを超える全長486メートルの巨大古墳と明治5年に封印された黄金の甲冑 | Bí ẩn lịch sử & cấm địa (@yofukashi_misuteri): đại cổ mộ Nintoku-tennō-ryō dài 486m vượt Kim tự tháp Khufu bị cấm xâm nhập và khai quật tới hôm nay, cùng hồ sơ sạt lở buồng đá năm Minh Trị thứ 5 (1872) lộ ra bộ giáp mạ vàng và bát thủy tinh Ba Tư của Thế kỷ trống thứ 4 | #436 | `2026-12-31-kenh10-nintoku-tennouryou-kinsokuchi` |
 | 01/01/2027 | 500トンなのに水に浮く禁足巨石『石の宝殿』なぜ完成寸前で放棄されたのか | Cự thạch cấm 500 tấn Ishi-no-Hōden (đền Ōshiko, Takasago) lơ lửng trên mặt nước, không ghi trong cổ thư và bất động qua động đất 1995 | #3 | `2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo` |
+| 02/01/2027 | 超高層ビル街でGHQも消せなかった禁足地「将門塚」の謎 | Bí ẩn đất cấm Masakadozuka giữa khu tài chính Ōtemachi: từ chuỗi tai biến Bộ Tài chính sau Đại động đất Kantō 1923, sự cố lật xe ủi GHQ sau 1945 đến truyền thống kê bàn làm việc không quay lưng về mộ Taira no Masakado | — | `2027-01-02-kenh10-masakadozuka-otemachi` |
 
 ### Kênh 11 — Bí ẩn Bản đồ Thế giới & Quốc kỳ (`style: "chiri"` `scope: "world"` · `Cinema v5.0`)
 
@@ -162,6 +164,7 @@ Bản đồ vệ tinh thế giới tối, kéo quốc gia tỷ lệ mặt cầu 
 | 30/12/2026 | 日本では普通の持ち物なのに海外の空港で罰金や逮捕になる危険な手荷物3選 | Cảnh báo hải quan & luật lạ thế giới cho du khách từ Nhật: 3 món đồ ở Nhật hoàn toàn bình thường nhưng bỏ vào vali bay ra nước ngoài sẽ bị tịch thu và phạt nặng — quần áo/mũ họa tiết rằn ri ở các quốc đảo Caribe phạt tới 30 vạn yên, mang kẹo cao su vào Singapore phạt trên 10 vạn yên từ sau sự cố kẹt cảm biến cửa tàu điện ngầm MRT năm 1992, và thuốc lá điện tử/nung nóng ở Thái Lan chỉ để tắt nguồn trong túi xách cũng bị phạt tới 50 vạn yên hoặc tạm giữ | #423 | `2026-12-30-kenh11-kaigai-kuukou-bakkin-tenimotsu-3sen` |
 | 31/12/2026 | 世界地図の巨大な面積の錯覚！日本列島をヨーロッパとアメリカに重ね、ロシアを赤道アフリカへ引き下ろす衝撃の真実 | Bản đồ vệ tinh thế giới & 250 quốc kỳ (@nekosukizugi Global): kéo Nhật Bản tỷ lệ diện tích cầu thật đè lên châu Âu (London→Rome 3.000km, 37,8 vạn km² rộng hơn Đức & Anh) và bờ Đông Mỹ, rồi kéo Nga xuống xích đạo châu Phi co nhỏ dưới một nửa do phép chiếu Mercator | #437 | `2026-12-31-kenh11-sekai-chizu-nihon-europe-russia` |
 | 01/01/2027 | 世界地図最大の錯覚！グリーンランドを赤道へ動かすと約14分の1に激縮みする衝撃 | Kéo Greenland (216 vạn km²) về xích đạo châu Phi (3.037 vạn km²) co còn 1/14, nhỏ hơn Brazil & Ấn Độ do phép chiếu Mercator 1569 | #4 | `2027-01-01-kenh11-greenland-africa-mercator-sakkaku` |
+| 02/01/2027 | 細長いチリをヨーロッパへ重ねたら北欧からサハラ砂漠まで貫く衝撃の長さ | Bản đồ vệ tinh thế giới: kéo Chile dài 4.300km (ngang trung bình chỉ ~177km) theo đúng tỉ lệ mặt cầu đè lên Nhật Bản (Sōya→Cebu) và châu Âu (Oslo Na Uy xuyên qua Đức/Ý/Địa Trung Hải tới tận sa mạc Sahara) | — | `2027-01-02-kenh11-chile-europe-sahara` |
 
 ### Kênh 12 — Triết lý Sách mở & Chữa lành (`style: "kotoba"` `@shinrinomado` · `Cinema v5.0`)
 
@@ -187,6 +190,7 @@ Mở trang sách chữ dọc `縦書き` + Anime màu nước tâm lý chữa l�
 | 30/12/2026 | 【悪用厳禁】なぜか頭から離れなくなる…大人が無意識に沼る会話の心理テクニック4選 | Tâm lý học giao tiếp nam nữ trưởng thành (khung kotoba · giọng nữ AivisSpeech まお): 4 kỹ thuật tinh tế khiến đối phương vô thức nhớ mãi không quên — dừng cuộc trò chuyện đúng lúc vui nhất (hiệu ứng Zeigarnik), khéo léo gọi tên 1 lần tạo cảm giác đặc biệt, chia sẻ một điểm yếu nhỏ như bí mật riêng của 2 người và phản hồi đúng cảm xúc thay vì lên lớp đạo lý | #422 | `2026-12-30-kenh12-akuyou-genkin-kaiwajutsu-4sen` |
 | 31/12/2026 | 優しい人ほど、ある日突然いなくなる本当の理由 | Tâm lý chữa lành qua trang sách mở chữ dọc (@shinrinomado × giọng nữ AivisSpeech まお): người luôn cười nói không sao đang âm thầm trừ điểm trong tim qua từng lần bị xem nhẹ cho tới ngày chạm điểm 0 liền lặng lẽ rời đi không một lời trách móc | #438 | `2026-12-31-kenh12-yasashii-hito-totsuzen-inakunaru` |
 | 01/01/2027 | 会議で黙って負けた私が、勝ちでした。本当に頭がいい人が論破しない理由 | Người biết giữ tâm mình không đôi co thắng thua mà chọn im lặng rời cuộc tranh cãi để bảo vệ thời gian và buổi tối bình yên | #5 | `2027-01-01-kenh12-hontou-ni-atama-ga-ii-hito-damaru` |
+| 02/01/2027 | 頼み事を断れない人が、気づかないうちに失っているもの | Tâm lý chữa lành qua trang sách mở chữ dọc (@shinrinomado): người luôn gật đầu nhận việc vì sợ mất lòng đang âm thầm đánh đổi năng lượng cho người thân và tự biến lòng tốt của mình thành điều hiển nhiên | — | `2027-01-02-kenh12-tanomigoto-kotowarenai` |
 
 ### Kênh 13 — Tâm lý Gia đình & Vợ chồng (`style: "otona"` `35mm` · `Cinema v5.0`)
 
@@ -212,6 +216,7 @@ Mở trang sách chữ dọc `縦書き` + Anime màu nước tâm lý chữa l�
 | 30/12/2026 | 一見とても親切に見えて…実は50代から静かに距離を置くべき人の特徴3選 | Tâm lý học ranh giới xã giao tuổi 50+ (khung otona Washi): 3 dấu hiệu nhận diện người bề ngoài tưởng rất tử tế nhưng âm thầm rút cạn sinh lực — mượn cớ lo lắng để mang chuyện thị phi người khác, áp đặt lòng tốt không ai nhờ rồi đòi mang ơn và biến người biết lắng nghe thành bãi rác than vãn 2 tiếng — cùng kỹ thuật giãn khoảng cách êm thấm không đối đầu | #421 | `2026-12-30-kenh13-50dai-kyori-oku-hito-3sen` |
 | 31/12/2026 | 長年連れ添った夫婦が同じ家で「他人」になる本当の分岐点…意味のない日常の雑談に隠された心の合図 | Điện ảnh tả thực 35mm gia đình & vợ chồng trưởng thành Nhật Bản (khung otona Washi): vợ chồng thành người dưng dưới một mái nhà không phải từ trận cãi vã lớn mà từ lúc phớt lờ những câu chuyện phiếm nhỏ nhặt hằng ngày, và vài giây ngẩng mặt lắng nghe giữ ấm mái nhà sau khi con cái ra riêng | #439 | `2026-12-31-kenh13-fuufu-tanin-nichijou-zatsudan` |
 | 01/01/2027 | 20年ぶりに二人きりになった食卓。無言の夜を変えた夫の一言 | Đêm đầu tiên con út ra riêng sau 20 năm: khoảng lặng 90cm bên mâm cơm 2 vợ chồng và câu nói vụng về ấm áp của người chồng (2 giọng) | #6 | `2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri` |
+| 02/01/2027 | 帰省の帰り道、父が毎回「気をつけて」と繰り返す本当の理由 | Điện ảnh 35mm gia đình (2 giọng 凛音エル × 阿井田茂): người cha đứng trên sân ga Shinkansen dúi túi quýt giấy nâu nhắc con đi cẩn thận đến 50 lần và dòng tin nhắn sau khi tàu rời ga khiến con gái 40 tuổi hiểu tình thương kiệm lời | — | `2027-01-02-kenh13-shinkansen-chichi-50kai` |
 | Ngày | Chuyện (tiếng Nhật) | Ý chính | Phiếu | Tên kịch bản |
 | --- | --- | --- | --- | --- |
 | 11/12/2026 | 毎週月曜、僕から500円を奪い続けた鬼教師の話 | Thầy giáo thu 500 yên mỗi thứ Hai, lén gửi tiết kiệm 5.000 yên/tuần cho trò nghèo | #204 | `2026-12-11-sensei-500en` |
@@ -247,6 +252,7 @@ Bản đồ vệ tinh tối 47 tỉnh thành Nhật Bản `@nekosukizugi`.
 | 13/12/2026 | ダ・ヴィンチ「最後の晩餐」から、イエスの足が消えた理由 | Bữa tiệc ly của Leonardo: đôi chân Chúa mất năm 1652 khi tu sĩ khoét cửa | #209 | `2026-12-13-saigo-no-bansan` |
 | 14/12/2026 | ムンク「叫び」の人は、実は叫んでいない | Tiếng thét của Munch: người bịt tai trước tiếng thét thiên nhiên, dòng bút chì 2021, vụ trộm 1994 | #217 | `2026-12-14-sakebi` |
 | 01/01/2027 | 新潟県を太平洋側へ倒すと東京〜大阪手前！？佐渡島も東京23区の約1.4倍だった | Đặt tỉnh Niigata dài ~330km sang bờ Thái Bình Dương kéo từ Tokyo qua Nagoya tới sát Osaka & đảo Sado lớn gấp 1,36 lần 23 quận Tokyo | #7 | `2027-01-01-kenh14-niigata-nagasugi-tokyo-osaka-hikaku` |
+| 02/01/2027 | 北海道の面積に九州7県＋四国4県が丸ごと入ってまだ余る！本州と重ねた衝撃の広さ | Bản đồ vệ tinh 47 tỉnh Nhật Bản: diện tích Hokkaido 83.424 km² (chiếm 22% nước Nhật) nuốt trọn 7 tỉnh Kyushu + 4 tỉnh Shikoku (61.034 km²) mà vẫn dư 22.390 km² (~10 lần Tokyo, 70% Kantō), đặt lên Honshu kéo dài từ vịnh Ise tới ngoài khơi Fukushima và bằng trọn nước Áo | — | `2027-01-02-kenh14-hokkaido-kyushu-shikoku` |
 
 ### Kênh 8 — Bước ngoặt Lịch sử Nhật Bản (`Long-01` `16:9` · `style: "rekishi"` `theme: "nihonshi"`)
 
@@ -257,6 +263,7 @@ Phim tài liệu lịch sử Nhật Bản `16:9` (`7.5–8.5 phút`, `8分でわ
 | 30/12/2026 | 新選組と池田屋事件〜鳥羽・伏見の戦い（デモ） | Bản mẫu visual 16:9 + sa bàn 3D GSI DEM gắn cờ `MAKOTO / KINKI / JP` | demo | `2026-12-30-long01-shinsengumi-demo` |
 | 31/12/2026 | 西南戦争 — 明治を創った英雄・西郷隆盛と最強の薩摩士族3万人は、なぜ農民の徴兵軍に7か月で壊滅したのか（1877） | Phim tài liệu Lịch sử Nhật Bản 16:9 (8分でわかる日本史 · 8 phút + 3 sa bàn địa hình 3D GSI DEM): bi kịch nội chiến cuối cùng 1877 của Saigō Takamori và 3 vạn võ sĩ Satsuma trước thành Kumamoto, 32 vạn viên đạn/ngày ở đèo Tabaruzaka và mạng lưới điện tín – tàu hơi nước của nhà nước cận đại | #441 | `2026-12-31-kenh08-long01-seinan-senso-saigo-1877` |
 | 01/01/2027 | 黒船来航 — なぜたった4隻の黒船が260年の江戸幕府を15年で崩壊させたのか（1853–1868） | Phim tài liệu 8 phút 16:9: 4 chiến hạm Hắc Thuyền của Perry 1853 mở chuỗi sụp đổ 260 năm Mạc phủ Edo chỉ trong 15 năm | #8 | `2027-01-01-kenh08-kurofune-perry-bakumatsu-nihonshi` |
+| 02/01/2027 | 空白の7日間と東郷平八郎の決断｜バルチック艦隊38隻はなぜ対馬海峡で壊滅したのか | Phim tài liệu 8 phút 16:9 (8分でわかる日本史): 7 ngày mất dấu Hạm đội Baltic 38 tàu, bản lĩnh giữ trận địa eo biển Tsushima của Đô đốc Tōgō Heihachirō, cú quay đầu trước mũi địch ~140° lúc 14:05 và lời nguyền chiến thắng hạm pháo hạng nặng 36 năm sau | — | `2027-01-02-kenh08-tsushima-togo-baltic` |
 
 ### Kênh 6 — Đại chiến & Đế chế Thế giới (`Long-02` `16:9` · `style: "rekishi"` `theme: "sekaishi"`)
 
@@ -269,6 +276,7 @@ Phim tài liệu chiến tranh hiện đại & sự sụp đổ các đại đ�
 
 ---
 | 01/01/2027 | ナポレオンのロシア遠征 — なぜ60万人の無敵の大軍はわずか半年で壊滅したのか（1812） | Phim tài liệu 8 phút 16:9: 60 vạn đại quân Napoleon tan rã chỉ sau 6 tháng viễn chinh Nga 1812 — chiến thuật vườn không nhà trống, Borodino & -30°C Berezina | #9 | `2027-01-01-kenh06-napoleon-russia-ensei-60man-houkai` |
+| 02/01/2027 | 世界経済の3割を握った清帝国は、なぜ4000人の英軍に屈したのか——名臣・林則徐の追放と大運河封鎖の真実 | Phim tài liệu 8 phút 16:9 (8分でわかる世界史): vì sao Đại Thanh nắm 32% GDP thế giới lại thất bại trước 4.000 quân Anh 1840 — bi kịch lưu đày danh thần Lâm Tắc Từ, báo cáo thắng trận giả, phong tỏa Đại Vận Hà tại Trấn Giang và cuốn Hải Quốc Đồ Chí thức tỉnh Mạc phủ Nhật Bản | — | `2027-01-02-kenh06-opium-war-lin-zexu` |
 
 ## II. Hồ Sơ Lịch Sử Các Kênh Cũ Đã Dừng (`CHỈ TRA CHỐNG TRÙNG — KHÔNG GHI BÀI MỚI`)
 
