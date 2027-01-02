@@ -1,0 +1,225 @@
+{
+  "demo": false,
+  "duration_seconds": 84.74,
+  "release": {
+    "url": "https://www.jma.go.jp/",
+    "published": "2027-01-03",
+    "publisher": "気象庁・国土地理院（数値標高モデル）・NEXCO東日本",
+    "title": "関越トンネル約8分で青空から積雪2m超へ｜新潟の豪雪と東京の冬晴れを生む2000mの壁"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:morioki",
+  "music": {
+    "title": "kagaku-scifi-tension.mp3",
+    "page": "local:stories/media/music/kagaku-scifi-tension.mp3",
+    "creator": "Kevin MacLeod / CC BY 3.0 (https://creativecommons.org/licenses/by/3.0)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "全長約11キロ・8分で別世界",
+      "lines": [
+        "全長約11キロ、わずか約8分で空が別世界になる関越トンネル。",
+        "新潟に雪が降る日ほど、東京の空は雲ひとつなく晴れ渡ります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "群馬の青空から湯沢の銀世界へ",
+      "headline": "通常時速80キロでわずか約8分",
+      "lines": [
+        "通常時速80キロで群馬の青空からトンネルへはいり、新潟の湯沢へ出た瞬間。",
+        "景色は一気に銀世界へ。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "積雪2m超と津南町419cm",
+      "headline": "北緯37度＝スペイン南部と同緯度",
+      "lines": [
+        "平年でも約2メートル、隣の津南町では419センチの記録もある豪雪地帯です。",
+        "北緯37度の新潟は、穏やかなスペイン南部とほぼ同じ緯度。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "シベリア寒気の吹き出し",
+      "headline": "鍵は「海」と「山」の組み合わせ",
+      "lines": [
+        "それでも世界屈指の雪が降る鍵は、海と山の組み合わせにあります。",
+        "西高東低の冬型になると、シベリアから氷点下の乾いた北西風が日本海へ吹き出します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "対馬暖流の巨大水蒸気補給",
+      "headline": "暖かい日本海で雪雲が一気に発達",
+      "lines": [
+        "暖かい対馬暖流の上を通るあいだに、空気は大量の熱と水蒸気を吸い上げます。",
+        "筋状の雲や帯状の雪雲が一気に発達します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "標高2000mの壁",
+      "headline": "越後山脈と三国山脈が雪雲を遮断",
+      "lines": [
+        "この雪雲を受け止めるのが、標高2000メートル級の越後山脈と三国山脈。",
+        "雪雲は山の壁で押し上げられ、新潟側へ雪を落とし切ります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "断面図解・海と山の仕組み",
+      "headline": "水分を失い、関東へ吹き下りて雲が消滅",
+      "lines": [
+        "山を越えた空気はすでに水分を失い、関東へ吹き下りる際にさらに乾いて雲が消滅。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "東京の冷たいからっ風",
+      "headline": "極寒の寒気だから冷たく乾いた青空に",
+      "lines": [
+        "元が極寒の寒気なので、東京には冷たく乾いたからっ風と冬晴れが届きます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "冬の関越道 実務メモ",
+      "headline": "トンネル内は金属チェーン禁止",
+      "lines": [
+        "ちなみに、関越トンネルの中は金属チェーン走行が禁止。",
+        "金属チェーンを使うときは、手前の谷川岳や土樽のパーキングエリアで必ず付け外しが必要です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
