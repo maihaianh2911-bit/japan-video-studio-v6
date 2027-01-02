@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 69.26,
+  "duration_seconds": 69.67,
   "release": {
     "url": "https://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm",
     "published": "2027-01-02",
@@ -64,7 +64,7 @@
       "label": "83424平方キロ",
       "headline": "桁違いの8万3424km²",
       "lines": [
-        "国土地理院の数値で北方領土を含め8万3424平方キロです。",
+        "国土地理院の数値で、北方領土を含め8万3424平方キロです。",
         "まさに桁違いの試される大地です。"
       ],
       "visual": "document",
