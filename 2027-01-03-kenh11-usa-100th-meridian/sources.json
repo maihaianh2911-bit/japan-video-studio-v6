@@ -1,0 +1,227 @@
+{
+  "demo": false,
+  "duration_seconds": 80.92,
+  "release": {
+    "url": "https://www.census.gov/",
+    "published": "2027-01-03",
+    "publisher": "米国国勢調査局・USGS・NOAA・Natural Earth",
+    "title": "なぜアメリカ人の4人に3人は「西経100度」より東に住むのか"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "アメリカ人の4人に3人が東に集中",
+      "lines": [
+        "アメリカ人の4人に3人、なぜかこの線より東に固まっています。",
+        "飛行機で西へ飛ぶと、窓の下は緑から茶色へ変わります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "宇宙夜景の境界",
+      "headline": "本土の約半分なのに西はほぼ真っ暗",
+      "lines": [
+        "そのまま宇宙まで引いて夜景を重ねても、光の海は同じあたりで途切れます。",
+        "西は本土の約半分なのに、西海岸や一部の都市を除けばほぼ真っ暗。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "西経100度・500mmの壁",
+      "headline": "正体は年降水量500ミリの壁",
+      "lines": [
+        "大地を真っ二つに分ける線が西経100度。",
+        "正体は年降水量500ミリの壁。",
+        "雨だけでトウモロコシや大豆が育つ今の限界です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "1878年パウエル報告",
+      "headline": "19世紀に見抜かれた農業の限界",
+      "lines": [
+        "1878年、探検家パウエルも西で水を引かずに普通の農業をするのは難しいと報告しました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ロッキー山脈の雨陰効果",
+      "headline": "4000m級の山脈で雨を落とし切る",
+      "lines": [
+        "明暗を分けるのは上空の風。",
+        "太平洋の偏西風が海沿いの山々や4000メートル級のロッキー山脈に衝突。",
+        "西側斜面で雨や雪を落とし切るレインシャドウ効果で、山を越えた風はカラカラに。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "メキシコ湾と大穀倉地帯",
+      "headline": "東側へ湿った空気を運ぶメキシコ湾",
+      "lines": [
+        "逆に東はメキシコ湾の暖かく湿った空気が遮られず北へ。",
+        "ミシシッピ川流域へ雨を届け、巨大な穀倉地帯と大都市圏を育てました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "東へズレる境界線",
+      "headline": "約170km東の西経98度へ移動中",
+      "lines": [
+        "ただ、怖いのはこの線が固定ではないこと。",
+        "暑さで地面が乾き、近年、約170キロ東の西経98度付近へ動きつつあるという研究も。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "日本の食卓への影響",
+      "headline": "日本のパンや牛肉の値段に直結",
+      "lines": [
+        "このまま進めば、穀物を輸入する日本のパンや牛肉の値段にも直結します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "あなたはどっち派？",
+      "headline": "緑の東か、大自然の西か",
+      "lines": [
+        "緑の東か、晴れ間と大自然の西か。",
+        "暮らすならどっち派ですか？"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
