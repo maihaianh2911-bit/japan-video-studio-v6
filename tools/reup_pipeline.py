@@ -2352,7 +2352,7 @@ def build_narration_track_and_timeline(
 
                 # 2-frame (0.067s) gentle lead-in on Beat 0 only
                 pre_samples = (2 * samples_per_frame) if b_idx == 0 else 0
-                pause_sec = 0.22 if b_idx == len(beats_spec) - 1 else line_pause
+                pause_sec = 0.75 if b_idx == len(beats_spec) - 1 else line_pause
                 want_samples = pre_samples + n_speech_samples + int(round(pause_sec * sr))
                 beat_frames = max(15, int(round(want_samples / float(samples_per_frame))))
                 while beat_frames * samples_per_frame < (pre_samples + n_speech_samples):
