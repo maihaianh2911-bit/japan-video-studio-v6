@@ -1,0 +1,222 @@
+{
+  "demo": false,
+  "duration_seconds": 71.01,
+  "release": {
+    "url": "https://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm",
+    "published": "2027-01-02",
+    "publisher": "国土地理院 全国都道府県市区町村別面積調・Natural Earth",
+    "title": "北海道の面積に九州7県＋四国4県が丸ごと入ってまだ余る！本州と重ねた衝撃の広さ"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "11県が丸ごと入って余る",
+      "lines": [
+        "北海道の面積には、九州7県と四国4県が丸ごと入ってまだ余ります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "国土の約22%",
+      "headline": "日本の5分の1以上を占有",
+      "lines": [
+        "なぜなら日本の国土の5分の1以上、実に約22パーセントを北海道だけで占めるからです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "83424平方キロ",
+      "headline": "桁違いの8万3424km²",
+      "lines": [
+        "国土地理院の数値で北方領土を含め8万3424平方キロです。",
+        "まさに桁違いの試される大地です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "西日本11県合計",
+      "headline": "九州7県＋四国4県＝約6万1000km²",
+      "lines": [
+        "西日本の11県をすべて合計しても、およそ6万1000平方キロに留まります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "余り面積の衝撃",
+      "headline": "余りだけで関東1都6県の約7割",
+      "lines": [
+        "余った約2万2400平方キロだけで東京都10個を超え、関東1都6県の約7割に迫ります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "本州へ実寸移動",
+      "headline": "伊勢湾から福島県沖まで届く",
+      "lines": [
+        "今度は実寸のまま本州へ重ねてみましょう。",
+        "西の端を名古屋の伊勢湾に置くと、東の端は東京や千葉を突き抜けて福島県沖へ届きます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "600km移動比較",
+      "headline": "函館→知床 ＝ 東京→岡山",
+      "lines": [
+        "函館から札幌を通って知床まで車で走ると、片道だけでも600キロ以上に達します。",
+        "東京駅から大阪を越えて岡山県まで走る距離と同じで、朝に函館で昼に知床など不可能です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "欧州1国サイズ",
+      "headline": "オーストリアとほぼ同規模",
+      "lines": [
+        "ヨーロッパのオーストリアとほぼ同じ規模で、北海道だけで国1つ分の広さがあります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "47都道府県比較",
+      "headline": "岩手5個・東京38個・香川44個",
+      "lines": [
+        "面積2位の岩手県ですら5個以上、東京都なら約38個、香川県なら約44個も入ります。",
+        "あなたの地元は北海道に何個分入りそうか、ぜひ県名つきで予想を置いていってください。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
