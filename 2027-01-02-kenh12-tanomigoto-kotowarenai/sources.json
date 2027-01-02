@@ -1,0 +1,329 @@
+{
+  "demo": false,
+  "duration_seconds": 62.62,
+  "release": {
+    "url": "",
+    "published": "2027-01-02",
+    "publisher": "大人の人間関係・夜の心理エッセイ",
+    "title": "「頼み事を断れない人」が静かに壊れていく理由"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_01.jpg",
+      "title": "k12_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_02.jpg",
+      "title": "k12_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_03.jpg",
+      "title": "k12_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_04.jpg",
+      "title": "k12_04.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_05.jpg",
+      "title": "k12_05.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_06.jpg",
+      "title": "k12_06.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_07.jpg",
+      "title": "k12_07.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg",
+      "title": "k12_08.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
+      "title": "k12_09.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_10.jpg",
+      "title": "k12_10.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_11.jpg",
+      "title": "k12_11.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_12.jpg",
+      "title": "k12_12.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_13.jpg",
+      "title": "k12_13.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_14.jpg",
+      "title": "k12_14.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_15.jpg",
+      "title": "k12_15.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_16.jpg",
+      "title": "k12_16.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_17.jpg",
+      "title": "k12_17.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_18.jpg",
+      "title": "k12_18.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "VOICEVOX:No.7",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "夜更けの静かな気づき",
+      "headline": "",
+      "lines": [
+        "自分の夜を削って引き受けた頼み事ほど、相手は翌日には忘れています。",
+        "灯りを落とした部屋のテーブルで、あなただけが夜更けまでひとりで起きています。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_01.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_01.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_02.jpg"
+      ]
+    },
+    {
+      "label": "つい笑って頷いた瞬間",
+      "headline": "",
+      "lines": [
+        "本当はあの瞬間、ほんの少し迷ってから頷いたはずでした。",
+        "目の前の困った顔を見たくなくて、つい「大丈夫ですよ」と笑ってしまったのですね。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_03.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_03.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_04.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_05.jpg"
+      ]
+    },
+    {
+      "label": "増え続ける小さな用事",
+      "headline": "",
+      "lines": [
+        "けれど黙って綺麗に片づけるたび、周りは「余裕がある人」だと受け取ります。",
+        "「あの人なら安心だ」と、小さな用事がもう一つ、また一つと乗せられていきます。",
+        "誰にも悪気はないからこそ、断る理由がいつまでも見つかりません。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_06.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_06.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_07.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg"
+      ]
+    },
+    {
+      "label": "冷めきったお茶と輪郭",
+      "headline": "",
+      "lines": [
+        "マグカップのお茶が、いつの間にか冷めきっています。",
+        "すり減っていたのは時間ではなく、あなた自身の輪郭でした。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_10.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_11.jpg"
+      ]
+    },
+    {
+      "label": "通知を見られなくなる夜",
+      "headline": "",
+      "lines": [
+        "やがてこの静かな部屋で、スマホの通知をひとつも見られなくなる夜がふと訪れます。",
+        "突然折れたのではなく、誰かの荷物までずっとひとりで抱えてきただけなのです。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_12.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_12.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_13.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_14.jpg"
+      ]
+    },
+    {
+      "label": "ひと呼吸の余白と穏やかな眠り",
+      "headline": "",
+      "lines": [
+        "だから次からは、その場ですぐに引き受けなくていいのです。",
+        "「一度持ち帰りますね」のひと呼吸が、あなたの静かな夜をそっと守ってくれます。",
+        "今夜はスマホを遠くに伏せて、誰の期待も背負わない穏やかな眠りにつけますように。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_15.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_15.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_16.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_17.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_18.jpg"
+      ]
+    }
+  ]
+}
