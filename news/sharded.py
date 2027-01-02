@@ -106,11 +106,14 @@ def _upgrade_mux_loudnorm_2pass(mux_cmd: list[str]) -> list[str]:
             return mux_cmd
         if m_i < -55.0:  # silent synthetic WAV (e.g. unit test)
             return mux_cmd
-        linear_filter = (
-            f"loudnorm=I={t_i}:TP={t_tp}:LRA={t_lra}"
-            f":measured_I={m_i:.2f}:measured_LRA={m_lra:.2f}:measured_TP={m_tp:.2f}"
-            f":measured_thresh={m_th:.2f}:offset={m_off:.2f}:linear=true"
-        )
+        # Cinema v8.3.3: Use exact Pass-1 measured linear EBU R128 gain (`volume=dB:precision=float`) followed by the
+        # existing downstream `alimiter=limit=0.80` instead of FFmpeg 6.1 `loudnorm=...:linear=true`, whose 3.0s
+        # internal ring buffer can fall back to dynamic mode when `measured_TP + offset > target_TP` and replay
+        # ~1.0-1.2s of speech 3s before EOF (truncating the final word via `-shortest`).
+        gain_db = max(-14.0, min(14.0, float(t_i) - m_i))
+        excess_tp = max(0.0, (m_tp + gain_db) - (-1.94))
+        gain_db = max(-14.0, min(14.0, gain_db + min(0.28, excess_tp * 0.08)))
+        linear_filter = f"volume={gain_db:.2f}dB:precision=float"
         upgraded = list(mux_cmd)
         upgraded[target_idx] = orig_graph[: last_m.start()] + linear_filter + orig_graph[last_m.end() :]
         return upgraded

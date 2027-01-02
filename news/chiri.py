@@ -1173,10 +1173,12 @@ def draw_frosted_glass_card(frame: Image.Image, spec: dict, to_screen, u: float,
     x1, y1 = x0 + card_w, y0 + card_h
 
     out = frame.copy()
-    # 1. Pulsing `@nekosukizugi` radar pin on the map target
+    is_docked_top = (str(spec.get("dock") or "").lower() == "top")
+    show_pin = bool(spec.get("show_pin", not is_docked_top))
+    # 1. Pulsing `@nekosukizugi` radar pin on the map target (omitted on top-docked summary banners to prevent phantom ocean dots!)
     pin_lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     pd = ImageDraw.Draw(pin_lay, "RGBA")
-    if 60 <= px <= W - 60 and 160 <= py <= H - 220:
+    if show_pin and 60 <= px <= W - 60 and 160 <= py <= H - 220:
         phase = (t_sec * 1.15) % 1.0
         rr = 14.0 + 54.0 * phase
         r_al = int(170 * ((1.0 - phase) ** 1.35) * pop)
@@ -1208,7 +1210,7 @@ def draw_frosted_glass_card(frame: Image.Image, spec: dict, to_screen, u: float,
         rd = ImageDraw.Draw(rim_lay, "RGBA")
         dist_p = math.hypot(px - cx, py - cy)
         tri = None
-        if 24.0 < dist_p < 460.0:
+        if show_pin and 24.0 < dist_p < 460.0:
             if py > y1 + 8:
                 ax_b = clamp(px, x0 + 36, x1 - 36)
                 tri = [(ax_b - 15, y1 - 1), (ax_b + 15, y1 - 1), (px, py - 9)]
@@ -2490,14 +2492,16 @@ class ChiriEngine:
         sphotos = self.photos.get(index) or []
         from . import render as R
         voice_cr = R.VOICE_CREDIT or "VOICEVOX:青山龍星"
-        map_credit = (
-            f"地図データ：Natural Earth・Esri / {voice_cr}"
-            if self.scope == "world"
-            else f"地図・航空写真：国土地理院 / {voice_cr}"
-        )
-
         has_own_map = isinstance(mspec, dict) and bool(mspec)
         effective_mspec = mspec if has_own_map else self._fallback_map_spec(index)
+        active_cname = (effective_mspec or {}).get("canvas") or self.default_canvas
+        active_canvas = self.canvases.get(active_cname) or self.canvases[self.default_canvas]
+        is_world_credit = (getattr(active_canvas, "scope", self.scope) == "world" or self.scope == "world")
+        map_credit = (
+            f"地図データ：Natural Earth・Esri / {voice_cr}"
+            if is_world_credit
+            else f"地図・航空写真：国土地理院 / {voice_cr}"
+        )
         map_u = u if (has_own_map or index == 0) else 1.0
 
         windows = self._photo_windows(index, sphotos, has_map=(has_own_map or index == 0),

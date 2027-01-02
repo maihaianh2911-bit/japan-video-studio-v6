@@ -2056,6 +2056,25 @@ def draw_chapter_card(
 _CHRONO_STAMP_CACHE: dict[tuple, tuple[tuple[int, int, int, int] | None, Image.Image | None]] = {}
 
 
+def _clean_rekishi_credit(raw_artist: str) -> str:
+    """Sanitize raw Wikimedia/archive creator metadata into clean Japanese documentary credits (zero English scrape leaks)."""
+    s = re.sub(r"<[^>]+>", " ", str(raw_artist or "")).split(" / ")[0]
+    s = re.sub(r"\s+", " ", s).strip()
+    if not s:
+        return ""
+    low = s.lower()
+    if any(tok in low for tok in ("unknown", "anonymous", "unidentified", "not provided", "no machine-readable", "author not")):
+        return "出典：パブリックドメイン史料（作者不詳）"
+    s = re.sub(r"^(?:published|drawn|painted|engraved|photographed|created|uploaded)\s+by\s+", "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s+from\s+[A-Za-z][A-Za-z\s,.-]+$", "", s).strip()
+    # Filter raw Wikimedia uploader handles (e.g. Babylon001, User123)
+    if re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", s) and (any(ch.isdigit() for ch in s) or "_" in s):
+        return "出典：パブリックドメイン史料（Wikimedia Commons）"
+    if not s:
+        return "出典：パブリックドメイン史料"
+    return f"出典：{s}"
+
+
 def draw_chrono_stamp_and_credit(
     frame_rgb: Image.Image,
     stamp: str,
@@ -2127,8 +2146,12 @@ def draw_chrono_stamp_and_credit(
             cw = d.textlength(cc_str, font=fc)
             cx1 = W - 58
             cy = 114 if stamp_clean else 58
-            d.text((cx1 - cw, cy), cc_str, font=fc, fill=(*theme["muted"], 205), anchor="ls",
-                   stroke_width=3, stroke_fill=(0, 0, 0, 225))
+            d.rounded_rectangle(
+                (cx1 - cw - 12, cy - 20, cx1 + 10, cy + 7),
+                radius=6, fill=(*theme["bg"], 172), outline=(*theme["gold"], 72), width=1,
+            )
+            d.text((cx1 - cw, cy), cc_str, font=fc, fill=(*theme["text"], 224), anchor="ls",
+                   stroke_width=2, stroke_fill=(0, 0, 0, 215))
 
         bbox = lay.getbbox()
         if len(_CHRONO_STAMP_CACHE) >= 64:
@@ -2494,7 +2517,7 @@ class RekishiEngine:
         if not credit and active_photo is not None:
             cr_artist = str(getattr(active_photo, "creator", "") or "").strip()
             if cr_artist and cr_artist not in ("元動画", "Wikimedia Commons"):
-                credit = f"出典：{cr_artist.split(' / ')[0]}"
+                credit = _clean_rekishi_credit(cr_artist)
         s_flag = cfg.get("stamp_flag")
         if s_flag is None:
             s_flag = cfg.get("flags") if "flags" in cfg else cfg.get("flag")
