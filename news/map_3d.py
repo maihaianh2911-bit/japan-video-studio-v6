@@ -60,6 +60,13 @@ def fetch_gsi_or_esri_tile(z: int, tx: int, ty: int, source: str = "gsi") -> Ima
     """Fetch commercial-safe aerial/historical/relief tile with disk cache and clean fallback."""
     TILES_CACHE.mkdir(parents=True, exist_ok=True)
     src = str(source or "gsi").strip().lower()
+    # Reuse chiri.py's battle-tested aerial tile fetcher for standard GSI/Esri imagery
+    if src in ("gsi", "esri"):
+        try:
+            from . import chiri as _ch
+            return _ch.fetch_aerial_tile(z, tx, ty, source=src)
+        except Exception:
+            pass
     ext = "png" if src in ("gsi_relief", "gsi_pale") else "jpg"
     cache = TILES_CACHE / f"v9_{src}_{z}_{tx}_{ty}.{ext}"
 
@@ -315,8 +322,15 @@ class Relief3DCanvas:
         # Multi-azimuth Lambertian hillshade from real GSI elevation
         mid_lat = 0.5 * (south + north)
         cell_m = max(8.0, ((pe_lon - pw_lon) * 111320.0 * math.cos(math.radians(mid_lat))) / float(pw))
-        z_exag = 2.6 if self.mode == "infra3d" else (4.2 if self.mode == "senjou" else 4.8)
-        el_s = _gaussian_blur_f32(elev, sigma=1.4)
+        if self.mode == "senjou" and self.z >= 10:
+            z_exag = 7.8
+        elif self.mode == "senjou":
+            z_exag = 4.6
+        elif self.mode == "infra3d":
+            z_exag = 3.0
+        else:
+            z_exag = 4.8
+        el_s = _gaussian_blur_f32(elev, sigma=1.2 if self.z >= 10 else 1.4)
         dy, dx = np.gradient(el_s * z_exag, cell_m, cell_m)
         slope = np.arctan(np.hypot(dx, dy))
         aspect = np.arctan2(-dx, dy)
@@ -342,31 +356,65 @@ class Relief3DCanvas:
         lm_soft = _gaussian_blur_f32(land_m, sigma=1.2)[..., None]
         shelf = np.clip(_gaussian_blur_f32(land_m, sigma=9.0)[..., None] * 1.45, 0.0, 1.0)
 
+        # Guard: detect if satellite tile fell back to solid dark ocean blue on land pixels
+        land_bool = ~nodata
+        sat_is_fallback = False
+        if np.any(land_bool):
+            l_rgb = sat[land_bool]
+            if float(l_rgb[:, 2].mean()) > float(l_rgb[:, 1].mean()) + 12.0 and float(l_rgb[:, 0].mean()) < 22.0:
+                sat_is_fallback = True
+
         if self.mode == "infra3d":
-            # Crisp daylight aerial + subtle 3D topographic mountain shading (`@kininaru_24` look)
-            shade_mul = (0.72 + 0.52 * hs[..., None])
+            # Crisp daylight aerial + bright natural green/alpine 3D topographic shading (`@kininaru_24` look)
+            h_norm = np.clip(elev / 1600.0, 0.0, 1.0)[..., None]
+            day_low = np.array([92.0, 134.0, 82.0], dtype=np.float32)
+            day_mid = np.array([128.0, 152.0, 96.0], dtype=np.float32)
+            day_hi = np.array([196.0, 186.0, 152.0], dtype=np.float32)
+            day_hypso = np.where(
+                h_norm < 0.35,
+                day_low * (1.0 - h_norm / 0.35) + day_mid * (h_norm / 0.35),
+                day_mid * (1.0 - (h_norm - 0.35) / 0.65) + day_hi * ((h_norm - 0.35) / 0.65),
+            )
+            shade_mul = (0.64 + 0.68 * hs[..., None])
             if self.source == "gsi_old":
-                # Warm vintage 1974-78 archival color grade
                 vintage = sat * np.array([1.05, 1.00, 0.88], dtype=np.float32)
                 comp = np.clip(vintage * (0.86 + 0.22 * hs[..., None]), 0, 255)
             else:
-                land_lit = np.clip(sat * shade_mul * 1.04, 0, 255)
-                sea_c = np.array([22.0, 58.0, 102.0], dtype=np.float32) * (1.0 - shelf) + np.array([46.0, 98.0, 146.0], dtype=np.float32) * shelf
-                sea_mix = 0.72 if self.z <= 11 else 0.30
-                sea_lit = sat * (1.0 - sea_mix) + sea_c * sea_mix
+                if sat_is_fallback:
+                    land_base = day_hypso
+                else:
+                    # Brighten dark forest tiles cleanly while blending 28% sunlit hypsometry
+                    sat_lifted = np.clip(sat * 1.28 + 18.0, 0, 255)
+                    land_base = sat_lifted * 0.72 + day_hypso * 0.28
+                land_lit = np.clip(land_base * shade_mul, 0, 255)
+                sea_c = np.array([34.0, 84.0, 136.0], dtype=np.float32) * (1.0 - shelf) + np.array([76.0, 138.0, 186.0], dtype=np.float32) * shelf
+                sea_mix = 0.82 if self.z <= 11 else 0.40
+                sea_lit = (sea_c if sat_is_fallback else (sat * (1.0 - sea_mix) + sea_c * sea_mix))
                 comp = land_lit * lm_soft + sea_lit * (1.0 - lm_soft)
         elif self.mode == "senjou":
-            # Historical Sumi-Gold 3D Diorama (`戦場マップ` — zero modern GSI water text!)
-            h_norm = np.clip(elev / 900.0, 0.0, 1.0)[..., None]
-            low_c = np.array([44.0, 48.0, 40.0], dtype=np.float32)
-            mid_c = np.array([76.0, 82.0, 58.0], dtype=np.float32)
-            hi_c = np.array([178.0, 146.0, 96.0], dtype=np.float32)
+            # Historical Sumi-Gold 3D Diorama (`戦場マップ` — dynamic local relief stretch for close-up hills!)
+            if np.any(land_bool):
+                el_lo = float(np.percentile(elev[land_bool], 5))
+                el_hi = float(np.percentile(elev[land_bool], 98))
+                el_span = max(55.0 if self.z >= 10 else 650.0, el_hi - el_lo)
+            else:
+                el_lo, el_span = 0.0, 900.0
+            h_norm = np.clip((elev - el_lo) / el_span, 0.0, 1.0)[..., None]
+            low_c = np.array([68.0, 74.0, 56.0], dtype=np.float32)
+            mid_c = np.array([124.0, 114.0, 78.0], dtype=np.float32)
+            hi_c = np.array([208.0, 172.0, 112.0], dtype=np.float32)
             hypso = np.where(
-                h_norm < 0.30,
-                low_c * (1.0 - h_norm / 0.30) + mid_c * (h_norm / 0.30),
-                mid_c * (1.0 - (h_norm - 0.30) / 0.70) + hi_c * ((h_norm - 0.30) / 0.70),
+                h_norm < 0.35,
+                low_c * (1.0 - h_norm / 0.35) + mid_c * (h_norm / 0.35),
+                mid_c * (1.0 - (h_norm - 0.35) / 0.65) + hi_c * ((h_norm - 0.35) / 0.65),
             )
-            land_lit = (hypso * 0.68 + sat * 0.32) * (0.34 + 1.32 * (hs[..., None] ** 0.90)) + np.clip(hs[..., None] - 0.58, 0.0, 0.42) * 130.0 * np.array([1.0, 0.86, 0.62])
+            sat_part = hypso if sat_is_fallback else sat
+            sat_w = 0.16 if self.z >= 10 else 0.28
+            land_lit = (hypso * (1.0 - sat_w) + sat_part * sat_w) * (0.36 + 1.28 * (hs[..., None] ** 0.88)) + np.clip(hs[..., None] - 0.56, 0.0, 0.44) * 145.0 * np.array([1.0, 0.88, 0.62])
+            # Crisp antique gold topographic contour lines (20m close-up battlefield / 250m regional)
+            c_step = 20.0 if self.z >= 10 else 250.0
+            contour_band = np.abs(((np.maximum(elev, 0.0) % c_step) / c_step) - 0.5) > 0.468
+            land_lit = np.where((contour_band & land_bool)[..., None], land_lit * 0.72 + np.array([222.0, 188.0, 112.0]) * 0.28, land_lit)
             sea_c = np.array([10.0, 24.0, 42.0], dtype=np.float32) * (1.0 - shelf) + np.array([26.0, 62.0, 96.0], dtype=np.float32) * shelf
             comp = land_lit * lm_soft + sea_c * (1.0 - lm_soft)
         else:
@@ -380,10 +428,10 @@ class Relief3DCanvas:
                 low_c * (1.0 - h_norm / 0.35) + mid_c * (h_norm / 0.35),
                 mid_c * (1.0 - (h_norm - 0.35) / 0.65) + hi_c * ((h_norm - 0.35) / 0.65),
             )
-            land_lit = (hypso * 0.52 + sat * 0.48) * (0.36 + 1.24 * (hs[..., None] ** 0.92))
-            # Crisp topographic contour rings every 400m on land
+            sat_part = hypso if sat_is_fallback else sat
+            land_lit = (hypso * 0.56 + sat_part * 0.44) * (0.36 + 1.24 * (hs[..., None] ** 0.92))
             contour_band = np.abs(((elev % 400.0) / 400.0) - 0.5) > 0.475
-            land_lit = np.where((contour_band & (~nodata))[..., None], land_lit * 0.80 + np.array([85.0, 175.0, 210.0]) * 0.20, land_lit)
+            land_lit = np.where((contour_band & land_bool)[..., None], land_lit * 0.80 + np.array([85.0, 175.0, 210.0]) * 0.20, land_lit)
             sea_c = np.array([5.0, 15.0, 32.0], dtype=np.float32) * (1.0 - shelf) + np.array([16.0, 48.0, 84.0], dtype=np.float32) * shelf
             comp = land_lit * lm_soft + sea_c * (1.0 - lm_soft)
 

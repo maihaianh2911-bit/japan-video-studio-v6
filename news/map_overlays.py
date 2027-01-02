@@ -449,13 +449,13 @@ def draw_diagram_inset(
         d.polygon([(x1 - 28, track_y - 96), (rx + 55, track_y - 96), (rx, track_y - 24), (rx, track_y - 10), (x1 - 28, track_y - 10)],
                   fill=(220, 38, 38, a255), outline=(255, 255, 255, a255))
         d.line([(rx + 14, track_y - 46), (x1 - 28, track_y - 46)], fill=(255, 255, 255, a255), width=6)
-        # Labels
-        fl = _font(26)
-        l_txt = str(spec.get("left_label") or "10号車 はやぶさ（北海道）")
-        r_txt = str(spec.get("right_label") or "11号車 こまち（秋田）")
-        d.text((x0 + 36, y1 - 20), l_txt, font=fl, fill=(134, 239, 172, a255), anchor="ls")
+        # Labels (clean non-overlapping font size inside inset box)
+        fl = _font(21)
+        l_txt = str(spec.get("left_label") or "1〜10 はやぶさ（北へ）")
+        r_txt = str(spec.get("right_label") or "11〜17 こまち（西へ）")
+        d.text((x0 + 28, y1 - 22), l_txt, font=fl, fill=(134, 239, 172, a255), anchor="ls")
         rw = d.textlength(r_txt, font=fl)
-        d.text((x1 - 36 - rw, y1 - 20), r_txt, font=fl, fill=(252, 165, 165, a255), anchor="ls")
+        d.text((x1 - 28 - rw, y1 - 22), r_txt, font=fl, fill=(252, 165, 165, a255), anchor="ls")
 
     elif kind == "dc_ac_power":
         # DC 1500V magnetic leak vs AC 20kV clean shield around geomagnetic observatory (`@kininaru_24`)
@@ -532,9 +532,12 @@ def draw_diagram_inset(
             d.ellipse((sx - 5, sy - 5, sx + 5, sy + 5), fill=(224, 242, 254, a255))
         # Warm dry arrow descending right
         d.line([(cx + 35, y0 + 130), (x1 - 70, base_y - 36)], fill=(251, 146, 60, a255), width=8)
-        fl = _font(24)
-        d.text((x0 + 36, base_y - 36), str(spec.get("left_label") or "日本海側：豪雪"), font=fl, fill=(186, 230, 253, a255), anchor="ls")
-        d.text((cx + 76, base_y - 36), str(spec.get("right_label") or "太平洋側：乾燥晴れ"), font=fl, fill=(253, 186, 116, a255), anchor="ls")
+        fl = _font(22)
+        l_lbl = str(spec.get("left_label") or "日本海側：豪雪")
+        r_lbl = str(spec.get("right_label") or "太平洋側：乾燥晴れ")
+        d.text((x0 + 28, base_y - 34), l_lbl, font=fl, fill=(186, 230, 253, a255), anchor="ls")
+        rw_f = d.textlength(r_lbl, font=fl)
+        d.text((x1 - 28 - rw_f, base_y - 34), r_lbl, font=fl, fill=(253, 186, 116, a255), anchor="ls")
 
     else:
         # `data_compare` / `battle_formation`: clean horizontal bars with bold numbers
@@ -543,8 +546,8 @@ def draw_diagram_inset(
             {"label": "比較B", "value": 35, "text": "35%", "color": "#f97316"},
         ]
         max_v = max(1.0, max(float(it.get("value", 1)) for it in items))
-        fl = _font(28)
-        fn = _font(30)
+        fl = _font(26)
+        fn = _font(26)
         row_y = y0 + 92
         row_h = min(78, (ch - 120) // max(1, len(items)))
         for it in items[:3]:
@@ -552,13 +555,13 @@ def draw_diagram_inset(
             ratio = _clamp(float(it.get("value", 1)) / max_v) * _ease_out(inner_u * 1.4)
             lbl = str(it.get("label") or "")
             val_t = str(it.get("text") or "")
-            d.text((x0 + 34, row_y + 24), lbl, font=fl, fill=(241, 245, 249, a255), anchor="ls")
-            bx0 = x0 + 34
+            d.text((x0 + 32, row_y + 24), lbl, font=fl, fill=(241, 245, 249, a255), anchor="ls")
+            bx0 = x0 + 32
             by0 = row_y + 34
-            bw_max = cw - 190
+            bw_max = cw - 235
             d.rounded_rectangle((bx0, by0, bx0 + bw_max, by0 + 28), radius=8, fill=(255, 255, 255, 34))
             d.rounded_rectangle((bx0, by0, bx0 + max(14, int(bw_max * ratio)), by0 + 28), radius=8, fill=(*bcol, a255))
-            d.text((bx0 + bw_max + 14, by0 + 24), val_t, font=fn, fill=(*bcol, a255), anchor="ls")
+            d.text((bx0 + bw_max + 14, by0 + 23), val_t, font=fn, fill=(*bcol, a255), anchor="ls")
             row_y += row_h
 
     return Image.alpha_composite(frame, lay)
