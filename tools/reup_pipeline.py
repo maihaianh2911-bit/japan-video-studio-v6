@@ -3055,7 +3055,9 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
                 work_dir=work,
             )
             out_dur = timeline.total_out_duration
-            ambient_duck = 0.0 if spec.get("mute_source_audio") else float(spec.get("ambient_duck_pct", 0.12))
+            # Reup Studio v1.0: 100% mute original audio on non-hook beats by default
+            # (prevents dialogue/OST bleed & Content ID strikes; orig_audio:true beats stay in narr_wav).
+            ambient_duck = 0.0 if spec.get("mute_source_audio", True) else float(spec.get("ambient_duck_pct", 0.0))
             ambient_wav = work / "ambient_aligned.wav"
             if meta["has_audio"] and ambient_duck > 0.005:
                 extract_timeline_audio_wav(raw_video, trim_start, timeline, ambient_wav, True)
