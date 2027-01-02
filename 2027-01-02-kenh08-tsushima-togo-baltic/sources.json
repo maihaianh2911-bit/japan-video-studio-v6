@@ -1,0 +1,566 @@
+{
+  "demo": false,
+  "duration_seconds": 390.88,
+  "release": {
+    "url": "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E6%B5%B7%E6%B5%B7%E6%88%A6",
+    "published": "2027-01-02",
+    "publisher": "防衛研究所『極秘明治三十七八年海戦史』・国立公文書館",
+    "title": "空白の7日間と東郷平八郎の決断｜バルチック艦隊38隻はなぜ対馬海峡で壊滅したのか"
+  },
+  "photos": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:T%C5%8Dg%C5%8D_Heihachir%C5%8D.jpg",
+      "title": "Tōgō Heihachirō.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Mikasa_-_Brassey%27s_Naval_Annual_1901.png",
+      "title": "Mikasa - Brassey's Naval Annual 1901.png",
+      "creator": "William Frederick Mitchell",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Borodino1904Kronstadt.jpg",
+      "title": "Borodino1904Kronstadt.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Battlefields_in_the_Russo_Japanese_War.jpg",
+      "title": "Battlefields in the Russo Japanese War.jpg",
+      "creator": "P. f. Collier &amp; Son",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Mikasa.jpg",
+      "title": "Japanese battleship Mikasa.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Military_Strength_in_the_Russo_Japanese_War.jpg",
+      "title": "Military Strength in the Russo Japanese War.jpg",
+      "creator": "P. f. Collier &amp; Son",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Nisshin1905.jpg",
+      "title": "Nisshin1905.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Knyaz%27Suvorov1904Reval.jpg",
+      "title": "Knyaz'Suvorov1904Reval.jpg",
+      "creator": "Неизвеитен.",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Akiyama_Saneyuki.jpg",
+      "title": "Akiyama Saneyuki.jpg",
+      "creator": "photographer is unknown",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Admiral_Kato_Tomosaburo.jpg",
+      "title": "Admiral Kato Tomosaburo.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Battleship_Mikasa_from_JFS1906.png",
+      "title": "Battleship Mikasa from JFS1906.png",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:ADMIRALTOGO2.jpg",
+      "title": "ADMIRALTOGO2.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Zinovi_Petrovich_Rozhestvenski.jpg",
+      "title": "Zinovi Petrovich Rozhestvenski.jpg",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Knyaz%27Suvorov1904Kronshtadt.jpg",
+      "title": "Knyaz'Suvorov1904Kronshtadt.jpg",
+      "creator": "Неизвеитен.",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Oslyabya1903Bizerte.jpg",
+      "title": "Oslyabya1903Bizerte.jpg",
+      "creator": "Unknown authorUnknown author (probably a French photographer)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Naval_ships_of_Russia_by_Apostoli_-_145._Floating_hospital_of_the_Red_Cross_%22Oryol%22.jpg",
+      "title": "Naval ships of Russia by Apostoli - 145. Floating hospital of the Red Cross \"Oryol\".jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_Fleet_Proceeding_Toward_The_Baltic_Fleet_(cropped).jpg",
+      "title": "Japanese Fleet Proceeding Toward The Baltic Fleet (cropped).jpg",
+      "creator": "Shigetada Seki (Tokyo: Hakubunkan)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Mikasa_12_inch_40_cal_gun_turret_right_elevation.jpg",
+      "title": "Mikasa 12 inch 40 cal gun turret right elevation.jpg",
+      "creator": "artist not identified",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Mikasa-Bridge-Painting-by-Tojo-Shotaro.png",
+      "title": "Mikasa-Bridge-Painting-by-Tojo-Shotaro.png",
+      "creator": "Tōjō Shōtarō",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Zemtchug.jpg",
+      "title": "Zemtchug.jpg",
+      "creator": "The original uploader was Pproctor at English Wikipedia.",
+      "license": "CC BY-SA 2.5",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Fire_of_the_Oil_Depot_Caused_by_Our_Gunfire.jpg",
+      "title": "Fire of the Oil Depot Caused by Our Gunfire.jpg",
+      "creator": "Imperial Japanese Navy General Staff",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:ImperatorNikolaiI1905.jpg",
+      "title": "ImperatorNikolaiI1905.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_Peace_Commission_%26_other,_1905.jpg",
+      "title": "Japanese Peace Commission & other, 1905.jpg",
+      "creator": "No known restrictions on publication.",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Tsushima_27_May_1905.jpg",
+      "title": "Tsushima 27 May 1905.jpg",
+      "creator": "Леонид Харитонов",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Imperial_Japanese_Navy_Radio_Telegraph_Research_Committee.png",
+      "title": "Imperial Japanese Navy Radio Telegraph Research Committee.png",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Yamato_running_trials_off_Bungo_Strait,_20_October_1941.jpg",
+      "title": "Japanese battleship Yamato running trials off Bungo Strait, 20 October 1941.jpg",
+      "creator": "Hasuya Hirohata",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Musashi_underway_in_1944_(NH_63473).jpg",
+      "title": "Japanese battleship Musashi underway in 1944 (NH 63473).jpg",
+      "creator": "Lieutenant Tobei Shiraishi",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:A_Japanese_Yamato-class_battleship_and_other_ships_maneuver_under_attack_in_the_Sibuyan_Sea,_24_October_1944_(80-G-272550).jpg",
+      "title": "A Japanese Yamato-class battleship and other ships maneuver under attack in the Sibuyan Sea, 24 October 1944 (80-G-272550).jpg",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "導入フック",
+      "headline": "空白の7日間と\n38隻壊滅の決断",
+      "lines": [
+        "38隻のロシア大艦隊がわずか2日間で壊滅し、日本の損失は水雷艇3隻に留まりました。",
+        "ところが決戦直前の1905年5月、迫り来るバルチック艦隊が7日間も消息を絶ちます。",
+        "参謀たちが津軽への北上を迫る中、東郷平八郎はなぜ対馬海峡での待機を貫いたのでしょうか。",
+        "存亡を懸けた二重の賭けと、勝者の呪縛を紐解きます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月 対馬海峡",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:T%C5%8Dg%C5%8D_Heihachir%C5%8D.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:T%C5%8Dg%C5%8D_Heihachir%C5%8D.jpg",
+        "https://commons.wikimedia.org/wiki/File:Mikasa_-_Brassey%27s_Naval_Annual_1901.png",
+        "https://commons.wikimedia.org/wiki/File:Borodino1904Kronstadt.jpg"
+      ]
+    },
+    {
+      "label": "第一章",
+      "headline": "消えた三十八隻と空白の七日間",
+      "lines": [
+        "開戦から1年余り、戦費を外国債に頼る明治日本の国力はすでに限界へ近づいていました。",
+        "満州の陸軍を支えるのは、日本海の細い海上補給線のみです。",
+        "もし38隻のバルチック艦隊がウラジオストクへ入れば、制海権は根底から崩れます。",
+        "連合艦隊を率いる東郷平八郎は、朝鮮半島南岸の鎮海湾に全艦を集結させました。",
+        "本国のドックで船底の貝や海藻を削り落とし、連日の猛訓練で砲撃精度を磨き上げます。",
+        "さらに五島列島から対馬の海を碁盤の目に区切り、三六式無線の哨戒網を敷きました。",
+        "敵の速度から逆算すれば5月22日ごろ対馬沖に現れるはずが、24日になっても警報は届きません。",
+        "さらに25日、ロシアの輸送船団だけが上海へ入ったという不気味な知らせが届きます。",
+        "主力艦隊はすでに太平洋へ回り込んだのではないかという恐怖が、司令部を襲いました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月 鎮海湾・対馬沖",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Battlefields_in_the_Russo_Japanese_War.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Battlefields_in_the_Russo_Japanese_War.jpg",
+        "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Mikasa.jpg",
+        "https://commons.wikimedia.org/wiki/File:Military_Strength_in_the_Russo_Japanese_War.jpg",
+        "https://commons.wikimedia.org/wiki/File:Nisshin1905.jpg",
+        "https://commons.wikimedia.org/wiki/File:Knyaz%27Suvorov1904Reval.jpg"
+      ]
+    },
+    {
+      "label": "第二章・三海峡立体地図",
+      "headline": "対馬か津軽か・司令部の極限論争",
+      "lines": [
+        "ウラジオストクへ向かう海路は、対馬と津軽、そして最北の宗谷の三海峡に限られます。",
+        "到着予定日を過ぎるほど、敵が太平洋側から津軽海峡を目指した可能性が膨らみました。",
+        "東京の大本営でも鎮海湾の旗艦三笠でも、このままでは敵を逃すという焦燥が募ります。",
+        "作戦参謀の秋山真之や参謀長の加藤友三郎でさえ、北上すべきか激しく苦悩しました。",
+        "現場からは即時抜錨と北上を求める声が噴出します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月25日〜26日",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第二章・後半",
+      "headline": "27日正午の北上期限と東郷の確信",
+      "lines": [
+        "しかし主力が北へ動いた瞬間に、遅れてきた敵が対馬を通過すればすべてが終わるのです。",
+        "しかも往復で大量の石炭を消費すれば、肝心の決戦で戦う燃料さえ失ってしまいます。",
+        "それでも東郷は、静かに対馬での待機を命じ続けました。",
+        "追い詰められた司令部は密かに、27日正午までに敵が現れなければ北上する期限を定めます。",
+        "周囲が疑心暗鬼に陥る中、東郷には敵が対馬を選ぶと確信する冷徹な根拠がありました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月26日 旗艦三笠",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Akiyama_Saneyuki.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Akiyama_Saneyuki.jpg",
+        "https://commons.wikimedia.org/wiki/File:Admiral_Kato_Tomosaburo.jpg",
+        "https://commons.wikimedia.org/wiki/File:Battleship_Mikasa_from_JFS1906.png",
+        "https://commons.wikimedia.org/wiki/File:ADMIRALTOGO2.jpg"
+      ]
+    },
+    {
+      "label": "第三章・33000km立体地図",
+      "headline": "三万三千キロの限界と信濃丸",
+      "lines": [
+        "東郷の確信を支えていたのは精神論ではなく、敵艦隊が抱える兵站と物理的限界の計算です。",
+        "ロジェストウェンスキー中将率いる大艦隊は、北欧から喜望峰を大迂回し3万3千キロを航行しました。",
+        "日英同盟により主要港のドックを使えず、7か月の航海で船底に貝や海藻が付着します。",
+        "その結果、艦隊の速力は9ノット前後へ落ち、日本側の15ノットと決定的な差がつきました。",
+        "到着が4日も遅れた原因は、長江沖で最後の洋上補給に時間を費やしていたからです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1904年10月〜1905年5月",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第三章・後半",
+      "headline": "午前4時45分「敵艦見ゆ」",
+      "lines": [
+        "各艦は甲板や居住区まで石炭を過積載し、分厚い水線部の装甲帯が海面下へ没していました。",
+        "荒波の太平洋や潮流の速い津軽を避け、疲弊した敵は最短の対馬を直進するはずでした。",
+        "そして5月27日午前4時45分、五島列島沖で仮装巡洋艦の信濃丸が闇の中に艦影を捉えます。",
+        "「敵艦見ゆ」の無線が届いた瞬間、7日間の空白を耐え抜いた東郷の第一の賭けは的中しました。",
+        "しかし同日14時5分、東郷は世界の海戦常識を覆すさらに危険な第二の賭けに出ます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月27日未明",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Zinovi_Petrovich_Rozhestvenski.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Zinovi_Petrovich_Rozhestvenski.jpg",
+        "https://commons.wikimedia.org/wiki/File:Knyaz%27Suvorov1904Kronshtadt.jpg",
+        "https://commons.wikimedia.org/wiki/File:Oslyabya1903Bizerte.jpg",
+        "https://commons.wikimedia.org/wiki/File:Naval_ships_of_Russia_by_Apostoli_-_145._Floating_hospital_of_the_Red_Cross_%22Oryol%22.jpg"
+      ]
+    },
+    {
+      "label": "第四章・鎮海湾出撃",
+      "headline": "本日天気晴朗なれども波高し",
+      "lines": [
+        "出撃する三笠から大本営へ、「本日天気晴朗なれども波高し」の電文が打電されました。",
+        "視界が良く遠距離砲戦に適し、高い波は過積載で沈んだ敵の砲門を洗うという分析です。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月27日 05:05 鎮海湾",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Japanese_Fleet_Proceeding_Toward_The_Baltic_Fleet_(cropped).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Japanese_Fleet_Proceeding_Toward_The_Baltic_Fleet_(cropped).jpg",
+        "https://commons.wikimedia.org/wiki/File:Mikasa_12_inch_40_cal_gun_turret_right_elevation.jpg"
+      ]
+    },
+    {
+      "label": "第四章・Z旗と敵前大回頭",
+      "headline": "十四時零五分・敵前約140度大回頭",
+      "lines": [
+        "13時55分、沖ノ島付近の対馬東水道で三笠に「皇国の興廃この一戦にあり」のゼット旗が揚がります。",
+        "当初はすれ違う反航戦で接近しますが、そのままでは敵主力を逃がす恐れがありました。",
+        "14時5分、距離約8千メートルで東郷は敵の射程内で左へ約140度旋回する敵前大回頭を命じます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月27日 13:55〜14:05 対馬東水道",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Mikasa-Bridge-Painting-by-Tojo-Shotaro.png",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Mikasa-Bridge-Painting-by-Tojo-Shotaro.png",
+        "https://commons.wikimedia.org/wiki/File:Zemtchug.jpg"
+      ]
+    },
+    {
+      "label": "第四章・戦術マップ",
+      "headline": "同航戦と下瀬火薬の集中砲火",
+      "lines": [
+        "後続艦も同じ地点を順に曲がるため、約15分間、回頭点は敵砲火の固定標的となりました。",
+        "集中砲火で三笠の甲板が血と煙に包まれる中、東郷は露天艦橋に微動だにせず立ち続けます。",
+        "魔の15分を耐えて同航戦へ持ち込むと、15ノットの速力差で敵の先頭針路を塞ぎました。",
+        "敵旗艦スヴォーロフへ砲火が集中し、高熱の下瀬火薬と鋭敏な伊集院信管が炸裂します。",
+        "猛火が甲板上の艦橋や測距儀を焼き払い、開戦からわずか30分余りで勝敗が決しました。",
+        "ところが国を救ったこの空前の完全勝利こそが、のちに昭和の海軍を縛る罠となります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月27日 14:05〜14:50",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第五章・完勝とポーツマス講和",
+      "headline": "完勝の果てと昭和海軍の呪縛",
+      "lines": [
+        "夜間の水雷追撃を経て翌日の5月28日、敵38隻のうち21隻が撃沈され司令官も捕虜となりました。",
+        "ウラジオストク到達は巡洋艦アルマーズなど3隻のみで、日本の喪失は水雷艇3隻です。",
+        "この圧倒的な勝利がロシアを交渉の席へ動かし、ポーツマス講和条約への道を開きました。",
+        "防衛研究所に残る『極秘明治三十七八年海戦史』は、勝因が偶然ではない事実を記しています。",
+        "長距離航海による敵の疲弊と同盟国の支援、船体整備と無線網が重なって成立した勝利でした。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月〜9月",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Fire_of_the_Oil_Depot_Caused_by_Our_Gunfire.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Fire_of_the_Oil_Depot_Caused_by_Our_Gunfire.jpg",
+        "https://commons.wikimedia.org/wiki/File:ImperatorNikolaiI1905.jpg",
+        "https://commons.wikimedia.org/wiki/File:Japanese_Peace_Commission_%26_other,_1905.jpg",
+        "https://commons.wikimedia.org/wiki/File:Tsushima_27_May_1905.jpg",
+        "https://commons.wikimedia.org/wiki/File:Imperial_Japanese_Navy_Radio_Telegraph_Research_Committee.png"
+      ]
+    },
+    {
+      "label": "第五章・大艦巨砲主義の罠",
+      "headline": "36年後の戦艦大和と航空戦時代",
+      "lines": [
+        "ところが歳月が流れると、劇的な結果だけが神話化されます。",
+        "厳しい前提は忘れ去られ、巨大戦艦の一度の艦隊決戦で国力差さえ覆せるという大艦巨砲主義が広まりました。",
+        "軍神と崇められた東郷の権威の前では、主役が航空機へ移ったと説くことさえ困難になります。",
+        "36年後の太平洋戦争で日本は大和や武蔵に夢を託し、逆に補給と情報戦を断たれて敗れました。",
+        "国を救った最大の成功体験が次の時代の視野を奪う逆説を、私たちはどう見つめるべきでしょうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1941年〜1944年",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Yamato_running_trials_off_Bungo_Strait,_20_October_1941.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Yamato_running_trials_off_Bungo_Strait,_20_October_1941.jpg",
+        "https://commons.wikimedia.org/wiki/File:Japanese_battleship_Musashi_underway_in_1944_(NH_63473).jpg",
+        "https://commons.wikimedia.org/wiki/File:A_Japanese_Yamato-class_battleship_and_other_ships_maneuver_under_attack_in_the_Sibuyan_Sea,_24_October_1944_(80-G-272550).jpg"
+      ]
+    }
+  ]
+}
