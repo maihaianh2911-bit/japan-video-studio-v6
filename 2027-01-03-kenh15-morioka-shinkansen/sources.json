@@ -1,0 +1,227 @@
+{
+  "demo": false,
+  "duration_seconds": 71.03,
+  "release": {
+    "url": "https://www.jreast.co.jp/",
+    "published": "2027-01-03",
+    "publisher": "国土地理院・OpenStreetMap・JR東日本・国土交通省",
+    "title": "時速320キロ→最高130キロの謎｜東北新幹線はやぶさ・こまち盛岡切り離しと約40センチの秘密"
+  },
+  "photos": [],
+  "voice_credit": "VOICEVOX:No.7",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "時速320キロの緑と赤の謎",
+      "lines": [
+        "時速320キロの緑と赤。",
+        "盛岡から先、なぜ赤だけ最高130キロに落ちるのか。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "17両連結の編成構成",
+      "headline": "先頭7両こまち・後ろ10両はやぶさ",
+      "lines": [
+        "東京発の下りは、先頭7両が秋田行きの赤いE6系こまち。",
+        "後ろ10両が新青森や北海道方面の緑のE5系はやぶさです。",
+        "10号車と11号車は通り抜けできません。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "宇都宮〜盛岡 320km/h",
+      "headline": "国内最速の時速320キロで疾走",
+      "lines": [
+        "宇都宮から盛岡は17両で2つの行き先をまとめて運び、国内最速の時速320キロで駆け抜けます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "盛岡駅 切り離しの瞬間",
+      "headline": "前の赤が西へ・後ろの緑は北へ",
+      "lines": [
+        "盛岡駅に停まると数分で連結器が外れ、前の赤が先に西へ、後ろの緑は北へ。",
+        "ここから赤は最高速度が半分以下の130キロになります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "在来線を走る理由",
+      "headline": "踏切もある在来線へ分岐",
+      "lines": [
+        "新幹線専用の高架橋を造らず、踏切もある在来線を走るからです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ミニ新幹線の改軌",
+      "headline": "レール幅を1435ミリへ広げた仕組み",
+      "lines": [
+        "田沢湖線と奥羽本線のレール幅を新幹線と同じ1435ミリへ広げたミニ新幹線。",
+        "費用と工事期間を抑え、既存の線路を活かす現実的な仕組みでした。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "狭いトンネルと40cmの差",
+      "headline": "こまちの車体幅は約40センチ細い",
+      "lines": [
+        "奥羽山脈を越える在来線のため、トンネルもホームも狭いまま。",
+        "だからこまちは、はやぶさより車体幅が約40センチも細いのです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "可動ステップの秘密",
+      "headline": "ホームの隙間を埋める可動ステップ",
+      "lines": [
+        "新幹線ホームでは足元に隙間ができます。",
+        "そこでドア下から自動でせり出すのが可動ステップ。",
+        "約40センチ細い車体に、直通を支える工夫が隠れています。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ミニ新幹線 vs フル規格",
+      "headline": "あなたはどっち派ですか？",
+      "lines": [
+        "このミニ新幹線は大正解か、フル規格を通すべきだったか。",
+        "あなたはどっち派ですか。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
