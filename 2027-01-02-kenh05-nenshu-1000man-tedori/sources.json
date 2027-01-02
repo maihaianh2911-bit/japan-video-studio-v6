@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 72.24,
+  "duration_seconds": 72.92,
   "release": {
     "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm",
     "published": "2027-01-02",
@@ -97,16 +97,16 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
-      "title": "k05_12.jpg",
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg",
+      "title": "k05_13.jpg",
       "creator": "元動画",
       "license": "",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg",
-      "title": "k05_13.jpg",
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
+      "title": "k05_12.jpg",
       "creator": "元動画",
       "license": "",
       "license_url": "",
@@ -242,7 +242,7 @@
       "headline": "",
       "lines": [
         "しかし片働きは控除が上限195万円で頭打ちになり、配偶者控除を足しても届きません。",
-        "1人の所得で判定される手当や支援でも不利になり、大黒柱ほど税負担が重くなります。"
+        "1人の所得で判定される医療費の上限などでも不利になり、大黒柱ほど税負担が重くなります。"
       ],
       "visual": "photo",
       "value": "③ 片働きは控除195万円で\n頭打ち＆手当でも不利",
@@ -260,8 +260,8 @@
       "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
       "image_urls": [
         "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
-        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
-        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg"
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg"
       ]
     },
     {
