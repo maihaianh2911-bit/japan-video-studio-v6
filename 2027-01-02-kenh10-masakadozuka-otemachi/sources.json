@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 72.56,
+  "duration_seconds": 72.41,
   "release": {
     "url": "https://ja.wikipedia.org/wiki/%E5%B0%86%E9%96%80%E5%A1%9A",
     "published": "2027-01-02",
@@ -57,9 +57,9 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Apr%C3%A8s_un_tremblement_de_terre_au_Japon_(tas_de_ruines,_r%C3%A9gion_de_Kanto_d%C3%A9vast%C3%A9e_en_septembre_1923)_-_btv1b53119049k.jpg",
-      "title": "Après un tremblement de terre au Japon (tas de ruines, région de Kanto dévastée en septembre 1923) - btv1b53119049k.jpg",
-      "creator": "Agence Rol. Agence photographique (commanditaire)",
+      "page": "https://commons.wikimedia.org/wiki/File:Aardbeving_Japan_1923_Zwaar_getroffen_katoenspinnerij_in_Koyama_na_aardbeving,_waarvan_de_meeste,_SFA022814185.jpg",
+      "title": "Aardbeving Japan 1923 Zwaar getroffen katoenspinnerij in Koyama na aardbeving, waarvan de meeste, SFA022814185.jpg",
+      "creator": "Unknown authorUnknown author",
       "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
@@ -93,14 +93,6 @@
       "title": "k10_09.jpg",
       "creator": "元動画",
       "license": "",
-      "license_url": "",
-      "edits": "Cropped and animated for the vertical frame"
-    },
-    {
-      "page": "https://commons.wikimedia.org/wiki/File:Aardbeving_Japan_1923_Zwaar_getroffen_katoenspinnerij_in_Koyama_na_aardbeving,_waarvan_de_meeste,_SFA022814185.jpg",
-      "title": "Aardbeving Japan 1923 Zwaar getroffen katoenspinnerij in Koyama na aardbeving, waarvan de meeste, SFA022814185.jpg",
-      "creator": "Unknown authorUnknown author",
-      "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
@@ -218,9 +210,9 @@
       "sounds": [],
       "posts": [],
       "voice_roles": [],
-      "image_url": "https://commons.wikimedia.org/wiki/File:Apr%C3%A8s_un_tremblement_de_terre_au_Japon_(tas_de_ruines,_r%C3%A9gion_de_Kanto_d%C3%A9vast%C3%A9e_en_septembre_1923)_-_btv1b53119049k.jpg",
+      "image_url": "https://commons.wikimedia.org/wiki/File:Aardbeving_Japan_1923_Zwaar_getroffen_katoenspinnerij_in_Koyama_na_aardbeving,_waarvan_de_meeste,_SFA022814185.jpg",
       "image_urls": [
-        "https://commons.wikimedia.org/wiki/File:Apr%C3%A8s_un_tremblement_de_terre_au_Japon_(tas_de_ruines,_r%C3%A9gion_de_Kanto_d%C3%A9vast%C3%A9e_en_septembre_1923)_-_btv1b53119049k.jpg",
+        "https://commons.wikimedia.org/wiki/File:Aardbeving_Japan_1923_Zwaar_getroffen_katoenspinnerij_in_Koyama_na_aardbeving,_waarvan_de_meeste,_SFA022814185.jpg",
         "local:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_05.jpg"
       ]
     },
@@ -274,7 +266,6 @@
       "image_url": "local:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_09.jpg",
       "image_urls": [
         "local:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_09.jpg",
-        "https://commons.wikimedia.org/wiki/File:Aardbeving_Japan_1923_Zwaar_getroffen_katoenspinnerij_in_Koyama_na_aardbeving,_waarvan_de_meeste,_SFA022814185.jpg",
         "local:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_08.jpg"
       ]
     },
@@ -283,7 +274,7 @@
       "headline": "",
       "lines": [
         "だが再開発が続く令和の今も、この塚だけは一歩も動かされていない。",
-        "しかも隣接する高層ビルの社内では、今も塚へ決して背を向けぬよう机が配置されている。",
+        "しかも隣接する高層ビルの社内では、今も塚に決して背を向けないよう、机が配置されている。",
         "二つの権力を退けたのは偶然と人々の祈りか、それとも千年眠る平将門の威光だろうか。"
       ],
       "visual": "photo",
