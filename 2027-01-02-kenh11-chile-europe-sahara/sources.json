@@ -1,0 +1,243 @@
+{
+  "demo": false,
+  "duration_seconds": 70.36,
+  "release": {
+    "url": "https://www.naturalearthdata.com/",
+    "published": "2027-01-02",
+    "publisher": "外務省・Natural Earth・国土地理院",
+    "title": "南北4300キロの細長すぎる国チリを欧州へ重ねると北欧からサハラ砂漠まで届く衝撃"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "南北4300キロの衝撃",
+      "lines": [
+        "細長すぎる国チリは南北4300キロ、日本も欧州も軽々と突き抜けます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "細すぎる国土",
+      "headline": "平均幅175km・最狭90km",
+      "lines": [
+        "東西の平均幅はわずか175キロほどです。",
+        "最狭部はおよそ90キロしかありません。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "日本列島3000km",
+      "headline": "宗谷岬〜与那国島3000km",
+      "lines": [
+        "北海道の宗谷岬から沖縄の与那国島まで測っても、日本列島はおよそ3000キロです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "セブ島まで届く",
+      "headline": "宗谷岬からセブ島付近へ",
+      "lines": [
+        "チリはさらに1300キロ以上も長く、宗谷岬からフィリピンのセブ島付近まで届きます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "欧州へ移動",
+      "headline": "北端をノルウェー南部へ",
+      "lines": [
+        "続いてチリを実寸のままヨーロッパへ重ね、北端を北欧ノルウェー南部に合わせます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "地中海を突破",
+      "headline": "欧州本土と地中海を縦断",
+      "lines": [
+        "するとヨーロッパ本土を丸ごと縦断し、地中海まで一気に飛び越えてしまいます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "サハラ到達",
+      "headline": "ホーン岬はサハラ砂漠中央",
+      "lines": [
+        "なんと南端のホーン岬はアフリカ大陸の奥深く、サハラ砂漠のど真ん中へ到達します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "メルカトルの錯覚",
+      "headline": "赤道付近ほど小さく見える",
+      "lines": [
+        "メルカトル図法では赤道付近が小さく見えるため、実際の巨大さに気づきにくいのです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "アンデス6000mの壁",
+      "headline": "アンデス山脈と太平洋航路",
+      "lines": [
+        "これほど細長い理由は、東の国境に標高6000メートル級のアンデス山脈があるからです。",
+        "険しい山脈の壁が隣国アルゼンチンを隔て、西の太平洋の航路が南北の街を束ねました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "砂漠と氷河の同居",
+      "headline": "アタカマ砂漠からパタゴニア",
+      "lines": [
+        "北端の乾燥したアタカマ砂漠から南端の氷河パタゴニアまで、極端な気候が同居します。",
+        "スマホの地図アプリで4300キロを測るなら、次はどの国と重ねて比べてみたいですか？"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
