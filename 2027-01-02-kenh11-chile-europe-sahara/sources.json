@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 70.36,
+  "duration_seconds": 69.74,
   "release": {
     "url": "https://www.naturalearthdata.com/",
     "published": "2027-01-02",
@@ -175,7 +175,7 @@
       "label": "メルカトルの錯覚",
       "headline": "赤道付近ほど小さく見える",
       "lines": [
-        "メルカトル図法では赤道付近が小さく見えるため、実際の巨大さに気づきにくいのです。"
+        "メルカトル図法では高緯度の欧州ほど大きく引き伸ばされるため、本当の長さを見誤るのです。"
       ],
       "visual": "document",
       "value": "",
@@ -197,7 +197,28 @@
       "label": "アンデス6000mの壁",
       "headline": "アンデス山脈と太平洋航路",
       "lines": [
-        "これほど細長い理由は、東の国境に標高6000メートル級のアンデス山脈があるからです。",
+        "これほど細長い理由は、東の国境に、標高6000メートル級のアンデス山脈があるからです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "太平洋の航路",
+      "headline": "太平洋航路が南北の街を束ねる",
+      "lines": [
         "険しい山脈の壁が隣国アルゼンチンを隔て、西の太平洋の航路が南北の街を束ねました。"
       ],
       "visual": "document",
