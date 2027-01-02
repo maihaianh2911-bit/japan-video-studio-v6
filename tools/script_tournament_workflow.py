@@ -26,7 +26,7 @@ import sys
 import time
 from pathlib import Path
 
-_STUDIO_ROOT = Path(__file__).resolve().parents[1]
+_STUDIO_ROOT = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()
 if str(_STUDIO_ROOT) not in sys.path:
     sys.path.insert(0, str(_STUDIO_ROOT))
 try:
