@@ -1,0 +1,237 @@
+{
+    "stage":  "script",
+    "date":  "2027-01-02",
+    "style":  "fushi",
+    "title":  "世帯年収1000万円「片働きと共働き」手取り年51万円差の現実",
+    "masthead":  "同じ世帯年収1000万円でも\\n[手取り年51万円差]\\n片働きvs共働きの現実",
+    "kicker":  "手取り格差の現実",
+    "source":  "国税庁・財務省・全国健康保険協会（協会けんぽ）",
+    "source_url":  "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm",
+    "speaker":  "aivis:Shinjou Tomoharu/ノーマル",
+    "voice":  2.4,
+    "pace":  {
+                 "speed":  1.16,
+                 "line_pause":  0.18,
+                 "scene_pause":  0.28
+             },
+    "fx":  {
+               "motion":  true,
+               "depth":  false,
+               "text":  true,
+               "face":  false,
+               "enhance":  true
+           },
+    "tts_reading_map":  {
+                            "世帯年収":  "せたいねんしゅう",
+                            "片働き":  "かたばたらき",
+                            "共働き":  "ともばたらき",
+                            "手取り":  "てどり",
+                            "手取り合計":  "てどりごうけい",
+                            "額面":  "がくめん",
+                            "家族旅行":  "かぞくりょこう",
+                            "個人単位":  "こじんたんい",
+                            "所得税率":  "しょとくぜいりつ",
+                            "倍増":  "ばいぞう",
+                            "経費枠":  "けいひわく",
+                            "給与所得控除":  "きゅうよしょとくこうじょ",
+                            "基礎控除":  "きそこうじょ",
+                            "頭打ち":  "あたまうち",
+                            "配偶者控除":  "はいぐうしゃこうじょ",
+                            "大黒柱":  "だいこくばしら",
+                            "税負担":  "ぜいふたん",
+                            "試算条件":  "しさんじょうけん",
+                            "内訳":  "うちわけ"
+                        },
+    "searches":  [
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_01.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_02.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_03.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_04.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_05.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_06.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_07.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_08.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_09.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_10.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg",
+                     "file:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_14.jpg",
+                     "music:file:stories/media/music/kotoba-modern-rhodes.mp3"
+                 ],
+    "music":  {
+                  "pick":  "15-1",
+                  "volume":  0.24
+              },
+    "scenes":  [
+                   {
+                       "label":  "表紙フック",
+                       "lines":  [
+                                     {
+                                         "text":  "同じ世帯年収1000万円でも、稼ぎ方で手取りが年51万円変わります。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "1-1",
+                                         "move":  "push-in"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "年51万円・10年510万円差",
+                       "value":  "① 同じ年収1000万円でも\\n手取りは年51万円も違う",
+                       "lines":  [
+                                     {
+                                         "text":  "片働きの家庭が1人で1000万円を稼ぐ場合、年間の手取りはおよそ725万円です。"
+                                     },
+                                     {
+                                         "text":  "一方で共働きの家庭が夫婦500万円ずつ稼げば、手取り合計は776万円ほどになります。"
+                                     },
+                                     {
+                                         "text":  "額面は同じなのに毎年家族旅行が丸ごと1回分、10年で約510万円もの差が開きます。",
+                                         "yellow":  true
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "2-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "3-1",
+                                         "move":  "pan-right"
+                                     },
+                                     {
+                                         "pick":  "4-1",
+                                         "move":  "pull-back"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "個人単位課税と税率倍増",
+                       "value":  "② 1人で1000万円稼ぐと\\n所得税率が10%→20%へ倍増",
+                       "lines":  [
+                                     {
+                                         "text":  "理由は、日本の所得税が個人単位で決まるからです。"
+                                     },
+                                     {
+                                         "text":  "世帯の合計ではなく、1人ずつの稼ぎに税率がかかります。"
+                                     },
+                                     {
+                                         "text":  "年収500万円なら、所得税率は10パーセントに収まります。"
+                                     },
+                                     {
+                                         "text":  "ところが1人で1000万円を稼ぐと、税率は20パーセントへ一気に倍増するのです。",
+                                         "yellow":  true
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "5-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "6-1",
+                                         "move":  "pan-left"
+                                     },
+                                     {
+                                         "pick":  "7-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "8-1",
+                                         "move":  "punch-in"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "徹底比較表",
+                       "fushi":  {
+                                     "card":  {
+                                                  "title":  "世帯年収1,000万円 手取り徹底比較（概算）",
+                                                  "rows":  [
+                                                               {
+                                                                   "label":  "片働き（1人で1,000万円）",
+                                                                   "value":  "手取り 約725万円",
+                                                                   "accent":  true
+                                                               },
+                                                               {
+                                                                   "label":  "共働き（夫婦500万円×2）",
+                                                                   "value":  "手取り 約776万円"
+                                                               },
+                                                               {
+                                                                   "label":  "年間手取り差（10年で510万）",
+                                                                   "value":  "年 約51万円差",
+                                                                   "accent":  true
+                                                               },
+                                                               {
+                                                                   "label":  "給与所得控除（片働きvs共働き）",
+                                                                   "value":  "195万円 vs 288万円"
+                                                               }
+                                                           ]
+                                              }
+                                 },
+                       "lines":  [
+                                     {
+                                         "text":  "さらに会社員の経費枠にあたる給与所得控除も、共働きなら夫婦2人分をフルに使えます。"
+                                     },
+                                     {
+                                         "text":  "500万円ずつなら2人合計で288万円が控除され、基礎控除も2人分適用されます。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "9-1",
+                                         "move":  "pull-back"
+                                     },
+                                     {
+                                         "pick":  "10-1",
+                                         "move":  "push-in"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "控除頭打ちと大黒柱の壁",
+                       "value":  "③ 片働きは控除195万円で\\n頭打ち＆手当でも不利",
+                       "lines":  [
+                                     {
+                                         "text":  "しかし片働きは控除が上限195万円で頭打ちになり、配偶者控除を足しても届きません。",
+                                         "yellow":  true
+                                     },
+                                     {
+                                         "text":  "1人の所得で判定される手当や支援でも不利になり、大黒柱ほど税負担が重くなります。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "11-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "12-1",
+                                         "move":  "pan-left"
+                                     },
+                                     {
+                                         "pick":  "13-1",
+                                         "move":  "pull-back"
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "まとめ",
+                       "lines":  [
+                                     {
+                                         "text":  "詳しい試算条件と手取りの内訳は、キャプションにまとめましたのでぜひご確認ください。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "14-1",
+                                         "move":  "push-in"
+                                     }
+                                 ]
+                   }
+               ],
+    "review":  "14/14"
+}
