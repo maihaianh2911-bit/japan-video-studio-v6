@@ -1,0 +1,322 @@
+{
+  "demo": false,
+  "duration_seconds": 72.32,
+  "release": {
+    "url": "",
+    "published": "2027-01-02",
+    "publisher": "国立公文書館・内閣官房公文書記録・石原信雄回顧録",
+    "title": "1989年1月7日 官邸密室の8時間3分——新元号「平成」を決めた頭文字の盲点"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/library/heisei_1989_takeshita.jpg",
+      "title": "heisei_1989_takeshita.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kokyo0057.jpg",
+      "title": "Kokyo0057.jpg",
+      "creator": "Fg2",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Emperor_Showa_1956-11-face.jpg",
+      "title": "Emperor Showa 1956-11-face.jpg",
+      "creator": "投稿者が編集",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/heisei_1989_cabinet.jpg",
+      "title": "heisei_1989_cabinet.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/heisei_1989_old_kantei.jpg",
+      "title": "heisei_1989_old_kantei.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
+      "title": "National Archives of Japan 2.jpg",
+      "creator": "Kakidai",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E3%80%8E%E5%8F%B2%E8%A8%98%E3%80%8F%E5%94%90%E5%86%99%E6%9C%AC.jpg",
+      "title": "『史記』唐写本.jpg",
+      "creator": "unknown Tang copyist of Sima Qian",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E5%8F%A4%E6%96%87%E5%B0%9A%E6%9B%B8%E5%B7%BB%E7%AC%AC%E5%85%AD%E3%83%BB%E5%94%90%E5%86%99%E6%9C%AC.jpg",
+      "title": "古文尚書巻第六・唐写本.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Meiji_Emperor.jpg",
+      "title": "Meiji Emperor.jpg",
+      "creator": "Uchida Kuichi",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Emperor_Taish%C5%8D.jpg",
+      "title": "Emperor Taishō.jpg",
+      "creator": "Ministry of the Imperial Household",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Emperor_Sh%C5%8Dwa_official_portrait_1.jpg",
+      "title": "Emperor Shōwa official portrait 1.jpg",
+      "creator": "TORIKAI Yukihiro",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:SeifuKankoubutsuSC.jpg",
+      "title": "SeifuKankoubutsuSC.jpg",
+      "creator": "BlackRiver",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Written_appointment_of_prime_minister.jpg",
+      "title": "Written appointment of prime minister.jpg",
+      "creator": "KASEI",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E5%BE%A1%E7%BD%B2%E5%90%8D%E5%8E%9F%E6%9C%AC%E4%BF%9D%E5%AD%98%E7%AE%B1.jpg",
+      "title": "御署名原本保存箱.jpg",
+      "creator": "4th protocol",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Keizo_Obuchi_cropped_Keizo_Obuchi_19890107.jpg",
+      "title": "Keizo Obuchi cropped Keizo Obuchi 19890107.jpg",
+      "creator": "人事院",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/heisei_1989_akihito.jpg",
+      "title": "heisei_1989_akihito.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Moeda_de_100_ienes_1989_reverso.jpg",
+      "title": "Moeda de 100 ienes 1989 reverso.jpg",
+      "creator": "TiagoLubiana",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "ニュース",
+      "headline": "平成決定、極秘の8時間",
+      "lines": [
+        "新元号の発表まで残り8時間、二つの有力案が思わぬ一文字で消えました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1989年1月7日・竹下内閣",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/library/heisei_1989_takeshita.jpg",
+      "image_urls": [
+        "local:stories/media/library/heisei_1989_takeshita.jpg",
+        "https://commons.wikimedia.org/wiki/File:Kokyo0057.jpg"
+      ]
+    },
+    {
+      "label": "ニュース",
+      "headline": "崩御と官邸密室への集結",
+      "lines": [
+        "1989年1月7日午前6時33分、昭和天皇の崩御で戦後初の改元が始まります。",
+        "竹下登首相のもと、石原信雄官房副長官や的場順三内政審議室長が集結しました。",
+        "午後1時過ぎ、外部との電話を遮断した官邸の密室で有識者懇談会が開かれます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Emperor_Showa_1956-11-face.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Emperor_Showa_1956-11-face.jpg",
+        "local:stories/media/library/heisei_1989_cabinet.jpg",
+        "local:stories/media/library/heisei_1989_old_kantei.jpg"
+      ]
+    },
+    {
+      "label": "ニュース",
+      "headline": "最終候補に並んだ三つの元号案",
+      "lines": [
+        "示されたのは、考案者名を伏せた『平成』『修文』『正化』の三案です。",
+        "『平成』は山本達郎が『史記』と『書経』を典拠とし、他の二案も格調高い漢字でした。",
+        "ところが懇談会の席上、ある実務上の盲点が指摘されます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E3%80%8E%E5%8F%B2%E8%A8%98%E3%80%8F%E5%94%90%E5%86%99%E6%9C%AC.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%8F%A4%E6%96%87%E5%B0%9A%E6%9B%B8%E5%B7%BB%E7%AC%AC%E5%85%AD%E3%83%BB%E5%94%90%E5%86%99%E6%9C%AC.jpg"
+      ]
+    },
+    {
+      "label": "ニュース",
+      "headline": "明治・大正・昭和と重なる頭文字",
+      "lines": [
+        "公文書や電算機では明治はエム、大正はティー、昭和はエスと略してきました。",
+        "『修文』と『正化』は頭文字が昭和と同じエスになり、窓口や手帳の印字まで混乱します。",
+        "頭文字がエイチになる候補は『平成』しかなく、議論は20分ほどで決着しました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Meiji_Emperor.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Meiji_Emperor.jpg",
+        "https://commons.wikimedia.org/wiki/File:Emperor_Taish%C5%8D.jpg",
+        "https://commons.wikimedia.org/wiki/File:Emperor_Sh%C5%8Dwa_official_portrait_1.jpg",
+        "https://commons.wikimedia.org/wiki/File:SeifuKankoubutsuSC.jpg"
+      ]
+    },
+    {
+      "label": "ニュース",
+      "headline": "臨時閣議の決定と墨書の額",
+      "lines": [
+        "午後2時10分、臨時閣議で政令が正式に決まりました。",
+        "小渕恵三官房長官が墨書の額を手に会見場へ向かいます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Written_appointment_of_prime_minister.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Written_appointment_of_prime_minister.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%BE%A1%E7%BD%B2%E5%90%8D%E5%8E%9F%E6%9C%AC%E4%BF%9D%E5%AD%98%E7%AE%B1.jpg"
+      ]
+    },
+    {
+      "label": "ニュース",
+      "headline": "午後2時36分・新元号発表",
+      "lines": [
+        "午後2時36分、「新しい元号は、平成であります」と発表しました。",
+        "崩御からわずか8時間3分、一文字が決めた三十年の名に何を思いますか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [
+        0
+      ],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Keizo_Obuchi_cropped_Keizo_Obuchi_19890107.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Keizo_Obuchi_cropped_Keizo_Obuchi_19890107.jpg",
+        "local:stories/media/library/heisei_1989_akihito.jpg",
+        "https://commons.wikimedia.org/wiki/File:Moeda_de_100_ienes_1989_reverso.jpg"
+      ]
+    }
+  ]
+}

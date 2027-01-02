@@ -1,0 +1,66 @@
+{
+  "demo": false,
+  "duration_seconds": 18.4,
+  "release": {
+    "url": "https://www.naturalearthdata.com/",
+    "published": "2027-01-02",
+    "publisher": "Natural Earth / 国土地理院",
+    "title": "細長すぎる国チリをヨーロッパへ重ねると北欧からサハラ砂漠まで届く衝撃"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "大西洋スライド",
+      "headline": "全長およそ4300キロ",
+      "lines": [
+        "チリをヨーロッパに重ねると、北欧からサハラ砂漠まで届きます。",
+        "南北の長さは、およそ4300キロもあります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "欧州縦断の衝撃",
+      "headline": "地中海を越えアフリカへ",
+      "lines": [
+        "平均の幅は175キロしかないのに、地中海を越えてアフリカ大陸へ突き抜けます。",
+        "標高6000メートル級のアンデス山脈が、この細長い国境を生みました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}

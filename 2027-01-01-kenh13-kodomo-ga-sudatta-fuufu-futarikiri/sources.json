@@ -1,0 +1,359 @@
+{
+  "demo": false,
+  "duration_seconds": 73.71,
+  "release": {
+    "url": "",
+    "published": "2027-01-01",
+    "publisher": "50代・60代夫婦の暮らしと家族心理エピソード",
+    "title": "20年ぶりに二人きりになった食卓。無言の夜を変えた夫の一言"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_01.jpg",
+      "title": "k13_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_02.jpg",
+      "title": "k13_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_05.jpg",
+      "title": "k13_05.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_04.jpg",
+      "title": "k13_04.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_06.jpg",
+      "title": "k13_06.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_07.jpg",
+      "title": "k13_07.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_08.jpg",
+      "title": "k13_08.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_16.jpg",
+      "title": "k13_16.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_17.jpg",
+      "title": "k13_17.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_11.jpg",
+      "title": "k13_11.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_10.jpg",
+      "title": "k13_10.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_12.jpg",
+      "title": "k13_12.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_13.jpg",
+      "title": "k13_13.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_18.jpg",
+      "title": "k13_18.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_14.jpg",
+      "title": "k13_14.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_15.jpg",
+      "title": "k13_15.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:凛音エル、AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "茶碗ふたつ",
+      "headline": "",
+      "lines": [
+        "20年ぶりに茶碗をふたつだけ並べた夜、夫の向かいに座れなかった。",
+        "その日の昼、東京駅の新幹線ホームで末っ子を見送った。",
+        "手を振る背中が遠ざかり、静かな家へ戻った。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "にじゅうねんぶりにちゃわんをふたつだけならべたよる、おっとのむかいにすわれなかった。",
+        "そのひのひる、とうきょうえきのしんかんせんほーむですえっこをみおくった。",
+        "てをふるせなかがとおざかり、しずかないえへもどった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_01.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_01.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_02.jpg"
+      ]
+    },
+    {
+      "label": "やけに広い食卓",
+      "headline": "",
+      "lines": [
+        "20年前に買ったテーブルが、今夜はやけに広い。",
+        "つい正面を避け、子どもが座っていた斜めの席についた。",
+        "湯気の立つ味噌汁の向こうで、時計の音だけが響く。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "にじゅうねんまえにかったてーぶるが、こんやはやけにひろい。",
+        "ついしょうめんをさけ、こどもがすわっていたななめのせきについた。",
+        "ゆげのたつみそしるのむこうで、とけいのおとだけがひびく。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_05.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_05.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_04.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_06.jpg"
+      ]
+    },
+    {
+      "label": "止まった会話",
+      "headline": "",
+      "lines": [
+        "「ご飯、足りる？」",
+        "「うん、ちょうどいいよ」",
+        "そこで、会話が止まった。",
+        "向かい合えば、テーブルの幅はたった90センチ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ごはん、たりる？",
+        "うん、ちょうどいいよ。",
+        "そこで、かいわがとまった。",
+        "むかいあえば、てーぶるのはばわたったきゅうじっせんち。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [
+        "",
+        "aivis:阿井田 茂/Calm",
+        "",
+        ""
+      ],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_07.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_07.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_08.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_16.jpg"
+      ]
+    },
+    {
+      "label": "20年間の空白",
+      "headline": "",
+      "lines": [
+        "子どもの話が消えたとたん、何を話せばいいか浮かばない。",
+        "20年間、親ばかりやってきて、夫婦の話し方を忘れていた。",
+        "部活や進学の話も消えた食卓は、思ったより静かだ。",
+        "誰もいない椅子を見て、ぽつりとこぼれた。",
+        "「ねえ、これから毎日、こんな感じなのかな」"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "こどものはなしがきえたとたん、なにをはなせばいいかうかばない。",
+        "にじゅうねんかん、おやばかりやってきて、ふうふのはなしかたをわすれていた。",
+        "ぶかつやしんがくのはなしもきえたしょくたくわ、おもったよりしずかだ。",
+        "だれもいないいすをみて、ぽつりとこぼれた。",
+        "ねえ、これからまいにち、こんなかんじなのかな。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_17.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_17.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_11.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_10.jpg"
+      ]
+    },
+    {
+      "label": "夫のひとこと",
+      "headline": "",
+      "lines": [
+        "夫は少し黙って、ゆっくり箸を置いた。",
+        "「俺も、さっきから同じこと考えてた」",
+        "そう言って、少し照れくさそうに笑った。",
+        "「なあ、これからは、お前の好きなもの、ゆっくり食べに行こうな」"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "おっとわすこしだまって、ゆっくりはしをおいた。",
+        "おれも、さっきからおなじことかんがえてた。",
+        "そういって、すこしてれくさそうにわらった。",
+        "なあ、これからわ、おまえのすきなもの、ゆっくりたべにいこうな。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [
+        "",
+        "aivis:阿井田 茂/Calm",
+        "",
+        "aivis:阿井田 茂/Calm"
+      ],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_12.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_12.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_13.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_18.jpg"
+      ]
+    },
+    {
+      "label": "90センチの距離",
+      "headline": "",
+      "lines": [
+        "「なにそれ、急に」",
+        "思わず吹き出したのに、目頭がじんわり熱くなった。",
+        "次の日の夜、私は迷わず夫の正面に座った。",
+        "湯気の向こうで90センチの距離が、少し近く見えた。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "なにそれ、きゅうに。",
+        "おもわずふきだしたのに、めがしらがじんわりあつくなった。",
+        "つぎのひのよる、わたしわまよわずおっとのしょうめんにすわった。",
+        "ゆげのむこうできゅうじっせんちのきょりが、すこしちかくみえた。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_14.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_14.jpg",
+        "local:stories/media/2027-01-01-kenh13-kodomo-ga-sudatta-fuufu-futarikiri/k13_15.jpg"
+      ]
+    }
+  ]
+}

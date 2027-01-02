@@ -1,0 +1,117 @@
+{
+  "demo": false,
+  "duration_seconds": 29.47,
+  "release": {
+    "url": "https://www.archives.go.jp/",
+    "published": "2027-01-02",
+    "publisher": "防衛研究所戦史史料・国立公文書館",
+    "title": "日本海海戦 — なぜバルチック艦隊38隻は対馬海峡で壊滅したのか（1905）"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/library/k08_tsushima.jpg",
+      "title": "k08_tsushima.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/k08_mikasa.jpg",
+      "title": "k08_mikasa.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/k08_togo.jpg",
+      "title": "k08_togo.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "導入フック",
+      "headline": "38隻の大艦隊が\nわずか1日で壊滅",
+      "lines": [
+        "世界最強と恐れられた38隻のバルチック艦隊は、なぜ対馬海峡でわずか1日で壊滅したのでしょうか。",
+        "しかも連合艦隊が失ったのは、小型の水雷艇たった3隻だけでした。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月27日",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/library/k08_tsushima.jpg",
+      "image_urls": [
+        "local:stories/media/library/k08_tsushima.jpg",
+        "local:stories/media/library/k08_mikasa.jpg"
+      ]
+    },
+    {
+      "label": "第一章",
+      "headline": "東郷平八郎の決断",
+      "lines": [
+        "東郷平八郎は敵の射程内で左へ大きく回頭し、ロシア艦隊の進路を正面から塞ぎました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月 旗艦三笠",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/library/k08_togo.jpg",
+      "image_urls": [
+        "local:stories/media/library/k08_togo.jpg"
+      ]
+    },
+    {
+      "label": "立体地図・対馬海峡",
+      "headline": "対馬海峡の包囲網",
+      "lines": [
+        "2万9000キロの航海で疲弊したロシア艦隊は、対馬海峡の包囲網から抜け出せませんでした。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1905年5月 対馬海峡",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}

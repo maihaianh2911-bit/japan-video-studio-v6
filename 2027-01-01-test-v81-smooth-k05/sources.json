@@ -1,0 +1,155 @@
+{
+  "demo": false,
+  "duration_seconds": 29.41,
+  "release": {
+    "url": "https://www.nenkin.go.jp/service/kounen/hokenryo/hoshu/20121017.html",
+    "published": "2027-01-01",
+    "publisher": "日本年金機構（定時決定・標準報酬月額表）・全国健康保険協会（協会けんぽ）",
+    "title": "【試作25秒・60fps】4〜6月の残業で社保が増える罠（Cinema v8.1.1完全検証）"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_01.jpg",
+      "title": "k05_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_02.jpg",
+      "title": "k05_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_03.jpg",
+      "title": "k05_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_04.jpg",
+      "title": "k05_04.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_05.jpg",
+      "title": "k05_05.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_06.jpg",
+      "title": "k05_06.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_09.jpg",
+      "title": "k05_09.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "表紙フック",
+      "headline": "",
+      "lines": [
+        "4〜6月の残業だけで、年間10万8千円も損する罠がある。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_01.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_01.jpg"
+      ]
+    },
+    {
+      "label": "定時決定の仕組み",
+      "headline": "",
+      "lines": [
+        "協会けんぽと厚生年金は、4〜6月の給料平均で標準報酬月額が決まる。",
+        "定時決定で等級が上がると、9月から翌年8月まで毎月約9千円も天引きが増える。"
+      ],
+      "visual": "photo",
+      "value": "① 算定基礎届で\n1年分の社保が固定",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_02.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_02.jpg",
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_03.jpg",
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_04.jpg"
+      ]
+    },
+    {
+      "label": "比較表と結び",
+      "headline": "",
+      "lines": [
+        "逆に7月以降の残業なら、基本給が変わらない限り増額はゼロ円だ。",
+        "まずは会社の締め日と支払日を確認しよう。あなたの職場は春に残業が増えますか？"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_05.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_05.jpg",
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_06.jpg",
+        "local:stories/media/2027-01-01-kenh05-shigatsu-gokatsu-rokugatsu-zangyou-wana/k05_09.jpg"
+      ]
+    }
+  ]
+}

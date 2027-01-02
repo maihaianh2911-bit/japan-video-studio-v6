@@ -1,0 +1,104 @@
+{
+  "demo": false,
+  "duration_seconds": 21.25,
+  "release": {
+    "url": "",
+    "published": "2027-01-02",
+    "publisher": "家族の暮らしと帰省エピソード",
+    "title": "結婚して家を出た娘と58歳の父が数えた「あと何回会えるか」"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/smoke_v82/k13_01.jpg",
+      "title": "k13_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/smoke_v82/k13_02.jpg",
+      "title": "k13_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/smoke_v82/k13_03.jpg",
+      "title": "k13_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:凛音エル、AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "bach-prelude-c-warm.mp3",
+    "page": "local:stories/media/music/bach-prelude-c-warm.mp3",
+    "creator": "J.S. Bach / Kimiko Ishizaka (CC0 1.0 Public Domain)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "新幹線ホーム",
+      "headline": "",
+      "lines": [
+        "「みかん、紙袋の底にも入れておいたぞ」",
+        "新幹線の窓から、58歳になった父の少し丸い背中を見送った。",
+        "盆と正月の年2回しか帰らなければ、父と会えるのはあと50回もない。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [
+        "aivis:阿井田 茂/Calm",
+        "",
+        ""
+      ],
+      "image_url": "local:stories/media/smoke_v82/k13_01.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k13_01.jpg",
+        "local:stories/media/smoke_v82/k13_02.jpg"
+      ]
+    },
+    {
+      "label": "来月の食卓",
+      "headline": "",
+      "lines": [
+        "「お父さん、お盆まで待たないで、来月また夕飯食べに帰るね」",
+        "「なんだ急に。茶葉くらいしか出せんぞ」"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [
+        "",
+        "aivis:阿井田 茂/Calm"
+      ],
+      "image_url": "local:stories/media/smoke_v82/k13_03.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k13_03.jpg"
+      ]
+    }
+  ]
+}

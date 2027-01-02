@@ -1,0 +1,602 @@
+{
+  "demo": false,
+  "duration_seconds": 412.84,
+  "release": {
+    "url": "https://www.ndl.go.jp/",
+    "published": "2027-01-01",
+    "publisher": "国立国会図書館デジタルコレクション・東京大学史料編纂所・吉田松陰『留魂録』",
+    "title": "黒船来航 — なぜ実弾ゼロの4隻が260年の江戸幕府を15年で崩壊させたのか（1853–1868）"
+  },
+  "photos": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kurofune_3.jpg",
+      "title": "Kurofune 3.jpg",
+      "creator": "published by 東洋文化協會 (The Eastern Culture Association)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_1854_print_Commodore_Perry.jpg",
+      "title": "Japanese 1854 print Commodore Perry.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Return_of_Commodore_Perry,_Officers_and_Men_of_the_Squadron_from_an_Official_Visit_to_the_Prince_Regent_at_Shui,_Capitol_of_Lew_Chew,_June_6th_1853,_by_Eliphalet_M._Brown,_Jr.,_1855,_from_the_National_Portrait_Gallery_-_NPG-8200264B_1.jpg",
+      "title": "Return of Commodore Perry, Officers and Men of the Squadron from an Official Visit to the Prince Regent at Shui, Capitol of Lew Chew, June 6th 1853, by Eliphalet M. Brown, Jr., 1855, from the National Portrait Gallery - NPG-8200264B 1.jpg",
+      "creator": "Eliphalet M. Brown, Jr., after Peter Bernard William Heine",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Commodore_Matthew_Calbraith_Perry.png",
+      "title": "Commodore Matthew Calbraith Perry.png",
+      "creator": "Mathew Benjamin Brady",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Passing_the_Rubicon_by_Eliphalet_M._Brown_after_Peter_Bernard_William_Heine,_1855,_color_lithograph_with_hand-coloring_on_paper,_from_the_National_Portrait_Gallery_-_NPG-8200260B_1.jpg",
+      "title": "Passing the Rubicon by Eliphalet M. Brown after Peter Bernard William Heine, 1855, color lithograph with hand-coloring on paper, from the National Portrait Gallery - NPG-8200260B 1.jpg",
+      "creator": "Eliphalet M. Brown after Peter Bernard William Heine",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:3g03379u.jpg",
+      "title": "3g03379u.jpg",
+      "creator": "National Museum of the U.S. Navy",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:UB_Maastricht_-_Heine_1856_-_Perry_Commissionarissen.jpg",
+      "title": "UB Maastricht - Heine 1856 - Perry Commissionarissen.jpg",
+      "creator": "Wilhelm Heine",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Abe_Masahiro_Portrait.png",
+      "title": "Abe Masahiro Portrait.png",
+      "creator": "Goseda Horyu II (1864-1943)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Military_Exercises_WDL2958.png",
+      "title": "Military Exercises WDL2958.png",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E6%97%A5%E7%B1%B3%E5%92%8C%E8%A6%AA%E6%9D%A1%E7%B4%84%E5%86%99P4.png",
+      "title": "日米和親条約写P4.png",
+      "creator": "国立国会図書館ウェブサイト",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ratification_of_the_Japan_USA_Treaty_of_Peace_and_Amity_21_February_1855.jpg",
+      "title": "Ratification of the Japan USA Treaty of Peace and Amity 21 February 1855.jpg",
+      "creator": "World Imaging",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ii_Naosuke_crop.jpg",
+      "title": "Ii Naosuke crop.jpg",
+      "creator": "Kanō Eigaku",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Townsend_Harris_Portrait_by_James_Bogle_1855.png",
+      "title": "Townsend Harris Portrait by James Bogle 1855.png",
+      "creator": "James Bogle (ca. 1817-1873)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ii_Naosuke_Portrait_by_Ii_Naoyasu.jpg",
+      "title": "Ii Naosuke Portrait by Ii Naoyasu.jpg",
+      "creator": "Ii Naoyasu (1851-1935)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Yoshida_Shoin.jpg",
+      "title": "Yoshida Shoin.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Yoshida_Sh%C5%8Din%27s_zeppitsu_(Yamaguchi_Prefectural_Archives).jpg",
+      "title": "Yoshida Shōin's zeppitsu (Yamaguchi Prefectural Archives).jpg",
+      "creator": "Yoshida Shōin",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Sakuradamon_incident_1860_silk.jpg",
+      "title": "Sakuradamon incident 1860 silk.jpg",
+      "creator": "Anonymous Japanese 1860",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Sakuradamongainohenzu_1860.jpg",
+      "title": "Sakuradamongainohenzu 1860.jpg",
+      "creator": "Hasuda Ichigoro",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:NDL-DC_9369963-110_Tsukioka_Yoshitoshi.jpg",
+      "title": "NDL-DC 9369963-110 Tsukioka Yoshitoshi.jpg",
+      "creator": "Yoshitoshi",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Aizu_men_disembarking_at_Fushimi.jpg",
+      "title": "Aizu men disembarking at Fushimi.jpg",
+      "creator": "Anonymous, Japanese",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Sakamoto_Ry%C5%8Dma.jpg",
+      "title": "Sakamoto Ryōma.jpg",
+      "creator": "Shot by UENO Hikoma at Ueno Hikoma Photo Studio.",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Saigo_Takamori_Portrait_by_Ishikawa_Shizumasa.jpg",
+      "title": "Saigo Takamori Portrait by Ishikawa Shizumasa.jpg",
+      "creator": "Ishikawa Shizumasa (1848-1925)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Katsura_Kogor%C5%8D.jpg",
+      "title": "Katsura Kogorō.jpg",
+      "creator": "日記から明治2年（1869年）4月撮影とみられる桂小五郎（木戸孝允）。裏面に「西京」で写したとの墨書きあり。",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Tokugawa_Yoshinobu_as_Shogun.jpg",
+      "title": "Tokugawa Yoshinobu as Shogun.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Taisei_H%C5%8Dkan.jpg",
+      "title": "Taisehokan.jpg",
+      "creator": "邨田丹陵, Tanryō Murata",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Emperor%27s_Visit_to_Dajokan_by_Kobori_Tomoto_(Meiji_Memorial_Picture_Gallery).jpg",
+      "title": "Emperor's Visit to Dajokan by Kobori Tomoto (Meiji Memorial Picture Gallery).jpg",
+      "creator": "Kobori Tomoto 小堀鞆音 (1864–1931)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kaishu_Katsu_2.jpg",
+      "title": "Kaishu Katsu 2.jpg",
+      "creator": "published by 東洋文化協會 (The Eastern Culture Association)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Surrender_of_Edo_Castle_(Meiji_Memorial_Picture_Gallery).jpg",
+      "title": "Surrender of Edo Castle (Meiji Memorial Picture Gallery).jpg",
+      "creator": "Yūki Somei 結城素明 (1875–1957)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Bjh36_Yedo_TycoonPalace.jpg",
+      "title": "Bjh36 Yedo TycoonPalace.jpg",
+      "creator": "Felice Beato",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "導入フック",
+      "headline": "実弾ゼロの4隻で\n260年の幕府が崩壊",
+      "lines": [
+        "実弾を一発も撃たなかったたった4隻の黒船が、なぜ260年続いた江戸幕府をわずか15年で崩れさせたのか。",
+        "1853年6月、深い霧を裂き黒煙を吐く巨艦へ小舟で近づいた幕府の役人は、甲板の大砲を見上げ息を呑んだ。",
+        "黒船が突きつけたのは、二世紀半にわたり隠されてきた幕府の致命的な弱点だった。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "じつだんをいっぱつもうたなかったたったよんせきのくろふねが、なぜにひゃくろくじゅうねんつづいたえどばくふをわずかじゅうごねんでくずれさせたのか。",
+        "せんはっぴゃくごじゅうさんねんろくがつ、ふかいきりをさきこくえんをはくきょかんへこぶねでちかづいたばくふのやくにんは、かんぱんのたいほうをみあげいきをのんだ。",
+        "くろふねがつきつけたのは、にせいきはんにわたりかくされてきたばくふのちめいてきなじゃくてんだった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1853–1868",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Kurofune_3.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Kurofune_3.jpg",
+        "https://commons.wikimedia.org/wiki/File:Japanese_1854_print_Commodore_Perry.jpg",
+        "https://commons.wikimedia.org/wiki/File:Return_of_Commodore_Perry,_Officers_and_Men_of_the_Squadron_from_an_Official_Visit_to_the_Prince_Regent_at_Shui,_Capitol_of_Lew_Chew,_June_6th_1853,_by_Eliphalet_M._Brown,_Jr.,_1855,_from_the_National_Portrait_Gallery_-_NPG-8200264B_1.jpg"
+      ]
+    },
+    {
+      "label": "第一章",
+      "headline": "浦賀沖の衝撃",
+      "lines": [
+        "1853年旧暦6月3日、相模の浦賀沖に、アメリカのマシュー・ペリー率いる軍艦4隻が現れた。",
+        "帆も使わず、巨大な外輪を回して逆風を突き進む蒸気船に、浜辺の人々は「動く城だ」と震え上がった。",
+        "真っ先に小舟を漕ぎ出したのは、浦賀奉行所の与力・中島三郎助と通詞の堀達之助である。",
+        "波の上から堀が甲板へ叫んだ英語「アイ・キャン・スピーク・ダッチ」。鎖国下の日本とアメリカが交わした最初の肉声だった。",
+        "幕府の威厳を守るため中島は副奉行と名乗って艦内へ上がったが、目の前の現実が彼の背筋を凍らせた。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せんはっぴゃくごじゅうさんねんきゅうれきろくがつみっか、さがみのうらがおきに、あめりかのましゅー、ぺりーひきいるぐんかんよんせきがあらわれた。",
+        "ほもつかわず、きょだいながいりんをまわしてぎゃくふうをつきすすむじょうきせんに、はまべのひとびとは、うごくしろだとふるえあがった。",
+        "まっさきにこぶねをこぎだしたのは、うらがぶぎょうしょのよりき、なかじまさぶろうすけとつうじのほりたつのすけである。",
+        "なみのうえからほりがかんぱんへさけんだえいご、あいきゃんすぴーくだっち。さこくかのにほんとあめりかがかわしたさいしょのにくせいだった。",
+        "ばくふのいげんをまもるためなかじまはふくぶぎょうとなのってかんないへあがったが、めのまえのげんじつがかれのせすじをこおらせた。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1853年6月 相模・浦賀沖",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Commodore_Matthew_Calbraith_Perry.png",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Commodore_Matthew_Calbraith_Perry.png",
+        "https://commons.wikimedia.org/wiki/File:Passing_the_Rubicon_by_Eliphalet_M._Brown_after_Peter_Bernard_William_Heine,_1855,_color_lithograph_with_hand-coloring_on_paper,_from_the_National_Portrait_Gallery_-_NPG-8200260B_1.jpg",
+        "https://commons.wikimedia.org/wiki/File:3g03379u.jpg",
+        "https://commons.wikimedia.org/wiki/File:UB_Maastricht_-_Heine_1856_-_Perry_Commissionarissen.jpg"
+      ]
+    },
+    {
+      "label": "立体地図・浦賀水道",
+      "headline": "浦賀水道6.5キロの急所",
+      "lines": [
+        "浦賀水道の幅は最も狭い場所でわずか6.5キロ。その奥に人口100万人の江戸が広がる。",
+        "幕府の旧式大砲が鉄玉を1キロ足らず飛ばすのに対し、黒船のペクサン砲は射程3キロを超え炸裂弾を放つ。",
+        "実質的な火力差は10倍以上。しかも江戸の米や醤油はすべて海運頼みで、水道を封鎖するだけで兵糧攻めにできた。",
+        "「泰平の眠りを覚ます上喜撰、たった四杯で夜も眠れず」。狂歌の裏で武士も町人も長い平和の終わりを悟った。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "うらがすいどうのはばはもっともせまいばしょでわずかにろくてんごきろ。そのおくにじんこうひゃくまんにんのえどがひろがる。",
+        "ばくふのきゅうしきたいほうがてつだまをいちきろたらずとばすのにたいし、くろふねのぺくさんほうはしゃていさんきろをこえさくれつだんをはなつ。",
+        "じっしつてきなかりょくさはじゅうばいいじょう。しかもえどのこめやしょうゆはすべてかいうんだのみで、すいどうをふうさするだけでひょうろうぜめにできた。",
+        "たいへいのねむりをさますじょうきせん、たったしはいでよるもねむれず。きょうかのうらでぶしもちょうにんもながいへいわのおわりをさとった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1853年 江戸湾・浦賀水道",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第二章",
+      "headline": "阿部正弘の誤算",
+      "lines": [
+        "ペリーは翌春に大艦隊で返事を聞きに来ると言い残し去った。江戸城で眠れぬ夜を過ごしたのが老中首座・阿部正弘、当時33歳である。",
+        "戦えば江戸は火の海、独断で開国すれば全国から猛反発を食らう。苦悩の末、阿部は家康以来250年続いた鉄則を破った。",
+        "1853年7月、アメリカの国書を訳し、幕政から排除してきた薩摩や長州など外様大名や町人にまで広く意見を募ったのだ。",
+        "京都の朝廷へも異例の報告を行い、700通を超える意見書が集まったが、内容は打ち払いと開国に真っ二つに割れた。",
+        "国をまとめるつもりが、諸大名と朝廷は幕府が自力では国を守れない現実を見抜いてしまう。絶対の権威に決定的なひびが入った。",
+        "翌1854年3月、7隻で戻ったペリーに押され日米和親条約に調印し鎖国は終了。心身を削った阿部は3年後、37歳で急逝する。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ぺりーはよくしゅんにだいかんたいでへんじをききにくると、いいのこし、さった。えどじょうでねむれぬよるをすごしたのがろうじゅうしゅざ、あべまさひろ、とうじさんじゅうさんさいである。",
+        "たたかえばえどはひのうみ、どくだんでかいこくすればぜんこくからもうはんぱつをくらう。くのうのすえ、あべはいえやすいらいにひゃくごじゅうねんつづいたてっそくをやぶった。",
+        "せんはっぴゃくごじゅうさんねんしちがつ、あめりかのこくしょをやくし、ばくせいからはいじょしてきたさつまやちょうしゅうなどとざまだいみょうやちょうにんにまでひろくいけんをつのったのだ。",
+        "きょうとのちょうていへもいれいのほうこくをおこない、ななひゃくつうをこえるいけんしょがあつまったが、ないようはうちはらいとかいこくにまっぷたつにわれた。",
+        "くにをまとめるつもりが、しょだいみょうとちょうていはばくふがじりきではくにをまもれないげんじつをみぬいてしまう。ぜったいのけんいにけっていてきなひびがはいった。",
+        "よくせんはっぴゃくごじゅうよねんさんがつ、ななせきでもどったぺりーにおされにちべいわしんじょうやくにちょういんしさこくはしゅうりょう。しんしんをけずったあべはさんねんご、さんじゅうななさいできゅうせいする。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1853年7月〜1854年3月",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Abe_Masahiro_Portrait.png",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Abe_Masahiro_Portrait.png",
+        "https://commons.wikimedia.org/wiki/File:Military_Exercises_WDL2958.png",
+        "https://commons.wikimedia.org/wiki/File:%E6%97%A5%E7%B1%B3%E5%92%8C%E8%A6%AA%E6%9D%A1%E7%B4%84%E5%86%99P4.png",
+        "https://commons.wikimedia.org/wiki/File:Ratification_of_the_Japan_USA_Treaty_of_Peace_and_Amity_21_February_1855.jpg"
+      ]
+    },
+    {
+      "label": "第三章",
+      "headline": "井伊直弼と安政の大獄",
+      "lines": [
+        "揺らぐ幕府を立て直すため1858年4月に大老に就いたのが彦根藩主・井伊直弼である。",
+        "アメリカ総領事ハリスが迫る日米修好通商条約は、のちに輸入関税を5％に抑えられる不平等条約だった。",
+        "だが隣国の清国が列強に打ちのめされる現実を知る井伊は、孝明天皇の勅許を得ぬまま1858年6月に独断で調印した。",
+        "全国から怒号が渦巻き開港後の物価が2倍、3倍に跳ね上がると、井伊は反対派100人以上を処罰する安政の大獄を断行する。",
+        "長州の吉田松陰や越前の橋本左内ら20代の俊英まで処刑台へ送られたが、松陰が獄中で残した『留魂録』は若者の胸を焼いた。",
+        "「身はたとひ武蔵の野辺に朽ちぬとも、留め置かまし大和魂」。弾圧は恐怖ではなく、倒幕の炎を生んだのだ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ゆらぐばくふをたてなおすためせんはっぴゃくごじゅうはちねんしがつにたいろうについたのがひこねはんしゅ、いいなおすけである。",
+        "あめりかそうりょうじはりすがせまるにちべいしゅうこうつうしょうじょうやくは、のちにゆにゅうかんぜいをごぱーせんとおさえられるふびょうどうじょうやくだった。",
+        "だがりんごくのしんこくがれっきょうにうちのめされるげんじつをしるいいは、こうめいてんのうのちょっきょをえぬまませんはっぴゃくごじゅうはちねんろくがつにどくだんでちょういんした。",
+        "ぜんこくからどごうがうずまきかいこうごのぶっかがにばい、さんばいにはねあがると、いいははんたいはひゃくにんいじょうをしょばつするあんせいのたいごくをだんこうする。",
+        "ちょうしゅうのよしだしょういんやえちぜんのはしもとさないらにじゅうだいのしゅんえいまでしょけいだいへおくられたが、しょういんがごくちゅうでのこしたりゅうこんろくはわかもののむねをやいた。",
+        "みはたといむさしののべにくちぬとも、とどめおかましやまとだましい。だんあつはきょうふではなく、とうばくのほのおをうんだのだ。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1858年〜1859年 江戸",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Ii_Naosuke_crop.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Ii_Naosuke_crop.jpg",
+        "https://commons.wikimedia.org/wiki/File:Townsend_Harris_Portrait_by_James_Bogle_1855.png",
+        "https://commons.wikimedia.org/wiki/File:Ii_Naosuke_Portrait_by_Ii_Naoyasu.jpg",
+        "https://commons.wikimedia.org/wiki/File:Yoshida_Shoin.jpg",
+        "https://commons.wikimedia.org/wiki/File:Yoshida_Sh%C5%8Din%27s_zeppitsu_(Yamaguchi_Prefectural_Archives).jpg"
+      ]
+    },
+    {
+      "label": "桜田門外の変",
+      "headline": "大雪の朝、大老倒れる",
+      "lines": [
+        "1860年旧暦3月3日、季節外れの大雪の朝。江戸城・桜田門の外で登城中の井伊の駕籠に18人の浪士が斬り込んだ。",
+        "雨合羽と刀の柄袋で動きを封じられた護衛60人はなすすべもなく、わずか十数分で最高権力者が雪に倒れた。",
+        "将軍の城の目の前で起きた桜田門外の変により、幕府の威信は砕け散り、歴史の舞台は江戸から京都へと移る。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せんはっぴゃくろくじゅうねんきゅうれきさんがつみっか、きせつはずれのおおゆきのあさ。えどじょう、さくらだもんのそとでとじょうちゅうのいいのかごにじゅうはちにんのろうしがきりこんだ。",
+        "あまがっぱとかたなのつかぶくろでうごきをふうじられたごえいろくじゅうにんはなすすべもなく、わずかじゅうすうぶんでさいこうけんりょくしゃがゆきにたおれた。",
+        "しょうぐんのしろのめのまえでおきたさくらだもんがいのへんにより、ばくふのいしんはくだけちり、れきしのぶたいはえどからきょうとへとうつる。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1860年3月3日 江戸城桜田門",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Sakuradamon_incident_1860_silk.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Sakuradamon_incident_1860_silk.jpg",
+        "https://commons.wikimedia.org/wiki/File:Sakuradamongainohenzu_1860.jpg",
+        "https://commons.wikimedia.org/wiki/File:NDL-DC_9369963-110_Tsukioka_Yoshitoshi.jpg"
+      ]
+    },
+    {
+      "label": "第四章",
+      "headline": "薩長同盟と最新銃7300挺",
+      "lines": [
+        "京都で倒幕の熱が高まるなか、幕府の最後の望みは薩摩と長州の激しい憎しみだった。",
+        "1864年の禁門の変で敗れた長州の武士は、草履の裏に「薩賊」の二文字を書き毎日踏みつけていたという。",
+        "その氷を溶かしたのが土佐の浪士・坂本龍馬である。幕府の監視で武器を買えない長州のため、薩摩名義で英国商人グラバーからミニエー銃など7300挺を仲介した。",
+        "代金は9万2400両。この信頼が1866年1月、西郷隆盛と木戸孝允による薩長同盟として実を結ぶ。",
+        "その夏、第二次長州征伐で幕府軍は最新銃を備えた長州軍に敗北し、武力の優位すら失った。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "きょうとでとうばくのねつがたかまるなか、ばくふのさいごののぞみはさつまとちょうしゅうのはげしいにくしみだった。",
+        "せんはっぴゃくろくじゅうよねんのきんもんのへんでやぶれたちょうしゅうのぶしは、ぞうりのうらにさつぞくのにもじをかきまいにちふみつけていたという。",
+        "そのこおりをとかしたのがとさのろうし、さかもとりょうまである。ばくふのかんしでぶきをかえないちょうしゅうのため、さつまめいぎでえいこくしょうにんぐらばーからみにえーじゅうなどななせんさんびゃくちょうをちゅうかいした。",
+        "だいきんはきゅうまんにせんよんひゃくりょう。このしんらいがせんはっぴゃくろくじゅうろくねんいちがつ、さいごうたかもりときどたかよしによるさっちょうどうめいとしてみをむすぶ。",
+        "そのなつ、だいにじちょうしゅうせいばつでばくふぐんはさいしんじゅうをそなえたちょうしゅうぐんにはいぼくし、ぶりょくのゆういすらうしなった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1864年〜1866年 京都・長崎",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Aizu_men_disembarking_at_Fushimi.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Aizu_men_disembarking_at_Fushimi.jpg",
+        "https://commons.wikimedia.org/wiki/File:Sakamoto_Ry%C5%8Dma.jpg",
+        "https://commons.wikimedia.org/wiki/File:Saigo_Takamori_Portrait_by_Ishikawa_Shizumasa.jpg",
+        "https://commons.wikimedia.org/wiki/File:Katsura_Kogor%C5%8D.jpg"
+      ]
+    },
+    {
+      "label": "大政奉還と王政復古",
+      "headline": "大政奉還と王政復古",
+      "lines": [
+        "追い詰められた第十五代将軍・徳川慶喜は、1867年10月13日に京都・二条城へ40藩の重臣を集め諮問し、翌14日に大政奉還を上表した。",
+        "慶喜の本音は降伏ではない。実務も財力もない朝廷に名義だけ返し、諸侯会議の議長として徳川家が実権を握り続ける起死回生の一手だった。",
+        "だが12月、大久保利通や岩倉具視らが王政復古の大号令を強行。官位と領地の返上を迫られた慶喜は、ついに決戦の舞台に引きずり込まれたのである。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "おいつめられただいじゅうごだいしょうぐん、とくがわよしのぶは、せんはっぴゃくろくじゅうしちねんじゅうがつじゅうさんにちにきょうと、にじょうじょうへよんじゅっぱんのじゅうしんをあつめしもんし、よくじゅうよっかにたいせいほうかんをじょうひょうした。",
+        "よしのぶのほんねはこうふくではない。じつむもざいりょくもないちょうていにめいぎだけかえし、しょこうかいぎのぎちょうとしてとくがわけがじっけんをにぎりつづけるきしかいせいのいってだった。",
+        "だがじゅうにがつ、おおくぼとしみちやいわくらともみらがおうせいふっこのだいごうれいをきょうこう。かんいとりょうちのへんじょうをせまられたよしのぶは、ついにけっせんのぶたいにひきずりこまれたのである。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1867年10月〜12月 京都",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Tokugawa_Yoshinobu_as_Shogun.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Tokugawa_Yoshinobu_as_Shogun.jpg",
+        "https://commons.wikimedia.org/wiki/File:Taisei_H%C5%8Dkan.jpg",
+        "https://commons.wikimedia.org/wiki/File:Emperor%27s_Visit_to_Dajokan_by_Kobori_Tomoto_(Meiji_Memorial_Picture_Gallery).jpg"
+      ]
+    },
+    {
+      "label": "第五章・立体地図・鳥羽伏見",
+      "headline": "鳥羽・伏見の十字砲火",
+      "lines": [
+        "そして翌1868年旧暦1月3日、鳥羽・伏見の戦いで戊辰戦争の火蓋が切られる。",
+        "京都御所から南へ8キロ。桂川や宇治川、広大な湿地・巨椋池に挟まれた狭い一本道が戦場となった。",
+        "兵力は旧幕府軍1万5000人に対し、薩長の新政府軍は5000人。実に3倍の開きがあった。",
+        "だが槍や刀で密集して迫る旧幕府軍を待ち受けたのは、最新式の洋式銃と大砲による十字砲火だった。",
+        "狭い道では大軍の利が活きない。4日に下賜された天皇の軍旗「錦の御旗」が5日の戦場に翻ると、戦意を失った旧幕府軍はわずか4日で大坂へ総崩れとなった。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "そしてよくせんはっぴゃくろくじゅうはちねんきゅうれきいちがつみっか、とば、ふしみのたたかいでぼしんせんそうのひぶたがきられる。",
+        "きょうとごしょからみなみへはちきろ。かつらがわやうじがわ、こうだいなしっち、おぐらいけにはさまれたせまいいっぽんみちがせんじょうとなった。",
+        "へいりょくはきゅうばくふぐんいちまんごせんにんにたいし、さっちょうのしんせいふぐんはごせんにん。じつにさんばいのひらきがあった。",
+        "だがやりやかたなでみっしゅうしてせまるきゅうばくふぐんをまちうけたのは、さいしんしきのようしきじゅうとたいほうによるじゅうじほうかだった。",
+        "せまいみちではたいぐんのりがいきない。よっかにかしされたてんのうのぐんきにしきのみはたがいつかのせんじょうにひるがえると、せんいをうしなったきゅうばくふぐんはわずかよっかでおおさかへそうくずれとなった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1868年1月 京都・鳥羽伏見",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "無血開城と明治",
+      "headline": "100万の民を救った決断",
+      "lines": [
+        "敗戦後、江戸へ戻った慶喜は徹底抗戦を叫ぶ家臣を抑え、恭順を選ぶ。",
+        "1868年春、幕府の勝海舟と西郷隆盛が向かい合い、100万の民を戦火から救う江戸城無血開城が成る。",
+        "内戦が泥沼化していれば、列強の介入で日本は独立を失っていたかもしれない。黒船来航からわずか15年、元号は明治と改められ、260年続いた武士の世は静かに幕を閉じた。",
+        "合議に賭けた阿部も憎まれ役を背負った井伊も、命を賭した志士も城を譲った慶喜も、皆この国を守るためにもがいていた。",
+        "その壮絶な15年があったからこそ、日本は植民地化を免れ、アジアでいち早く近代国家として立ち上がった。",
+        "あの日、浦賀沖の黒船を前に幕閣の席にいたなら、合議と独断のどちらを選んだだろうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "はいせんご、えどへもどったよしのぶはてっていこうせんをさけぶかしんをおさえ、きょうじゅんをえらぶ。",
+        "せんはっぴゃくろくじゅうはちねんはる、ばくふのかつかいしゅうとさいごうたかもりがむかいあい、ひゃくまんのたみをせんかからすくうえどじょうむけつかいじょうがなる。",
+        "ないせんがどろぬまかしていれば、れっきょうのかいにゅうでにほんはどくりつをうしなっていたかもしれない。くろふねらいこうからわずかじゅうごねん、げんごうはめいじとあらためられ、にひゃくろくじゅうねんつづいたぶしのよはしずかにまくをとじた。",
+        "ごうぎにかけたあべもにくまれやくをせおったいいも、いのちをとしたししもしろをゆずったよしのぶも、みなこのくにをまもるためにもがいていた。",
+        "そのそうぜつなじゅうごねんがあったからこそ、にほんはしょくみんちかをまぬがれ、あじあでいちはやくきんだいこっかとしてたちあがった。",
+        "あのひ、うらがおきのくろふねをまえにばっかくのせきにいたなら、ごうぎとどくだんのどちらをえらんだだろうか。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1868年春 江戸城",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Kaishu_Katsu_2.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Kaishu_Katsu_2.jpg",
+        "https://commons.wikimedia.org/wiki/File:Surrender_of_Edo_Castle_(Meiji_Memorial_Picture_Gallery).jpg",
+        "https://commons.wikimedia.org/wiki/File:Bjh36_Yedo_TycoonPalace.jpg"
+      ]
+    }
+  ]
+}

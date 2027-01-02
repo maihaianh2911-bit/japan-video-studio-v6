@@ -1,0 +1,290 @@
+{
+  "demo": false,
+  "duration_seconds": 67.46,
+  "release": {
+    "url": "https://www.naturalearthdata.com/",
+    "published": "2027-01-01",
+    "publisher": "Natural Earth / 国土地理院 / 国際連合統計部",
+    "title": "世界地図最大の錯覚！グリーンランドを赤道へ動かすと約14分の1に激縮みする衝撃"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "赤道へ動かすと激縮み",
+      "lines": [
+        "アフリカと同じに見えるグリーンランド、赤道へ降ろすと実は14分の1なんです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "あふりかとおなじにみえるぐりーんらんど、せきどうへおろすと、じつわじゅうよんぶんのいちなんです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "14倍の真実",
+      "headline": "216万 vs 3037万",
+      "lines": [
+        "面積はグリーンランドが216万、アフリカは3037万平方キロです。",
+        "じつは約14倍も違います。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "めんせきわ、ぐりーんらんどがにひゃくじゅうろくまん、あふりかわさんぜんさんじゅうななまん、へいほうきろです。",
+        "じつわ、やくじゅうよんばいもちがいます。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "日本と比較",
+      "headline": "日本の約5.7倍の島",
+      "lines": [
+        "もちろん日本の38万平方キロと比べれば、約5.7倍もある世界最大の島です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "もちろんにほんのさんじゅうはちまん、へいほうきろとくらべれば、やくごてんななばいもあるせかいさいだいのしまです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ブラジル比較",
+      "headline": "ブラジルの4分の1",
+      "lines": [
+        "ところがブラジルの851万平方キロと重ねると、4分の1ほどにすっぽり収まります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ところがぶらじるのはっぴゃくごじゅういちまん、へいほうきろとかさねると、よんぶんのいちほどにすっぽりおさまります。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "インド比較",
+      "headline": "インドよりずっと小さい",
+      "lines": [
+        "地図で小さく見えるインドの329万平方キロよりも、じつはずっと小さいんです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ちずでちいさくみえるいんどの、さんびゃくにじゅうきゅうまん、へいほうきろよりも、じつわ、ずっとちいさいんです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "原因は1569年",
+      "headline": "メルカトル図法の仕組み",
+      "lines": [
+        "原因は1569年のメルカトル図法です。",
+        "丸い地球を広げるとき、北極付近の経線を横へ引き伸ばします。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "げんいんわ、せんごひゃくろくじゅうきゅうねんのめるかとるずほうです。",
+        "まるいちきゅうをひろげるとき、ほっきょくふきんのけいせんをよこへひきのばします。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "極地の膨張",
+      "headline": "北緯60度で4倍・極地10倍",
+      "lines": [
+        "方角を守るため縦も同じ倍率で伸ばし、北緯60度で4倍になります。",
+        "北極付近では10倍以上にも膨らむのです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ほうがくをまもるため、たてもおなじばいりつでのばし、ほくいろくじゅうどでよんばいになります。",
+        "ほっきょくふきんでわ、じゅうばいいじょうにもふくらむのです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "逆転ドラッグ",
+      "headline": "アフリカを北極側へ",
+      "lines": [
+        "逆にアフリカ大陸を北へ運ぶと、画面からはみ出すほど巨大になります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ぎゃくにあふりかたいりくをきたへはこぶと、がめんからはみだすほどきょだいになります。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ロシアも縮小",
+      "headline": "ロシアを赤道へ下ろすと",
+      "lines": [
+        "世界最大のロシアも赤道へ下ろせば、アフリカ大陸の半分ほどに一気に縮みます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せかいさいだいのろしあもせきどうへおろせば、あふりかたいりくのはんぶんほどにいっきにちぢみます。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "日本と欧州比較",
+      "headline": "日本は欧州の端からイタリア",
+      "lines": [
+        "日本を欧州へ重ねると、スウェーデン南部からイタリアまで縦断するほど長いんです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "にほんをおうしゅうへかさねると、すうぇーでんなんぶからいたりあまでじゅうだんするほどながいんです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "結論",
+      "headline": "一番だまされた国は？",
+      "lines": [
+        "学校の地図帳でずっと信じていたサイズ感、あなたが一番だまされた国はどこですか？"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "がっこうのちずちょうでずっとしんじていたさいずかん、あなたがいちばんだまされたくにわ、どこですか？"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "demo": false,
+  "duration_seconds": 23.57,
+  "release": {
+    "url": "https://www.archives.go.jp/",
+    "published": "2027-01-02",
+    "publisher": "国立公文書館・内閣官房記録",
+    "title": "1989年1月7日 新元号「平成」決定の極秘8時間｜消えた2案とローマ字Sの罠"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/library/k01_pm.jpg",
+      "title": "k01_pm.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/k01_kantei.jpg",
+      "title": "k01_kantei.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/k01_diet.jpg",
+      "title": "k01_diet.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/library/k01_obuchi.jpg",
+      "title": "k01_obuchi.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "極秘の3案",
+      "headline": "消えた2つの元号と\nローマ字Sの罠",
+      "lines": [
+        "1989年1月7日、新元号「平成」の陰で消えた2つの候補がありました。",
+        "最終候補は「平成」「修文」「正化」の3案に絞られていました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1989年1月7日・首相官邸",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/library/k01_pm.jpg",
+      "image_urls": [
+        "local:stories/media/library/k01_pm.jpg",
+        "local:stories/media/library/k01_kantei.jpg"
+      ]
+    },
+    {
+      "label": "午後2時36分",
+      "headline": "頭文字Hが決めた\n新しい時代の幕開け",
+      "lines": [
+        "修文も正化も頭文字が昭和と同じエスになり、事務処理が混乱します。",
+        "「新しい元号は、平成であります」",
+        "小渕恵三官房長官が墨書を掲げた午後2時36分、新しい時代が始まりました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1989年1月7日・記者会見",
+      "quotes": [
+        1
+      ],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/library/k01_diet.jpg",
+      "image_urls": [
+        "local:stories/media/library/k01_diet.jpg",
+        "local:stories/media/library/k01_obuchi.jpg"
+      ]
+    }
+  ]
+}

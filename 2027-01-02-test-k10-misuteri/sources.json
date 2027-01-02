@@ -1,0 +1,96 @@
+{
+  "demo": false,
+  "duration_seconds": 21.32,
+  "release": {
+    "url": "https://www.kandamyoujin.or.jp/",
+    "published": "2027-01-02",
+    "publisher": "千代田区教育委員会・神田明神史料",
+    "title": "超高層ビル街のど真ん中に残る禁足地「将門塚」｜GHQも撤去を断念した理由"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/smoke_v82/k10_01.jpg",
+      "title": "k10_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/smoke_v82/k10_02.jpg",
+      "title": "k10_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/smoke_v82/k10_03.jpg",
+      "title": "k10_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "kagaku-scifi-tension.mp3",
+    "page": "local:stories/media/music/kagaku-scifi-tension.mp3",
+    "creator": "Kevin MacLeod / CC BY 3.0 (https://creativecommons.org/licenses/by/3.0)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "ビル街の禁足地",
+      "headline": "",
+      "lines": [
+        "東京・大手町の超高層ビル街に、誰も動かせない禁足地「将門塚」がある。",
+        "平安時代の武将・平将門の首を祀ると伝わる、千年の聖域だ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/smoke_v82/k10_01.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k10_01.jpg"
+      ]
+    },
+    {
+      "label": "撤去断念の記録",
+      "headline": "",
+      "lines": [
+        "戦後、造成工事でブルドーザーが横転し、地元の陳情で撤去は中止された。",
+        "隣接するオフィスでは今も、塚に背を向けないよう机を並べる企業がある。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/smoke_v82/k10_02.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k10_02.jpg",
+        "local:stories/media/smoke_v82/k10_03.jpg"
+      ]
+    }
+  ]
+}

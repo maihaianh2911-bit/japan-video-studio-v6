@@ -1,0 +1,87 @@
+{
+  "demo": false,
+  "duration_seconds": 19.82,
+  "release": {
+    "url": "",
+    "published": "2027-01-02",
+    "publisher": "大人の人間関係・夜の心理エッセイ",
+    "title": "頼み事を断れない人が静かに疲れてしまう夜に"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/smoke_v82/k12_01.jpg",
+      "title": "k12_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/smoke_v82/k12_03.jpg",
+      "title": "k12_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "VOICEVOX:No.7",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "笑顔の大丈夫",
+      "headline": "",
+      "lines": [
+        "笑顔で「大丈夫です」と引き受けた帰り道ほど、足取りが重くなります。",
+        "断れない人は弱いのではなく、相手の曇る顔を誰より先に察してしまう人です。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/smoke_v82/k12_01.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k12_01.jpg"
+      ]
+    },
+    {
+      "label": "今夜の境界線",
+      "headline": "",
+      "lines": [
+        "明日はすぐ返事をせず、「確認して折り返します」とひと呼吸だけ置いてください。",
+        "今夜くらいは通知を切って、自分のためだけに温かいお茶を飲んで休んでくださいね。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/smoke_v82/k12_03.jpg",
+      "image_urls": [
+        "local:stories/media/smoke_v82/k12_03.jpg"
+      ]
+    }
+  ]
+}

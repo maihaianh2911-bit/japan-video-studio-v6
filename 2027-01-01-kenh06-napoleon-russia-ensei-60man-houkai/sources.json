@@ -1,0 +1,619 @@
+{
+  "demo": false,
+  "duration_seconds": 342.07,
+  "release": {
+    "url": "https://en.wikipedia.org/wiki/French_invasion_of_Russia",
+    "published": "2027-01-01",
+    "publisher": "フランス国立図書館・ロシア国立歴史博物館・ブルゴーニュ軍曹回想録",
+    "title": "ナポレオンのロシア遠征 — なぜ60万の大軍はわずか半年で壊滅したのか（1812）"
+  },
+  "photos": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Eugene_Beauharnais_Crossing_Niemen_1812.jpg",
+      "title": "Eugene Beauharnais Crossing Niemen 1812.jpg",
+      "creator": "Albrecht Adam",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:General_Pyotr_Bagration_advances_at_Borodino.jpg",
+      "title": "General Pyotr Bagration advances at Borodino.jpg",
+      "creator": "Nikolai Samokish",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Russia_3577_-_1812_(4166101638).jpg",
+      "title": "Russia 3577 - 1812 (4166101638).jpg",
+      "creator": "Dennis G. Jarvis",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Charles_Meynier_-_Entr%C3%A9e_de_Napol%C3%A9on_%C3%A0_Berlin._27_octobre_1806.jpg",
+      "title": "Charles Meynier - Entrée de Napoléon à Berlin. 27 octobre 1806.jpg",
+      "creator": "Charles Meynier",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Entrevue_Erfurt_by_Nicolas_Grosse.jpg",
+      "title": "Entrevue Erfurt by Nicolas Grosse.jpg",
+      "creator": "Nicolas Gosse",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Klyastitsy.jpg",
+      "title": "Klyastitsy.jpg",
+      "creator": "Peter von Hess",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Smolensk_by_hess.jpg",
+      "title": "Smolensk by hess.jpg",
+      "creator": "Peter von Hess",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Bataille-de-smolensk.jpg",
+      "title": "Bataille-de-smolensk.jpg",
+      "creator": "Jean-Charles Langlois",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Battle_of_Smolensk_on_18_August_1812.jpg",
+      "title": "Battle of Smolensk on 18 August 1812.jpg",
+      "creator": "Albrecht Adam",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kutuzov_by_Volkov.jpg",
+      "title": "Kutuzov by Volkov.jpg",
+      "creator": "R.M. Volkov (1776-1831)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Battle_of_Borodino.jpg",
+      "title": "Battle of Borodino.jpg",
+      "creator": "Louis Lejeune",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Vereshchagin_Napoleon_near_Borodino.jpg",
+      "title": "Vereshagin.Napoleon near Borodino.jpg",
+      "creator": "Vasily Vereshchagin",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kutuzov_fili.jpg",
+      "title": "Kutuzov fili.jpg",
+      "creator": "Aleksey Kivshenko",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Napoleon_in_burning_Moscow_-_Adam_Albrecht_(1841).jpg",
+      "title": "Napoleon in burning Moscow - Adam Albrecht (1841).jpg",
+      "creator": "Albrecht Adam",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ivan_Aivazovsky_%E2%80%94_Fire_of_Moscow_in_1812_(1851).jpg",
+      "title": "Ivan Aivazovsky — Fire of Moscow in 1812 (1851).jpg",
+      "creator": "Ivan Aivazovsky",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Fire_of_Moscow_1812.jpg",
+      "title": "Fire of Moscow 1812.jpg",
+      "creator": "A. Smirnov (Смирнов А.Ф.)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Battle_of_Valutino.jpg",
+      "title": "Battle of Valutino.jpg",
+      "creator": "Peter von Hess",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:IV_corpo_durante_la_campagna_di_Russia.jpg",
+      "title": "IV corpo durante la campagna di Russia.jpg",
+      "creator": "Albrecht Adam",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Lawrence_Alma-Tadema_12.jpeg",
+      "title": "Lawrence Alma-Tadema 12.jpeg",
+      "creator": "Lawrence Alma-Tadema",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:National_Museum_in_Poznan_-_Przej%C5%9Bcie_przez_Berezyn%C4%99.JPG",
+      "title": "National Museum in Poznan - Przejście przez Berezynę.JPG",
+      "creator": "January Suchodolski",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Dutch_Soldiers_at_the_Battle_of_Berezina.jpg",
+      "title": "Dutch Soldiers at the Battle of Berezina.jpg",
+      "creator": "Jan Hoynck van Papendrecht",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Bataille_de_la_B%C3%A9r%C3%A9zina.jpg",
+      "title": "Bataille de la Bérézina.jpg",
+      "creator": "January Suchodolski",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Pjotr_C._Stojanov_-_Napoleon_Leaving_Moscow_(oil_on_canvas,_early_20th_century_painting).jpg",
+      "title": "Pjotr C. Stojanov - Napoleon Leaving Moscow (oil on canvas, early 20th century painting).jpg",
+      "creator": "Tsonov",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Adolphe_Yvon_(1817-1893)_-_Marshall_Ney_at_retreat_in_Russia.jpg",
+      "title": "Adolphe Yvon (1817-1893) - Marshall Ney at retreat in Russia.jpg",
+      "creator": "Adolphe Yvon",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Biarezina._%D0%91%D1%8F%D1%80%D1%8D%D0%B7%D1%96%D0%BD%D0%B0_(V._Adam,_1801-50).jpg",
+      "title": "Biarezina. Бярэзіна (V. Adam, 1801-50).jpg",
+      "creator": "Victor Adam",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Charge_of_the_French_Cuirassiers_at_Waterloo.jpg",
+      "title": "Charge of the French Cuirassiers at Waterloo.jpg",
+      "creator": "Henri Félix Emmanuel Philippoteaux",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-E0406-0022-001,_Russland,_Kesselschlacht_Stalingrad.jpg",
+      "title": "Bundesarchiv Bild 183-E0406-0022-001, Russland, Kesselschlacht Stalingrad.jpg",
+      "creator": "UnknownUnknown",
+      "license": "CC BY-SA 3.0 de",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Moscow_after_1812_fire_2.jpg",
+      "title": "Moscow after 1812 fire 2.jpg",
+      "creator": "Gadolle",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "satie-gnossienne-1.ogg",
+    "page": "local:stories/media/music/satie-gnossienne-1.ogg",
+    "creator": "Erik Satie / Public domain",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "導入フック",
+      "headline": "60万の大軍はなぜ\n半年で壊滅したのか",
+      "lines": [
+        "なぜ欧州最強の皇帝ナポレオンは、60万の大軍をわずか半年で失ったのか。",
+        "実は最も多くの兵を失ったのは冬将軍ではなく、真夏の進撃と補給の崩壊だった。",
+        "6月に欧州を震わせた黄金の帝国軍は、12月には凍傷で黒ずんだ数万人の亡霊へと変わり果てた。史上最大の敗走劇を6分でたどる。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "なぜおうしゅうさいきょうのこうていなぽれおんは、ろくじゅうまんのたいぐんをわずかはんとしでうしなったのか。",
+        "じつはもっともおおくのへいをうしなったのはふゆしょうぐんではなく、まなつのしんげきとほきゅうのほうかいだった。",
+        "ろくがつにおうしゅうをふるわせたおうごんのていこくぐんは、じゅうにがつにはとうしょうでくろずんだすうまんにんのぼうれいへとかわりはてた。しじょうさいだいのはいそうげきをろっぷんでたどる。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Eugene_Beauharnais_Crossing_Niemen_1812.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Eugene_Beauharnais_Crossing_Niemen_1812.jpg",
+        "https://commons.wikimedia.org/wiki/File:General_Pyotr_Bagration_advances_at_Borodino.jpg",
+        "https://commons.wikimedia.org/wiki/File:Russia_3577_-_1812_(4166101638).jpg"
+      ]
+    },
+    {
+      "label": "第一章",
+      "headline": "大陸封鎖令のほころび",
+      "lines": [
+        "発端は1806年、ナポレオンが宿敵イギリスを経済的に追い詰めるため発令した大陸封鎖令だった。",
+        "ところがロシア帝国にとってイギリスは穀物や木材を買う最大の得意先であり、皇帝アレクサンドル1世は1810年末に封鎖から離脱する。",
+        "元ロシア大使の側近コーランクールは「ロシアは広すぎ、冬は過酷です」と必死に止めたが、皇帝は「一戦交えれば20日間で片がつく」と笑い飛ばした。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ほったんはせんはっぴゃくろくねん、なぽれおんがしゅくてきいぎりすをけいざいてきにおいつめるためはつれいしたたいりくふうされいだった。",
+        "ところがろしあていこくにとっていぎりすはこくもつやもくざいをかうさいだいのとくいさきであり、こうていあれくさんどるいっせいはせんはっぴゃくじゅうねんまつにふうさからりだつする。",
+        "もとろしあたいしのそっきんこーらんくーるは、ろしあはひろすぎ、ふゆはかこくですとひっしにとめたが、こうていは、いっせんまじえればはつかでかたがつくとわらいとばした。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1806年〜1810年",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Charles_Meynier_-_Entr%C3%A9e_de_Napol%C3%A9on_%C3%A0_Berlin._27_octobre_1806.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Charles_Meynier_-_Entr%C3%A9e_de_Napol%C3%A9on_%C3%A0_Berlin._27_octobre_1806.jpg",
+        "https://commons.wikimedia.org/wiki/File:Entrevue_Erfurt_by_Nicolas_Grosse.jpg"
+      ]
+    },
+    {
+      "label": "ネマン川渡河",
+      "headline": "60万人の進撃と真夏の崩壊",
+      "lines": [
+        "1812年6月24日、総兵力およそ60万人の大陸軍、グランダルメが国境のネマン川を渡った。",
+        "ポーランドやドイツ諸邦、イタリアなど20近い国と民族の混成軍で、フランス兵は半数にも満たなかった。",
+        "渡河直後から激しい雷雨と真夏の猛暑が襲い、泥道に荷車が沈み赤痢とチフスが蔓延。敵と撃ち合う前から数万人が倒れ始めた。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せんはっぴゃくじゅうにねんろくがつにじゅうよっか、そうへいりょくおよそろくじゅうまんにんのたいりくぐん、ぐらんだるめがこっきょうのねまんがわをわたった。",
+        "ぽーらんどやどいつしょほう、いたりあなどにじゅっちかいくにとみんぞくのこんせいぐんで、ふらんすへいははんすうにもみたなかった。",
+        "とかちょくごからはげしいらいうとまなつのもうしょがおそい、どろみちににぐるまがしずみせきりとちふすがまんえん。てきとうちあうまえからすうまんにんがたおれはじめた。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年6月24日",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Klyastitsy.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Klyastitsy.jpg",
+        "https://commons.wikimedia.org/wiki/File:Smolensk_by_hess.jpg"
+      ]
+    },
+    {
+      "label": "第二章・立体地図",
+      "headline": "焦土作戦と900キロの補給線",
+      "lines": [
+        "ナポレオンの強みは、敵地で食糧を奪いながら走る高速行軍にあった。重い補給部隊を待たず敵主力を叩く戦法である。",
+        "だがロシア軍司令官バルクライ・ド・トーリはその弱点を見抜き、正面対決を避けて自国の村や穀物倉を焼き払いながら東へ退却した。",
+        "国境ネマン川からモスクワまでおよそ900キロ。しかも当時のロシアの首都は北のサンクトペテルブルクであり、モスクワは古都に過ぎなかった。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "なぽれおんのつよみは、てきちでしょくりょうをうばいながらはしるこうそくこうぐんにあった。おもいほきゅうぶたいをまたずてきしゅりょくをたたくせんぽうである。",
+        "だがろしあぐんしれいかん、ばるくらい、ど、とーりはそのじゃくてんをみぬき、しょうめんたいけつをさけてじこくのむらやこくもつぐらをやきはらいながらひがしへたいきゃくした。",
+        "こっきょうねまんがわからもすくわまでおよそきゅうひゃっきろ。しかもとうじのろしあのしゅとはきたのさんくとぺてるぶるくであり、もすくわはことにすぎなかった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年7月〜8月 ロシア平原",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "スモレンスク攻防",
+      "headline": "兵力半減と元帥たちの警告",
+      "lines": [
+        "伸びきった補給線を背後からコサック騎兵が襲い、8月中旬のスモレンスク攻防の時点で大陸軍の兵力はすでに半減していた。",
+        "元帥たちはスモレンスクで冬を越し来春に出直すべきだと強く訴えたが、莫大な犠牲を払った皇帝は首を縦に振らなかった。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "のびきったほきゅうせんをはいごからこさっくきへいがおそい、はちがつちゅうじゅんのすもれんすくこうぼうのじてんでたいりくぐんのへいりょくはすでにはんげんしていた。",
+        "げんすいたちはすもれんすくでふゆをこしらいしゅんにでなおすべきだとつよくうったえたが、ばくだいなぎせいをはらったこうていはくびをたてにふらなかった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年8月 スモレンスク",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Bataille-de-smolensk.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Bataille-de-smolensk.jpg",
+        "https://commons.wikimedia.org/wiki/File:Battle_of_Smolensk_on_18_August_1812.jpg"
+      ]
+    },
+    {
+      "label": "第三章",
+      "headline": "ボロジノの血戦",
+      "lines": [
+        "退却続きに怒ったロシア国内の声を受け、皇帝アレクサンドルは片目を失った老将クトゥーゾフを総司令官に据えた。",
+        "決戦の舞台はモスクワ西方120キロの村ボロジノ。9月7日朝6時、1000門を超える大砲が一斉に火を噴いた。",
+        "わずか1日で双方合わせておよそ7万人が死傷し大地は硝煙に染まったが、ロシア軍は壊滅しなかった。",
+        "6日後、老将クトゥーゾフは作戦会議で「モスクワを失ってもロシアは滅びない。だが軍を失えば終わる」と苦渋の放棄を決断する。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "たいきゃくつづきにいかったろしあこくないのこえをうけ、こうていあれくさんどるはかためをうしなったろうしょうくとぅーぞふをそうしれいかんにすえた。",
+        "けっせんのぶたいはもすくわせいほうひゃくにじゅっきろのむらぼろじの。くがつなのかあさろくじ、いっせんもんをこえるたいほうがいっせいにひをふいた。",
+        "わずかいちにちでそうほうあわせておよそななまんにんがししょうしだいちはしょうえんにそまったが、ろしあぐんはかいめつしなかった。",
+        "むいかご、ろうしょうくとぅーぞふはさくせんかいぎで、もすくわをうしなってもろしあはほろびない。だがぐんをうしなえばおわるとくじゅうのほうきをけつだんする。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年9月7日 ボロジノ",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Kutuzov_by_Volkov.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Kutuzov_by_Volkov.jpg",
+        "https://commons.wikimedia.org/wiki/File:Battle_of_Borodino.jpg",
+        "https://commons.wikimedia.org/wiki/File:Vereshchagin_Napoleon_near_Borodino.jpg",
+        "https://commons.wikimedia.org/wiki/File:Kutuzov_fili.jpg"
+      ]
+    },
+    {
+      "label": "燃えるモスクワ",
+      "headline": "無人都市と35日間の浪費",
+      "lines": [
+        "9月14日、念願のモスクワへ着いたナポレオンは城門の鍵を持って降伏してくる代表を待ったが、現れた者は誰ひとりいなかった。",
+        "人口27万の古都は静まり返った無人都市だった。その夜、各地から火の手が上がり、消防ポンプも消えた街の75％が灰になった。",
+        "クレムリンの窓辺で炎を見つめ皇帝は呆然と呟いた。「自分たちの手で火を放つとは」。それでも和平の返書を待ち続け、貴重な秋を35日間も浪費したのだ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "くがつじゅうよっか、ねんがんのもすくわへついたなぽれおんはじょうもんのかぎをもってこうふくしてくるだいひょうをまったが、あらわれたものはだれひとりいなかった。",
+        "じんこうにじゅうななまんのことはしずまりかえったむじんとしだった。そのよる、かくちからひのてがあがり、しょうぼうぽんぷもきえたまちのななじゅうごぱーせんとがはいになった。",
+        "くれむりんのまどべでほのおをみつめこうていはぼうぜんとつぶやいた。じぶんたちのてでひをはなつとは。それでもわへいのへんしょをまちつづけ、きちょうなあきをさんじゅうごにちかんもろうひしたのだ。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年9月14日 モスクワ",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Napoleon_in_burning_Moscow_-_Adam_Albrecht_(1841).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Napoleon_in_burning_Moscow_-_Adam_Albrecht_(1841).jpg",
+        "https://commons.wikimedia.org/wiki/File:Ivan_Aivazovsky_%E2%80%94_Fire_of_Moscow_in_1812_(1851).jpg",
+        "https://commons.wikimedia.org/wiki/File:Fire_of_Moscow_1812.jpg"
+      ]
+    },
+    {
+      "label": "第四章・立体地図",
+      "headline": "零下30度の撤退地獄",
+      "lines": [
+        "10月19日、ついにモスクワから撤退が始まった。食糧の残る南の道はロシア軍に阻まれ、食い尽くされたスモレンスク街道を引き返すしかなくなる。",
+        "11月に入るとロシアの冬が牙をむいた。気温は零下20度から零下30度へ急降下し、夏服のままの兵士たちは略奪した毛皮や絨毯を体に巻きつけた。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "じゅうがつじゅうくにち、ついにもすくわからてったいがはじまった。しょくりょうののこるみなみのみちはろしあぐんにはばまれ、くいつくされたすもれんすくかいどうをひきかえすしかなくなる。",
+        "じゅういちがつにはいるとろしあのふゆがきばをむいた。きおんはれいかにじゅうどかられいかさんじゅうどへきゅうこうかし、なつふくのままのへいしたちはりゃくだつしたけがわやじゅうたんをからだにまきつけた。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年10月〜11月 撤退路",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ブルゴーニュ軍曹の手記",
+      "headline": "石像のように凍りつく行軍",
+      "lines": [
+        "生還した近衛兵、ブルゴーニュ軍曹は回想録に綴っている。「歩みを止めた者はその場で石像のように凍った。朝、焚き火の周りで動かない仲間を見ても、もう誰も泣かなかった」。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せいかんしたこのえへい、ぶるごーにゅぐんそうはかいそうろくにつづっている。あゆみをとめたものはそのばでせきぞうのようにこおった。あさ、たきびのまわりでうごかないなかまをみても、もうだれもなかなかった。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年11月 零下30度",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Battle_of_Valutino.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Battle_of_Valutino.jpg",
+        "https://commons.wikimedia.org/wiki/File:IV_corpo_durante_la_campagna_di_Russia.jpg"
+      ]
+    },
+    {
+      "label": "ベレジナ川渡河",
+      "headline": "氷水に飛び込んだ400人",
+      "lines": [
+        "11月26日、最大の地獄が待つベレジナ川へたどり着く。川幅100メートルの水面を流氷が覆い、唯一の橋は落ちていた。",
+        "背後からロシア軍の砲弾が迫るなか、エブレ将軍率いる400人の架橋部隊が首まで浸かる氷水へ飛び込み、震える手で2本の仮設の木の橋を架け続けた。",
+        "彼らの大半は凍死したが、その命と引き換えに皇帝と主力の一部は対岸へ逃れた。",
+        "11月29日朝、敵を止めるため、橋に火が放たれた。",
+        "取り残された兵士や家族は炎の橋へ殺到し、絶叫とともに凍る濁流へ消えた。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "じゅういちがつにじゅうろくにち、さいだいのじごくがまつべれじながわへたどりつく。かわはばひゃくめーとるのすいめんをりゅうひょうがおおい、ゆいいつのはしはおちていた。",
+        "はいごからろしあぐんのほうだんがせまるなか、えぶれしょうぐんひきいるよんひゃくにんのかきょうぶたいがくびまでつかるこおりみずへとびこみ、ふるえるてでにほんのかせつのきのはしをかけつづけた。",
+        "かれらのたいはんはとうししたが、そのいのちとひきかえにこうていとしゅりょくのいちぶはたいがんへのがれた。",
+        "じゅういちがつにじゅうくにちあさ、てきをとめるため、はしにひがはなたれた。",
+        "とりのこされたへいしやかぞくはほのおのはしへさっとうし、ぜっきょうとともにこおるだくりゅうへきえた。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年11月26日〜29日",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Lawrence_Alma-Tadema_12.jpeg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Lawrence_Alma-Tadema_12.jpeg",
+        "https://commons.wikimedia.org/wiki/File:National_Museum_in_Poznan_-_Przej%C5%9Bcie_przez_Berezyn%C4%99.JPG",
+        "https://commons.wikimedia.org/wiki/File:Dutch_Soldiers_at_the_Battle_of_Berezina.jpg",
+        "https://commons.wikimedia.org/wiki/File:Bataille_de_la_B%C3%A9r%C3%A9zina.jpg"
+      ]
+    },
+    {
+      "label": "第五章",
+      "headline": "生還数万人と帝国崩壊",
+      "lines": [
+        "12月5日、パリでのクーデター未遂を知ったナポレオンは指揮を部下に委ね、側近コーランクールと馬のそりで帰国の途についた。",
+        "その数日後、かつて60万人が誇らしげに渡ったネマン川へ、ボロ布をまとい銃を杖代わりにした1人の男が戻ってきた。",
+        "「お前は誰だ」と問う守備兵に、男は静かに答えた。「俺が、大陸軍の最後尾だ」。勇者の中の勇者と呼ばれたネイ元帥その人だった。",
+        "戦闘可能な状態で生還した兵士はわずか2万から3万人。全体でも80％以上が命を落とすか捕虜となり、無敵神話は粉々に砕けた。",
+        "プロイセンやオーストリアなど同盟国は次々と離反し、1814年にナポレオンは退位し、翌1815年のワーテルローで帝国は完全に幕を閉じる。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "じゅうにがついつか、ぱりでのくーでたーみすいをしったなぽれおんはしきをぶかにゆだね、そっきんこーらんくーるとうまのそりできこくのとについた。",
+        "そのすうじつご、かつてろくじゅうまんにんがほこらしげにわたったねまんがわへ、ぼろぬのをまといじゅうをつえがわりにしたひとりのおとこがもどってきた。",
+        "おまえはだれだととうしゅびへいに、おとこはしずかにこたえた。おれが、たいりくぐんのさいこうびだ。ゆうしゃのなかのゆうしゃとよばれたねいげんすいそのひとだった。",
+        "せんとうかのうなじょうたいでせいかんしたへいしはわずかにまんからさんまんにん。ぜんたいでもはちじゅっぱーせんといじょうがいのちをおとすかほりょとなり、むてきしんわはこなごなにくだけた。",
+        "ぷろいせんやおーすとりあなどどうめいこくはつぎつぎとりはんし、せんはっぴゃくじゅうよねんになぽれおんはたいいし、よくせんはっぴゃくじゅうごねんのわーてるろーでていこくはかんぜんにまくをとじる。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1812年12月〜1815年",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Pjotr_C._Stojanov_-_Napoleon_Leaving_Moscow_(oil_on_canvas,_early_20th_century_painting).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Pjotr_C._Stojanov_-_Napoleon_Leaving_Moscow_(oil_on_canvas,_early_20th_century_painting).jpg",
+        "https://commons.wikimedia.org/wiki/File:Adolphe_Yvon_(1817-1893)_-_Marshall_Ney_at_retreat_in_Russia.jpg",
+        "https://commons.wikimedia.org/wiki/File:Biarezina._%D0%91%D1%8F%D1%80%D1%8D%D0%B7%D1%96%D0%BD%D0%B0_(V._Adam,_1801-50).jpg",
+        "https://commons.wikimedia.org/wiki/File:Charge_of_the_French_Cuirassiers_at_Waterloo.jpg"
+      ]
+    },
+    {
+      "label": "歴史の反復",
+      "headline": "129年後の悪夢と教訓",
+      "lines": [
+        "それから129年後の1941年、ナチス・ドイツのヒトラーもまた、同じロシアの広大な大地と伸びきった補給線、そして冬将軍の前で崩れ去った。",
+        "過去の成功体験への過信と、現場の警告を退けた撤退の先送り。もしあなたが燃えるモスクワのクレムリンに立っていたら、どの瞬間に引き返せただろうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "それからひゃくにじゅうきゅうねんごのせんきゅうひゃくよんじゅういちねん、なちすどいつのひとらーもまた、おなじろしあのこうだいなだいちとのびきったほきゅうせん、そしてふゆしょうぐんのまえでくずれさった。",
+        "かこのせいこうたいけんへのかしんと、げんばのけいこくをしりぞけたてったいのさきおくり。もしあなたがもえるもすくわのくれむりんにたっていたら、どのしゅんかんにひきかえせただろうか。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "1941年 独ソ戦",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-E0406-0022-001,_Russland,_Kesselschlacht_Stalingrad.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-E0406-0022-001,_Russland,_Kesselschlacht_Stalingrad.jpg",
+        "https://commons.wikimedia.org/wiki/File:Moscow_after_1812_fire_2.jpg"
+      ]
+    }
+  ]
+}

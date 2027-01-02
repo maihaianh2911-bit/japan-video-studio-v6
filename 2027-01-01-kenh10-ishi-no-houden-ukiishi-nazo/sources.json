@@ -1,0 +1,340 @@
+{
+  "demo": false,
+  "duration_seconds": 71.16,
+  "release": {
+    "url": "https://ja.wikipedia.org/wiki/%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF",
+    "published": "2027-01-01",
+    "publisher": "高砂市教育委員会・生石神社史料・播磨国風土記・シーボルト『日本』",
+    "title": "500トンなのに水に浮く禁足巨石『石の宝殿』なぜ完成寸前で放棄されたのか"
+  },
+  "photos": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(1).jpg",
+      "title": "Ishi-no-hoden , 石の宝殿 - panoramio (1).jpg",
+      "creator": "z tanuki",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_10.jpg",
+      "title": "k10_10.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(5).jpg",
+      "title": "Ishi-no-hoden , 石の宝殿 - panoramio (5).jpg",
+      "creator": "z tanuki",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_02.jpg",
+      "title": "k10_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(8).jpg",
+      "title": "Ishi-no-hoden , 石の宝殿 - panoramio (8).jpg",
+      "creator": "z tanuki",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ishibutai_illuminated.jpg",
+      "title": "Ishibutai illuminated.jpg",
+      "creator": "Kumamushi",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_04.jpg",
+      "title": "k10_04.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_03.jpg",
+      "title": "k10_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Oshiko-jinja,_Ishi-no-hoden.jpg",
+      "title": "Oshiko-jinja, Ishi-no-hoden.jpg",
+      "creator": "Saigen Jiro",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E3%82%B7%E3%83%BC%E3%83%9C%E3%83%AB%E3%83%88_%E5%B7%9D%E5%8E%9F%E6%85%B6%E8%B3%80%E7%AD%86.jpg",
+      "title": "シーボルト 川原慶賀筆.jpg",
+      "creator": "Kawahara Keiga",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_07.jpg",
+      "title": "k10_07.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_siebold_pd.jpg",
+      "title": "k10_siebold_pd.jpg",
+      "creator": "シーボルト『日本』国立国会図書館デジタルコレクション / Public Domain",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_08.jpg",
+      "title": "k10_08.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(3).jpg",
+      "title": "Ishi-no-hoden , 石の宝殿 - panoramio (3).jpg",
+      "creator": "z tanuki",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_09.jpg",
+      "title": "k10_09.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Atsumori_%26_Isinoh%C3%B4den_(Siebold_Nippon_II_Tab._XXIV).jpg",
+      "title": "Atsumori & Isinohôden (Siebold Nippon II Tab. XXIV).jpg",
+      "creator": "Philipp Franz von Siebold (1796–1866)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_06.jpg",
+      "title": "k10_06.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "kagaku-scifi-tension.mp3",
+    "page": "local:stories/media/music/kagaku-scifi-tension.mp3",
+    "creator": "Kevin MacLeod / CC BY 3.0 (https://creativecommons.org/licenses/by/3.0)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "禁足巨石",
+      "headline": "",
+      "lines": [
+        "推定500トンなのに、水に浮く禁足巨石『石の宝殿』。誰も正体を知らない。",
+        "直接触れることも、登ることも禁じられた神秘の御神体だ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "すいていごひゃくとんなのに、みずにうくきんそくきょせき、いしのほうでん。だれもしょうたいをしらない。",
+        "ちょくせつふれることも、のぼることもきんじられた、しんぴのごしんたいだ。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(1).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(1).jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_10.jpg"
+      ]
+    },
+    {
+      "label": "日本三奇",
+      "headline": "",
+      "lines": [
+        "兵庫県高砂市の生石神社に鎮座し、古くから「浮石」と呼ばれてきた。",
+        "高さ5.7メートル、幅6.4メートルの岩塊が、三方を削り出され池に浮かんで見える。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ひょうごけんたかさごしのおうしこじんじゃにちんざし、ふるくからうきいしとよばれてきた。",
+        "たかさ、ごてんななめーとる、はば、ろくてんよんめーとるのがんかいが、さんぽうをけずりだされ、いけにうかんでみえる。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(5).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(5).jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_02.jpg",
+        "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(8).jpg"
+      ]
+    },
+    {
+      "label": "消えた記録",
+      "headline": "",
+      "lines": [
+        "その重さは奈良・石舞台古墳の天井石の、実に6倍以上にも達する。",
+        "古事記に記述はなく、播磨国風土記に大石の伝承が残るだけで、真相は謎のままだ。",
+        "古代の祭壇とも石室とも語られるが、誰が何のために造ったのか、一切わかっていない。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "そのおもさわ、なら、いしぶたいこふんのてんじょうせきの、じつにろくばいいじょうにもたっする。",
+        "こじきにきじゅつわなく、はりまのくにふどきにおおいしのでんしょうがのこるだけで、しんそうわなぞのままだ。",
+        "こだいのさいだんともせきしつともかたられるが、だれがなんのためにつくったのか、いっさいわかっていない。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Ishibutai_illuminated.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Ishibutai_illuminated.jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_04.jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_03.jpg",
+        "https://commons.wikimedia.org/wiki/File:Oshiko-jinja,_Ishi-no-hoden.jpg"
+      ]
+    },
+    {
+      "label": "シーボルトの衝撃",
+      "headline": "",
+      "lines": [
+        "1826年に訪れた医師シーボルトも、この異様な巨岩に衝撃を受けた。",
+        "日本三奇のひとつとして、3枚の詳しいスケッチを残し、欧州へ伝えたほどだ。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "せんはっぴゃくにじゅうろくねんにおとずれたいししいぼるとも、このいようなきょがんにしょうげきをうけた。",
+        "にほんさんきのひとつとして、さんまいのくわしいすけっちをのこし、おうしゅうへつたえたほどだ。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:%E3%82%B7%E3%83%BC%E3%83%9C%E3%83%AB%E3%83%88_%E5%B7%9D%E5%8E%9F%E6%85%B6%E8%B3%80%E7%AD%86.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:%E3%82%B7%E3%83%BC%E3%83%9C%E3%83%AB%E3%83%88_%E5%B7%9D%E5%8E%9F%E6%85%B6%E8%B3%80%E7%AD%86.jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_07.jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_siebold_pd.jpg"
+      ]
+    },
+    {
+      "label": "震度7でも不動",
+      "headline": "",
+      "lines": [
+        "さらに人々を震え上がらせたのが、1995年の阪神淡路大震災だった。",
+        "最大震度7を記録した激震でも、500トンの岩はびくともしなかった。",
+        "水面の奥を深くえぐりながらも、底の中央だけがわずかに岩盤と繋がっているからだという。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "さらにひとびとをふるえあがらせたのが、せんきゅうひゃくきゅうじゅうごねんのはんしんあわじだいしんさいだった。",
+        "さいだいしんどななをきろくしたげきしんでも、ごひゃくとんのいわわ、びくともしなかった。",
+        "すいめんのおくをふかくえぐりながらも、そこのちゅうおうだけがわずかにがんばんとつながっているからだという。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_08.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_08.jpg",
+        "https://commons.wikimedia.org/wiki/File:Ishi-no-hoden_,_%E7%9F%B3%E3%81%AE%E5%AE%9D%E6%AE%BF_-_panoramio_(3).jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_09.jpg"
+      ]
+    },
+    {
+      "label": "放棄の謎",
+      "headline": "",
+      "lines": [
+        "つまり完全に切り離す寸前で、なぜか突然作業が止まったのだ。",
+        "完成間近で放置された理由はいまも謎のまま。あなたには何に見えるだろうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "つまりかんぜんにきりはなすすんぜんで、なぜかとつぜんさぎょうがとまったのだ。",
+        "かんせいまぢかでほうちされたりゆうはいまもなぞのまま。あなたにはなににみえるだろうか。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Atsumori_%26_Isinoh%C3%B4den_(Siebold_Nippon_II_Tab._XXIV).jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Atsumori_%26_Isinoh%C3%B4den_(Siebold_Nippon_II_Tab._XXIV).jpg",
+        "local:stories/media/2027-01-01-kenh10-ishi-no-houden-ukiishi-nazo/k10_06.jpg"
+      ]
+    }
+  ]
+}

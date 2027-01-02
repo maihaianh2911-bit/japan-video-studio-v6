@@ -1,0 +1,18 @@
+[
+ {
+  "k": 1,
+  "query": "music:file:stories/media/music/chiri-pulse-discovery.mp3",
+  "results": [
+   {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "license": "",
+    "license_url": "",
+    "artist": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "description": "kept in the repository: stories/media/music/chiri-pulse-discovery.mp3",
+    "file": "1-1.mp3",
+    "seconds": 96.0
+   }
+  ]
+ }
+]

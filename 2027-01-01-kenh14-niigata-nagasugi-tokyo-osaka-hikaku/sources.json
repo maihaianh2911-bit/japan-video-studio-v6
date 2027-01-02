@@ -1,0 +1,246 @@
+{
+  "demo": false,
+  "duration_seconds": 72.73,
+  "release": {
+    "url": "https://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm",
+    "published": "2027-01-01",
+    "publisher": "国土地理院 全国都道府県市区町村別面積調・河川延長データ",
+    "title": "新潟県を太平洋側へ倒すと東京〜名古屋まで届く！？佐渡島も東京23区の約1.4倍だった"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "太平洋側へ倒すと東京〜名古屋",
+      "lines": [
+        "直線250キロの新潟県を太平洋側へ倒すと、なんと東京から名古屋まで届きます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ちょくせんにひゃくごじゅっきろのにいがたけんをたいへいようがわへたおすと、なんととうきょうからなごやまでとどきます。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "縦330キロ",
+      "headline": "1県だけで道路約330キロ",
+      "lines": [
+        "たった1県なのに、日本海沿いに細長く伸びています。",
+        "糸魚川から村上まで海岸道路は約330キロ、新幹線の速度で走っても1時間以上です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "たったいっけんなのに、にほんかいぞいにほそながくのびています。",
+        "いといがわからむらかみまでかいがんどうろわ、やくさんびゃくさんじゅっきろ、しんかんせんのそくどではしってもいちじかんいじょうです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "全国5位の面積",
+      "headline": "面積12584平方キロ",
+      "lines": [
+        "面積は1万2千平方キロ超の全国5位、海岸線は佐渡島を含め約635キロです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "めんせきわ、いちまんにせんへいほうきろちょうのぜんこくごい、かいがんせんわさどがしまをふくめやくろっぴゃくさんじゅうごきろです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "佐渡島の衝撃",
+      "headline": "佐渡島は東京23区の約1.4倍",
+      "lines": [
+        "しかも地図では小さく見える佐渡島、広さは855平方キロもあります。",
+        "東京23区の627平方キロの上に重ねても、それでもおよそ1.4倍もの広さになります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "しかもちずでわちいさくみえるさどがしま、ひろさわはっぴゃくごじゅうご、へいほうきろもあります。",
+        "とうきょうにじゅうさんくの、ろっぴゃくにじゅうなな、へいほうきろのうえにかさねても、それでもおよそいってんよんばいものひろさになります。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "細長い理由",
+      "headline": "2つの地形が壁になった",
+      "lines": [
+        "なぜ新潟県はこれほど細長いのでしょうか。",
+        "鍵は、背後にそびえる2つの地形です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "なぜにいがたけんわこれほどほそながいのでしょうか。",
+        "かぎわ、はいごにそびえるふたつのちけいです。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "標高断面図",
+      "headline": "越後・三国山脈2000m級の壁",
+      "lines": [
+        "内陸側を標高2145メートルの苗場山など、越後山脈と三国山脈が壁のように塞ぎます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ないりくがわをひょうこうにせんひゃくよんじゅうごめーとるのなえばさんなど、えちごさんみゃくとみくにさんみゃくがかべのようにふさぎます。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "信濃川367km",
+      "headline": "日本最長の川が平野を作った",
+      "lines": [
+        "さらに日本最長367キロの信濃川が土砂を運び、海と山に挟まれた平野を広げました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "さらににほんさいちょうさんびゃくろくじゅうななきろのしなのがわがどしゃをはこび、うみとやまにはさまれたへいやをひろげました。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "県内3時間の壁",
+      "headline": "上越・中越・下越で別世界",
+      "lines": [
+        "同じ県内なのに別世界です。",
+        "上越、中越、下越で方言も天気も変わり、縦断だけで車3時間以上かかります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "おなじけんないなのにべつせかいです。",
+        "じょうえつ、ちゅうえつ、かえつでほうげんもてんきもかわり、じゅうだんだけでくるまさんじかんいじょうかかります。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "全国比較",
+      "headline": "あなたの県は何時間？",
+      "lines": [
+        "北海道や静岡に並ぶ新潟、あなたの県は端から端まで何時間かかりますか？",
+        "地元の長すぎ自慢や、すぐ抜ける県も教えてください。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [
+        "ほっかいどうやしずおかにならぶにいがた、あなたのけんわはしからはしまでなんじかんかかりますか？",
+        "じもとのながすぎじまんや、すぐぬけるけんもおしえてください。"
+      ],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
