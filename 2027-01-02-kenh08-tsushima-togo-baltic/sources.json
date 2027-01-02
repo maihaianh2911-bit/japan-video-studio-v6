@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 390.88,
+  "duration_seconds": 391.53,
   "release": {
     "url": "https://ja.wikipedia.org/wiki/%E6%97%A5%E6%9C%AC%E6%B5%B7%E6%B5%B7%E6%88%A6",
     "published": "2027-01-02",
@@ -193,9 +193,9 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Tsushima_27_May_1905.jpg",
-      "title": "Tsushima 27 May 1905.jpg",
-      "creator": "Леонид Харитонов",
+      "page": "https://commons.wikimedia.org/wiki/File:Admiral-Togo-Heihachiro-Flagship-Mikasa-c1905.png",
+      "title": "Admiral-Togo-Heihachiro-Flagship-Mikasa-c1905.png",
+      "creator": "Imperial Japanese Navy",
       "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
@@ -450,7 +450,7 @@
       "label": "第四章・Z旗と敵前大回頭",
       "headline": "十四時零五分・敵前約140度大回頭",
       "lines": [
-        "13時55分、沖ノ島付近の対馬東水道で三笠に「皇国の興廃この一戦にあり」のゼット旗が揚がります。",
+        "13時55分、沖ノ島付近の対馬東水道で三笠に「皇国の興廃この一戦にあり」のZ旗が揚がります。",
         "当初はすれ違う反航戦で接近しますが、そのままでは敵主力を逃がす恐れがありました。",
         "14時5分、距離約8千メートルで東郷は敵の射程内で左へ約140度旋回する敵前大回頭を命じます。"
       ],
@@ -479,7 +479,7 @@
       "lines": [
         "後続艦も同じ地点を順に曲がるため、約15分間、回頭点は敵砲火の固定標的となりました。",
         "集中砲火で三笠の甲板が血と煙に包まれる中、東郷は露天艦橋に微動だにせず立ち続けます。",
-        "魔の15分を耐えて同航戦へ持ち込むと、15ノットの速力差で敵の先頭針路を塞ぎました。",
+        "魔の15分を耐えて同航戦へ持ち込むと、約6ノットの速力差で敵の先頭針路を塞ぎました。",
         "敵旗艦スヴォーロフへ砲火が集中し、高熱の下瀬火薬と鋭敏な伊集院信管が炸裂します。",
         "猛火が甲板上の艦橋や測距儀を焼き払い、開戦からわずか30分余りで勝敗が決しました。",
         "ところが国を救ったこの空前の完全勝利こそが、のちに昭和の海軍を縛る罠となります。"
@@ -528,7 +528,7 @@
         "https://commons.wikimedia.org/wiki/File:Fire_of_the_Oil_Depot_Caused_by_Our_Gunfire.jpg",
         "https://commons.wikimedia.org/wiki/File:ImperatorNikolaiI1905.jpg",
         "https://commons.wikimedia.org/wiki/File:Japanese_Peace_Commission_%26_other,_1905.jpg",
-        "https://commons.wikimedia.org/wiki/File:Tsushima_27_May_1905.jpg",
+        "https://commons.wikimedia.org/wiki/File:Admiral-Togo-Heihachiro-Flagship-Mikasa-c1905.png",
         "https://commons.wikimedia.org/wiki/File:Imperial_Japanese_Navy_Radio_Telegraph_Research_Committee.png"
       ]
     },
