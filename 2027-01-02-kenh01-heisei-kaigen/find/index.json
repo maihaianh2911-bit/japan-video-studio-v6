@@ -4528,5 +4528,124 @@
     "file": "32-1.jpg"
    }
   ]
+ },
+ {
+  "k": 33,
+  "query": "file:stories/media/library/heisei_1989_akihito_1987.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_akihito_1987.jpg",
+    "page": "local:stories/media/library/heisei_1989_akihito_1987.jpg",
+    "width": 1791,
+    "height": 1226,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_akihito_1987.jpg",
+    "file": "33-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 34,
+  "query": "file:stories/media/library/heisei_1989_pc98.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_pc98.jpg",
+    "page": "local:stories/media/library/heisei_1989_pc98.jpg",
+    "width": 1891,
+    "height": 1433,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_pc98.jpg",
+    "file": "34-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 35,
+  "query": "file:stories/media/library/heisei_1989_showa64_1yen.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_showa64_1yen.jpg",
+    "page": "local:stories/media/library/heisei_1989_showa64_1yen.jpg",
+    "width": 1536,
+    "height": 768,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_showa64_1yen.jpg",
+    "file": "35-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 36,
+  "query": "file:stories/media/library/heisei_1989_takeshita_framed.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_takeshita_framed.jpg",
+    "page": "local:stories/media/library/heisei_1989_takeshita_framed.jpg",
+    "width": 1080,
+    "height": 1920,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_takeshita_framed.jpg",
+    "file": "36-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 37,
+  "query": "file:stories/media/library/heisei_1989_cabinet_framed.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_cabinet_framed.jpg",
+    "page": "local:stories/media/library/heisei_1989_cabinet_framed.jpg",
+    "width": 1080,
+    "height": 1080,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_cabinet_framed.jpg",
+    "file": "37-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 38,
+  "query": "file:stories/media/library/heisei_1989_obuchi_framed.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_obuchi_framed.jpg",
+    "page": "local:stories/media/library/heisei_1989_obuchi_framed.jpg",
+    "width": 1080,
+    "height": 1080,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_obuchi_framed.jpg",
+    "file": "38-1.jpg"
+   }
+  ]
+ },
+ {
+  "k": 39,
+  "query": "file:stories/media/library/heisei_1989_showa64_framed.jpg",
+  "results": [
+   {
+    "title": "heisei_1989_showa64_framed.jpg",
+    "page": "local:stories/media/library/heisei_1989_showa64_framed.jpg",
+    "width": 1080,
+    "height": 1080,
+    "license": "",
+    "license_url": "",
+    "artist": "元動画",
+    "description": "from the source video: stories/media/library/heisei_1989_showa64_framed.jpg",
+    "file": "39-1.jpg"
+   }
+  ]
  }
 ]
