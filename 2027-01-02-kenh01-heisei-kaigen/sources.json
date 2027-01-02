@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 71.38,
+  "duration_seconds": 72.39,
   "release": {
     "url": "",
     "published": "2027-01-02",
@@ -17,11 +17,11 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "local:stories/media/library/heisei_1989_old_kantei.jpg",
-      "title": "heisei_1989_old_kantei.jpg",
-      "creator": "元動画",
-      "license": "",
-      "license_url": "",
+      "page": "https://commons.wikimedia.org/wiki/File:Tatsumi-yagura,_Tokyo_Imperial_Palace_(52158185625).jpg",
+      "title": "Tatsumi-yagura, Tokyo Imperial Palace (52158185625).jpg",
+      "creator": "Pierre Blaché from Paris, France",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
@@ -41,11 +41,11 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Imperial_Palace_(9409520526).jpg",
-      "title": "Imperial Palace (9409520526).jpg",
-      "creator": "Rob Young from United Kingdom",
-      "license": "CC BY 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "page": "local:stories/media/library/heisei_1989_old_kantei.jpg",
+      "title": "heisei_1989_old_kantei.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
@@ -57,19 +57,19 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Imperial_Palace_Tokyo_Hirakawamon_gate_2.jpg",
-      "title": "Imperial Palace Tokyo Hirakawamon gate 2.jpg",
-      "creator": "Wikimedia Commons",
-      "license": "CC BY-SA 3.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-      "edits": "Cropped and animated for the vertical frame"
-    },
-    {
       "page": "https://commons.wikimedia.org/wiki/File:(%E4%BB%98%E9%87%88%E9%9F%B3)%E5%B0%9A%E6%9B%B8%E6%B3%A8%E7%96%8F_20%E5%B7%BB.jpg",
       "title": "(付釈音)尚書注疏 20巻.jpg",
       "creator": "京都大学附属図書館",
       "license": "CC0",
       "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E5%9B%BD%E6%97%97%E5%8F%8A%E3%81%B3%E5%9B%BD%E6%AD%8C%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E6%B3%95%E5%BE%8B.jpg",
+      "title": "国旗及び国歌に関する法律.jpg",
+      "creator": "Government of Japan",
+      "license": "Public domain",
+      "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
@@ -105,18 +105,18 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Kokkaigijido.jpg",
-      "title": "Kokkaigijido.jpg",
-      "creator": "っ",
-      "license": "CC BY-SA 3.0",
-      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "page": "local:stories/media/library/heisei_1989_cabinet.jpg",
+      "title": "heisei_1989_cabinet.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "local:stories/media/library/heisei_1989_showa64_framed.jpg",
-      "title": "heisei_1989_showa64_framed.jpg",
-      "creator": "元動画",
-      "license": "",
+      "page": "https://commons.wikimedia.org/wiki/File:Kobunsyokan.jpg",
+      "title": "Kobunsyokan.jpg",
+      "creator": "Jmho at Japanese Wikipedia",
+      "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
@@ -129,11 +129,11 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Tatsumi-yagura,_Tokyo_Imperial_Palace_(52158185625).jpg",
-      "title": "Tatsumi-yagura, Tokyo Imperial Palace (52158185625).jpg",
-      "creator": "Pierre Blaché from Paris, France",
-      "license": "CC0",
-      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "page": "local:stories/media/library/heisei_1989_showa64_framed.jpg",
+      "title": "heisei_1989_showa64_framed.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
@@ -175,7 +175,7 @@
       "image_url": "local:stories/media/library/heisei_1989_takeshita.jpg",
       "image_urls": [
         "local:stories/media/library/heisei_1989_takeshita.jpg",
-        "local:stories/media/library/heisei_1989_old_kantei.jpg"
+        "https://commons.wikimedia.org/wiki/File:Tatsumi-yagura,_Tokyo_Imperial_Palace_(52158185625).jpg"
       ]
     },
     {
@@ -183,7 +183,7 @@
       "headline": "崩御と官邸密室への集結",
       "lines": [
         "1989年1月7日午前6時33分、昭和天皇の崩御で戦後初の改元が始まります。",
-        "竹下登首相のもと、石原信雄官房副長官や、的場順三内政審議室長が集結しました。",
+        "竹下登首相のもと、石原信雄官房副長官や、的場順三・内政審議室長が集結しました。",
         "午後1時過ぎ、外部との電話を遮断した官邸の密室で有識者懇談会が開かれます。"
       ],
       "visual": "photo",
@@ -203,7 +203,7 @@
       "image_urls": [
         "https://commons.wikimedia.org/wiki/File:Kokyo0057.jpg",
         "local:stories/media/library/heisei_1989_cabinet_framed.jpg",
-        "https://commons.wikimedia.org/wiki/File:Imperial_Palace_(9409520526).jpg"
+        "local:stories/media/library/heisei_1989_old_kantei.jpg"
       ]
     },
     {
@@ -212,7 +212,7 @@
       "lines": [
         "示されたのは、考案者名を伏せた『平成』、『修文』、『正化』の三案です。",
         "『平成』は山本達郎が『史記』と『書経』を典拠とし、他の二案も格調高い漢字でした。",
-        "ところが懇談会の席上、ある実務上の盲点が指摘されます。"
+        "ところが懇談会の席上、実務上のある問題が浮上します。"
       ],
       "visual": "photo",
       "value": "",
@@ -230,8 +230,8 @@
       "image_url": "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
       "image_urls": [
         "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
-        "https://commons.wikimedia.org/wiki/File:Imperial_Palace_Tokyo_Hirakawamon_gate_2.jpg",
-        "https://commons.wikimedia.org/wiki/File:(%E4%BB%98%E9%87%88%E9%9F%B3)%E5%B0%9A%E6%9B%B8%E6%B3%A8%E7%96%8F_20%E5%B7%BB.jpg"
+        "https://commons.wikimedia.org/wiki/File:(%E4%BB%98%E9%87%88%E9%9F%B3)%E5%B0%9A%E6%9B%B8%E6%B3%A8%E7%96%8F_20%E5%B7%BB.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%9B%BD%E6%97%97%E5%8F%8A%E3%81%B3%E5%9B%BD%E6%AD%8C%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E6%B3%95%E5%BE%8B.jpg"
       ]
     },
     {
@@ -268,7 +268,7 @@
       "headline": "臨時閣議の決定と墨書の額",
       "lines": [
         "午後2時10分、臨時閣議で政令が正式に決まりました。",
-        "午後2時36分、会見場に立った小渕恵三官房長官が墨書の額を掲げます。"
+        "午後2時36分、会見場に立った小渕恵三官房長官が墨書の額を、掲げます。"
       ],
       "visual": "photo",
       "value": "",
@@ -283,10 +283,10 @@
       "sounds": [],
       "posts": [],
       "voice_roles": [],
-      "image_url": "https://commons.wikimedia.org/wiki/File:Kokkaigijido.jpg",
+      "image_url": "local:stories/media/library/heisei_1989_cabinet.jpg",
       "image_urls": [
-        "https://commons.wikimedia.org/wiki/File:Kokkaigijido.jpg",
-        "local:stories/media/library/heisei_1989_showa64_framed.jpg"
+        "local:stories/media/library/heisei_1989_cabinet.jpg",
+        "https://commons.wikimedia.org/wiki/File:Kobunsyokan.jpg"
       ]
     },
     {
@@ -319,7 +319,7 @@
       "label": "ニュース",
       "headline": "一文字が決めた30年余りの名",
       "lines": [
-        "崩御からわずか8時間3分、一文字が決めた30年余りの名に何を思いますか。"
+        "崩御からわずか8時間3分、もし『修文』や『正化』になっていたら、平成の記憶はどう変わっていたと思いますか。"
       ],
       "visual": "photo",
       "value": "",
@@ -334,9 +334,9 @@
       "sounds": [],
       "posts": [],
       "voice_roles": [],
-      "image_url": "https://commons.wikimedia.org/wiki/File:Tatsumi-yagura,_Tokyo_Imperial_Palace_(52158185625).jpg",
+      "image_url": "local:stories/media/library/heisei_1989_showa64_framed.jpg",
       "image_urls": [
-        "https://commons.wikimedia.org/wiki/File:Tatsumi-yagura,_Tokyo_Imperial_Palace_(52158185625).jpg",
+        "local:stories/media/library/heisei_1989_showa64_framed.jpg",
         "https://commons.wikimedia.org/wiki/File:Moeda_de_100_ienes_1989_reverso.jpg"
       ]
     }
