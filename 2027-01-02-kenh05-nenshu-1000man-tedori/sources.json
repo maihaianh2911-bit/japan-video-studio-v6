@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 72.92,
+  "duration_seconds": 72.95,
   "release": {
     "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm",
     "published": "2027-01-02",
@@ -245,7 +245,7 @@
         "1人の所得で判定される医療費の上限などでも不利になり、大黒柱ほど税負担が重くなります。"
       ],
       "visual": "photo",
-      "value": "③ 片働きは控除195万円で\n頭打ち＆手当でも不利",
+      "value": "③ 片働きは控除195万円で\n頭打ち＆医療費上限も不利",
       "evidence": "",
       "say": [],
       "cut": "",
