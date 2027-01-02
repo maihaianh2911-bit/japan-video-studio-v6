@@ -9,9 +9,9 @@
     "source":  "家族・親子の時間と帰省の心理エピソード",
     "voice":  2.4,
     "pace":  {
-                 "speed":  1.13,
-                 "line_pause":  0.22,
-                 "scene_pause":  0.36
+                 "speed":  1.17,
+                 "line_pause":  0.18,
+                 "scene_pause":  0.28
              },
     "fx":  {
                "motion":  true,
