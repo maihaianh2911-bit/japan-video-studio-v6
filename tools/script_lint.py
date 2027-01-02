@@ -271,7 +271,8 @@ def _infer_channel_from_story(story: dict[str, Any]) -> str:
     if st == "otona":
         return "K13"
     if st == "chiri":
-        return "K11" if str((story.get("chiri") or {}).get("scope") or "").lower() == "world" else "K14"
+        sc_ch = str((story.get("chiri") or {}).get("scope") or "").strip().lower()
+        return {"world": "K11", "infra": "K15", "rekishi_map": "K16", "bousai": "K17"}.get(sc_ch, "K14")
     if st == "rekishi":
         return "K06" if str((story.get("rekishi") or {}).get("theme") or "").lower() == "sekaishi" else "K08"
     return "K01"

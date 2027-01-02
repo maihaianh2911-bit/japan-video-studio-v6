@@ -150,6 +150,13 @@
                                "channel":  "ALL",
                                "observation":  "Multi-still K12 kotoba Cloud render crashed in post_render_gate.py ThreadPoolExecutor with OpenCV 5.0.0 forwardGraph (-215:Assertion failed buf.shape() == m.shape()) because shared cv2.FaceDetectorYN is not thread-safe.",
                                "rule":  "Serialize shared cv2.FaceDetectorYN setInputSize+detect calls behind a module threading.Lock() in news/faces.py across all multi-threaded callers."
+                           },
+                           {
+                               "id":  "LAW-16-STATIC-SLIDESHOW-CRP-RISK",
+                               "source_batch":  "live_tiktok_crp_signal_2027_01_03",
+                               "channel":  "ALL",
+                               "observation":  "K01 (static archival Wikimedia photo slideshow + repetitive magazine template across ~80 videos) was disqualified from TikTok Creator Rewards, whereas K14 (100% original procedural GIS map animation in news/chiri.py) reached RPM 2.0.",
+                               "rule":  "Prioritize 100% original procedural GIS/3D map motion graphics & bespoke 2D explanatory schematics across K14/K11/K15/K16/K17 (using commercial-free GSI + OSM + J-SHIS data, zero static photo slideshows, zero EOX non-commercial tiles, and 5 distinct channel skins/voices/BGM)."
                            }
                        ],
     "channel_pitfall_memory":  {
@@ -199,6 +206,21 @@
                                                "一次証言に確認できない創作セリフを鍵括弧「…」で断定しない",
                                                "ウムラウト等を含む生外国語（Sofort, unverzüglich等）を読み上げ本文に直書きしない（音声は日本語、原語は字幕・テロップのみ）",
                                                "終章の定型AI道徳締め（『今も残る見えない壁』等）を排し、具体的な歴史的ジレンマで締める"
+                                           ],
+                                   "K15":  [
+                                               "EOX s2cloudless等の非商用ライセンス地図タイルを絶対に使わない（国土地理院＋OSMで100%商用合法）",
+                                               "線路や駅の座標を雑な直線にせず、国土地理院3D地形×OSM実路線＋中盤2D仕組み図解で『なるほど』を作る",
+                                               "専門用語（交直デッドセクション等）を放置せず必ず日常語と2D図解で噛み砕く"
+                                           ],
+                                   "K16":  [
+                                               "古写真スライドショー紙芝居は完全禁止（K01失格の教訓）— 100%動く3D戦場地形図＋進軍矢印＋年号クロックで構成する",
+                                               "一次史料にない創作セリフの鍵括弧断定と難読武将名のTTS誤読を徹底排除する",
+                                               "押し付け保存CTA禁止、明朝字幕＋自動ルビで重厚な品格を保つ"
+                                           ],
+                                   "K17":  [
+                                               "根拠のない地震予言・恐怖煽り（『明日大地震が起きる』『日本沈没』等）を絶対禁止する",
+                                               "気象庁・国土地理院・防災科研J-SHISの観測データに基づき、地形・気流・断層の仕組みを冷静に図解する",
+                                               "ホラー風の不快な低音ノイズを排除し、明晰な科学ナレーション（SNR05>=24dB）を守る"
                                            ]
                                },
     "channel_viral_anchors_fewshot":  {
@@ -237,6 +259,18 @@
                                           "K06":  {
                                                       "anchor_9_0":  "『世界経済の3割を握った清帝国は、なぜ4000人の英軍に屈したのか。』（英語新聞と国際法を学んだ知将・林則徐の防備→英軍北上と宮廷パニックによる林則徐追放→奕山の虚偽戦勝報告と喫水2m未満ネメシス号→鎮江・京杭大運河遮断と魏源『海国図志』が幕末日本を救う連鎖、全章オープンループ付2178字、Method D+盲検9.42点）",
                                                       "anchor_5_0":  "創作セリフの鍵括弧断定＋生外国語TTS事故＋『今も残る見えない壁』の定型AI道徳締め"
+                                                  },
+                                          "K15":  {
+                                                      "anchor_9_0":  "@kininaru_24（80万再生・高保存率）＆@nekomomo01（23万再生）水準：国土地理院3D傾斜地形ブロック＋OSM発光線路/走る列車＋中盤2D仕組み図解＋1974年古写真比較で『言われてみればなぜ？』を爽快に解き明かす",
+                                                      "anchor_5_0":  "静止写真スライドに鉄道用語を羅列し、地図上の線路や駅位置も曖昧な退屈解説"
+                                                  },
+                                          "K16":  {
+                                                      "anchor_9_0":  "『戦場マップ』＆@nekosukizugi旧国分割（30万再生）水準：0%古写真スライド・100%動く3D戦場地形＋年号クロック＋旧国領土色分け＋進軍矢印＋明朝ルビ字幕で合戦の分岐点を60秒で映画級に体感させる",
+                                                      "anchor_5_0":  "Wikimedia静止画の紙芝居に俗説と誤読が混ざるK01旧型テンプレート"
+                                                  },
+                                          "K17":  {
+                                                      "anchor_9_0":  "国土地理院DEM・J-SHIS・気象庁データ準拠：3Dレーダー地形＋活断層/気流アニメーション/実標高DEM浸水＋2D断面図解で、煽りゼロのまま『なるほど！家族にも教えよう』と保存される科学防災マップ",
+                                                      "anchor_5_0":  "恐怖を煽るだけの根拠なき地震予言や、ホラー低音ノイズが濁る静止画解説"
                                                   }
                                       },
     "persona_calibration":  {
@@ -464,7 +498,82 @@
                                                                 "weight":  1.35,
                                                                 "score_bias_offset":  0.0,
                                                                 "notes":  "K06 Long 16:9 Showrunner"
-                                                            }
+                                                            },
+                                "k15_okamoto_haruki":  {
+                                                           "weight":  1.0,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v9.0 K15 Infra 3D Map core fan"
+                                                       },
+                                "k15_taniguchi_mai":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v9.0 K15 Infra 3D Map core fan"
+                                                      },
+                                "k15_sakamoto_yuto":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v9.0 K15 Infra 3D Map casual scroller"
+                                                      },
+                                "k15_kuroda_shigeru":  {
+                                                           "weight":  1.15,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v9.0 K15 Rail technical fact-checker"
+                                                       },
+                                "k16_fujisawa_ryo":  {
+                                                         "weight":  1.0,
+                                                         "score_bias_offset":  0.0,
+                                                         "notes":  "v9.0 K16 Senjou History Map core fan"
+                                                     },
+                                "k16_matsuda_kengo":  {
+                                                          "weight":  1.0,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v9.0 K16 Senjou History Map core fan"
+                                                      },
+                                "k16_harada_rina":  {
+                                                        "weight":  1.0,
+                                                        "score_bias_offset":  0.0,
+                                                        "notes":  "v9.0 K16 Senjou History Map casual scroller"
+                                                    },
+                                "k16_yoshida_masao":  {
+                                                          "weight":  1.15,
+                                                          "score_bias_offset":  0.0,
+                                                          "notes":  "v9.0 K16 History teacher fact-checker"
+                                                      },
+                                "k17_nakagawa_hiroshi":  {
+                                                             "weight":  1.0,
+                                                             "score_bias_offset":  0.0,
+                                                             "notes":  "v9.0 K17 Bousai/Earth Science core fan"
+                                                         },
+                                "k17_kato_yumi":  {
+                                                      "weight":  1.0,
+                                                      "score_bias_offset":  0.0,
+                                                      "notes":  "v9.0 K17 Bousai/Weather core fan"
+                                                  },
+                                "k17_morita_sho":  {
+                                                       "weight":  1.0,
+                                                       "score_bias_offset":  0.0,
+                                                       "notes":  "v9.0 K17 Bousai/Earth Science casual scroller"
+                                                   },
+                                "k17_saito_takahiro":  {
+                                                           "weight":  1.15,
+                                                           "score_bias_offset":  0.0,
+                                                           "notes":  "v9.0 K17 Meteorologist fact-checker"
+                                                       },
+                                "director_k15_takahashi":  {
+                                                               "weight":  1.35,
+                                                               "score_bias_offset":  0.0,
+                                                               "notes":  "K15 Rail & Infra 3D Map Specialist Director"
+                                                           },
+                                "director_k16_kurokawa":  {
+                                                              "weight":  1.35,
+                                                              "score_bias_offset":  0.0,
+                                                              "notes":  "K16 Senjou History Map Specialist Director"
+                                                          },
+                                "director_k17_mizuno":  {
+                                                            "weight":  1.35,
+                                                            "score_bias_offset":  0.0,
+                                                            "notes":  "K17 Bousai & Earth Science Map Specialist Director"
+                                                        }
                             },
     "batches":  [
                     {

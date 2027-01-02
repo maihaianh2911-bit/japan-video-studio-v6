@@ -51,7 +51,13 @@ CHIRI_SAFE_RIGHT = 908
 DATA_PATH = Path(__file__).resolve().parent / "data" / "japan_prefs.json.gz"
 WORLD_DATA_PATH = Path(__file__).resolve().parent / "data" / "world_countries.json.gz"
 WORLD_FLAGS_PATH = Path(__file__).resolve().parent / "data" / "world_flags.zip"
+OLD_PROVS_PATH = Path(__file__).resolve().parent / "data" / "japan_old_provinces.json.gz"
+RAILWAYS_PATH = Path(__file__).resolve().parent / "data" / "japan_railways.json.gz"
+FAULTS_PATH = Path(__file__).resolve().parent / "data" / "japan_faults.json.gz"
 TILES_CACHE = Path(os.environ.get("CHIRI_TILE_CACHE", Path.home() / ".cache" / "news-chiri-tiles"))
+
+V9_MODERN_THEMES = frozenset(("nekosuki", "world_geo", "infra3d", "senjou", "bousai"))
+V9_3D_THEMES = frozenset(("infra3d", "senjou", "bousai"))
 
 ISO3_TO_ISO2 = {
     "JPN": "jp", "GBR": "gb", "DEU": "de", "FRA": "fr", "ITA": "it", "ESP": "es", "PRT": "pt",
@@ -243,6 +249,30 @@ def load_world_countries() -> dict:
     if not WORLD_DATA_PATH.exists():
         return {}
     with gzip.open(WORLD_DATA_PATH, "rb") as f:
+        return json.loads(f.read().decode("utf-8"))
+
+
+@lru_cache(maxsize=1)
+def load_old_provinces() -> dict:
+    if not OLD_PROVS_PATH.exists():
+        return {}
+    with gzip.open(OLD_PROVS_PATH, "rb") as f:
+        return json.loads(f.read().decode("utf-8"))
+
+
+@lru_cache(maxsize=1)
+def load_railways() -> dict:
+    if not RAILWAYS_PATH.exists():
+        return {}
+    with gzip.open(RAILWAYS_PATH, "rb") as f:
+        return json.loads(f.read().decode("utf-8"))
+
+
+@lru_cache(maxsize=1)
+def load_faults() -> dict:
+    if not FAULTS_PATH.exists():
+        return {}
+    with gzip.open(FAULTS_PATH, "rb") as f:
         return json.loads(f.read().decode("utf-8"))
 
 
@@ -605,8 +635,9 @@ def _clip_ring_lon(ring: list, lon_min: float | None = None, lon_max: float | No
 
 
 def resolve_polygons(poly_specs: dict) -> dict:
-    """Resolve named polygon specs against compressed Japan prefectures, Natural Earth 50m world countries, or custom rings."""
+    """Resolve named polygon specs against compressed Japan prefectures, Edo old provinces, Natural Earth 50m world countries, or custom rings."""
     prefs = load_japan_prefs()
+    old_provs = load_old_provinces()
     out = {}
     for key, spec in (poly_specs or {}).items():
         color = hex_rgb(spec.get("color", "#ff3838"))
@@ -615,6 +646,7 @@ def resolve_polygons(poly_specs: dict) -> dict:
             continue
         country_names = spec.get("countries") or ([spec["country"]] if spec.get("country") else [])
         pref_names = spec.get("prefs") or ([spec["pref"]] if spec.get("pref") else [])
+        old_names = spec.get("old_provinces") or ([spec["old_province"]] if spec.get("old_province") else [])
         bbox = spec.get("bbox")
         ex_bbox = spec.get("exclude_bbox")
         clip_lon_min = spec.get("clip_lon_min")
@@ -624,9 +656,16 @@ def resolve_polygons(poly_specs: dict) -> dict:
         source_rings = []
         for cname in country_names:
             source_rings.extend(resolve_world_country_rings(cname))
+        for oname in old_names:
+            if oname in old_provs:
+                source_rings.extend(old_provs.get(oname, []))
+            elif oname in prefs:
+                source_rings.extend(prefs.get(oname, []))
         for pname in pref_names:
             if pname in prefs:
                 source_rings.extend(prefs.get(pname, []))
+            elif pname in old_provs:
+                source_rings.extend(old_provs.get(pname, []))
             else:
                 source_rings.extend(resolve_world_country_rings(pname))
         for ring in source_rings:
@@ -857,12 +896,16 @@ def _shift_rings_equal_area(rings_lonlat: list, src_center: tuple[float, float],
     return shifted
 
 
-def draw_basemap_labels(frame: Image.Image, labels: list, to_screen, auto_flags: bool = False) -> Image.Image:
-    """Draw crisp country/city reference labels (with sleek mini national flag pills on world maps) directly on the satellite basemap."""
+def draw_basemap_labels(frame: Image.Image, labels: list, to_screen, auto_flags: bool = False,
+                        theme: str = "nekosuki") -> Image.Image:
+    """Draw crisp country/city/station/historical labels directly on the map canvas (skin-aware across 5 map channels)."""
     if not labels:
         return frame
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer, "RGBA")
+    t_low = str(theme or "nekosuki").strip().lower()
+    use_station_pill = (t_low == "infra3d")
+    use_mincho = (t_low == "senjou")
     for item in labels:
         if not isinstance(item, dict):
             continue
@@ -874,10 +917,17 @@ def draw_basemap_labels(frame: Image.Image, labels: list, to_screen, auto_flags:
         if not (120.0 <= cx <= 940.0 and 180.0 <= cy <= 1280.0):
             continue
         sz = int(item.get("size", 27))
-        f = font_bold(sz)
+        if use_mincho:
+            try:
+                from . import rekishi as _rk_f
+                f = _rk_f.get_font(sz, "mincho")
+            except Exception:
+                f = font_bold(sz)
+        else:
+            f = font_bold(sz)
         tw = d.textlength(txt, font=f)
-        alpha = int(item.get("alpha", 228 if auto_flags else 214))
-        col = hex_rgb(item.get("color", "#eef6ff" if auto_flags else "#e2f1ff"))
+        alpha = int(item.get("alpha", 236 if (auto_flags or use_station_pill) else 218))
+        col = hex_rgb(item.get("color", "#f7f3ea" if use_mincho else ("#eef6ff" if auto_flags else "#e2f1ff")))
 
         flag_codes = resolve_flag_codes(item, txt, max_flags=1, auto_detect=auto_flags)
         flag_im = render_flag_badge_rgba(flag_codes[0], width=33, height=22, radius=5, pad=4) if flag_codes else None
@@ -905,6 +955,26 @@ def draw_basemap_labels(frame: Image.Image, labels: list, to_screen, auto_flags:
             d.text((tx0, ty_b + 2), txt, font=f, fill=(0, 0, 0, int(alpha * 0.90)), anchor="ls",
                    stroke_width=4, stroke_fill=(4, 10, 22, int(alpha * 0.92)))
             d.text((tx0, ty_b), txt, font=f, fill=(*col, alpha), anchor="ls")
+        elif use_station_pill or item.get("pill") == "white":
+            # `@kininaru_24` crisp white-pill dark-ink Japanese station/landmark badge
+            pad_x, pad_y = 14.0, 9.0
+            px0 = clamp(cx - tw * 0.5 - pad_x, float(CHIRI_SAFE_LEFT + 6), float(CHIRI_SAFE_RIGHT - 6) - tw - pad_x * 2)
+            py0 = cy - sz * 0.5 - pad_y
+            px1, py1 = px0 + tw + pad_x * 2, cy + sz * 0.5 + pad_y
+            d.rounded_rectangle((px0 + 2, py0 + 4, px1 + 2, py1 + 4), radius=12, fill=(0, 0, 0, 128))
+            d.rounded_rectangle((px0, py0, px1, py1), radius=12, fill=(250, 252, 255, 242),
+                                outline=(30, 58, 108, 220), width=2)
+            d.text((px0 + pad_x, cy + round(sz * 0.35)), txt, font=f, fill=(15, 23, 42, 255), anchor="ls")
+        elif use_mincho:
+            # `戦場マップ` Sumi-gold historical location cartouche
+            pad_x, pad_y = 14.0, 8.0
+            px0 = clamp(cx - tw * 0.5 - pad_x, float(CHIRI_SAFE_LEFT + 6), float(CHIRI_SAFE_RIGHT - 6) - tw - pad_x * 2)
+            py0 = cy - sz * 0.5 - pad_y
+            px1, py1 = px0 + tw + pad_x * 2, cy + sz * 0.5 + pad_y
+            d.rounded_rectangle((px0, py0, px1, py1), radius=8, fill=(14, 12, 12, 206),
+                                outline=(216, 177, 91, 210), width=2)
+            d.text((px0 + pad_x, cy + round(sz * 0.35)), txt, font=f, fill=(*col, 255), anchor="ls",
+                   stroke_width=3, stroke_fill=(0, 0, 0, 220))
         else:
             tx0 = clamp(cx - tw * 0.5, float(CHIRI_SAFE_LEFT), float(CHIRI_SAFE_RIGHT) - tw)
             ty_b = cy + round(sz * 0.36)
@@ -1851,11 +1921,29 @@ def _wrap_caption(text: str) -> list[str]:
     )[:3]
 
 
-def _headline_char_colors(row: str, row_idx: int, keywords: tuple) -> list[tuple[int, int, int]]:
-    """Assign high-impact Japanese TV-variety colors (Vermilion Red on numbers/brackets, Electric Yellow on punch row)."""
-    base = (255, 255, 255) if row_idx == 0 else (255, 230, 28)
-    red = (255, 44, 30)
-    yellow = (255, 232, 24)
+def _headline_char_colors(row: str, row_idx: int, keywords: tuple, theme: str = "nekosuki") -> list[tuple[int, int, int]]:
+    """Assign skin-distinct Japanese headline colors across all 5 map channels."""
+    t_low = str(theme or "nekosuki").strip().lower()
+    if t_low == "infra3d":
+        base = (255, 255, 255) if row_idx == 0 else (253, 224, 71)
+        accent = (56, 189, 248)
+        hi = (253, 224, 71)
+    elif t_low == "senjou":
+        base = (247, 243, 234) if row_idx == 0 else (230, 184, 92)
+        accent = (224, 66, 46)
+        hi = (230, 184, 92)
+    elif t_low == "bousai":
+        base = (240, 249, 255) if row_idx == 0 else (255, 92, 72)
+        accent = (255, 68, 58)
+        hi = (56, 216, 255)
+    elif t_low == "world_geo":
+        base = (244, 248, 255) if row_idx == 0 else (56, 216, 255)
+        accent = (255, 92, 82)
+        hi = (253, 224, 71)
+    else:
+        base = (255, 255, 255) if row_idx == 0 else (255, 230, 28)
+        accent = (255, 44, 30)
+        hi = (255, 232, 24)
     cols = [base] * len(row)
 
     for kw in keywords:
@@ -1866,28 +1954,31 @@ def _headline_char_colors(row: str, row_idx: int, keywords: tuple) -> list[tuple
             idx = row.find(kw, pos)
             if idx == -1:
                 break
-            c_use = yellow if row_idx == 0 else red
+            c_use = hi if row_idx == 0 else accent
             for k in range(idx, idx + len(kw)):
                 cols[k] = c_use
             pos = idx + len(kw)
 
     for m in re.finditer(r"(\d[\d,.]*(?:兆|億|万)?\d*(?:都道府県|道府県|都府県|道県|市町村|平方キロ|メートル|ヘルツ|時間|ミリ|キロ|気圧|km²|km|m|%|％|Hz|倍|県|国|人|年|つ|本|円|度|℃|割|選|位|隻|藩)?|「[^」]+」)", row):
         for k in range(m.start(), m.end()):
-            cols[k] = red
+            cols[k] = accent
     return cols
 
 
-@lru_cache(maxsize=8)
-def _top_header_layer(kicker: str, masthead: str, keywords: tuple = ()) -> Image.Image:
-    """Giant 2-row ultra-bold Japanese TV-variety headline positioned below TikTok's `y = 180` top tabs."""
+@lru_cache(maxsize=16)
+def _top_header_layer(kicker: str, masthead: str, keywords: tuple = (), theme: str = "nekosuki") -> Image.Image:
+    """Giant 2-row skin-distinct Japanese headline positioned below TikTok's `y = 180` top tabs."""
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer, "RGBA")
+    t_low = str(theme or "nekosuki").strip().lower()
+    scrim_rgb = (10, 8, 8) if t_low == "senjou" else ((4, 14, 28) if t_low == "bousai" else ((18, 28, 46) if t_low == "infra3d" else (4, 10, 22)))
+    scrim_max = 162 if t_low == "infra3d" else 208
     for y in range(440):
         if y < 190:
-            a = 208
+            a = scrim_max
         else:
-            a = int(208 * (1.0 - (y - 190) / 250.0) ** 1.38)
-        d.line((0, y, W, y), fill=(4, 10, 22, a))
+            a = int(scrim_max * (1.0 - (y - 190) / 250.0) ** 1.38)
+        d.line((0, y, W, y), fill=(*scrim_rgb, a))
 
     rows = [r.strip() for r in (masthead or "").splitlines() if r.strip()]
     if not rows:
@@ -1897,14 +1988,23 @@ def _top_header_layer(kicker: str, masthead: str, keywords: tuple = ()) -> Image
         rows = split_balanced_rows(rows[0], max_rows=2, max_chars_one=12, target_max_chars=16)
     rows = rows[:2]
 
+    def _hdr_font(sz: int):
+        if t_low == "senjou":
+            try:
+                from . import rekishi as _rk_h
+                return _rk_h.get_font(sz, "mincho")
+            except Exception:
+                pass
+        return font_bold(sz)
+
     for idx, row in enumerate(rows):
         size = 62 if idx == 0 else 60
-        while size > 36 and d.textlength(row, font=font_bold(size)) > 708:
+        while size > 36 and d.textlength(row, font=_hdr_font(size)) > 708:
             size -= 2
-        f = font_bold(size)
+        f = _hdr_font(size)
         y_center = 236 if len(rows) == 2 and idx == 0 else (308 if len(rows) == 2 else 258)
         y_base = y_center + round(size * 0.36)
-        char_cols = _headline_char_colors(row, idx, keywords)
+        char_cols = _headline_char_colors(row, idx, keywords, theme=t_low)
         row_w = d.textlength(row, font=f)
         x0 = max(float(CHIRI_SAFE_LEFT + 6), min(CHIRI_SAFE_RIGHT - 6 - row_w, CHIRI_SAFE_CX - row_w / 2.0))
 
@@ -1914,9 +2014,9 @@ def _top_header_layer(kicker: str, masthead: str, keywords: tuple = ()) -> Image
         d.text((x0, y_base), row, font=f, fill=(6, 10, 20, 255), anchor="ls",
                stroke_width=12, stroke_fill=(6, 10, 20, 255))
 
-        # Pass 2a: crisp white inner rim strictly behind vermilion-red characters
+        # Pass 2a: crisp white inner rim behind vermilion-red characters
         for i, (ch, rgb) in enumerate(zip(row, char_cols)):
-            if rgb == (255, 44, 30):
+            if rgb[0] >= 220 and rgb[1] <= 95 and rgb[2] <= 85:
                 xi = x0 + d.textlength(row[:i], font=f)
                 d.text((xi, y_base), ch, font=f, fill=(*rgb, 255), anchor="ls",
                        stroke_width=4, stroke_fill=(255, 255, 255, 248))
@@ -2018,29 +2118,43 @@ _CAP_CREDIT_CACHE: dict[tuple[str, tuple, str], tuple[int, Image.Image]] = {}
 
 
 def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, credit: str,
-                            reveal_share: float = 1.0) -> Image.Image:
-    """Centered (`cx = 540.0`, `x = 178..902 < 920`, `y <= 1465`) crisp TV-broadcast Gothic Bold bottom subtitle
-    (zero muddy gray karaoke wipe; trailing `。、，` stripped for clean VREW map-channel punch)."""
-    c_key = (text or "", tuple(keywords or ()), str(credit or ""))
+                            reveal_share: float = 1.0, theme: str = "nekosuki") -> Image.Image:
+    """Centered (`cx = 540.0`, `x = 178..902 < 920`, `y <= 1465`) crisp skin-aware bottom subtitle
+    (Gothic Bold for K14/K11/K15/K17; Shippori Mincho + automatic Furigana ruby for K16 `senjou`!)."""
+    t_low = str(theme or "nekosuki").strip().lower()
+    c_key = (text or "", tuple(keywords or ()), str(credit or ""), t_low)
     cached = _CAP_CREDIT_CACHE.get(c_key)
     if cached is None:
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer, "RGBA")
         wrapped = [ln.rstrip("。、，") for ln in _wrap_caption(text) if ln.rstrip("。、，")]
         if wrapped:
+            use_mincho = (t_low == "senjou")
+            def _sub_font(sz: int):
+                if use_mincho:
+                    try:
+                        from . import rekishi as _rk_s
+                        return _rk_s.get_font(sz, "mincho")
+                    except Exception:
+                        pass
+                return font_bold(sz)
+
             size = 60 if max(len(ln) for ln in wrapped) <= 12 else 56
-            while size > 38 and max(d.textlength(ln, font=font_bold(size)) for ln in wrapped) > 700:
+            while size > 38 and max(d.textlength(ln, font=_sub_font(size)) for ln in wrapped) > 700:
                 size -= 2
-            fc = font_bold(size)
-            line_h = round(size * 1.34)
+            fc = _sub_font(size)
+            line_h = round(size * (1.50 if use_mincho else 1.34))
             # Cinema v7.0: lift 1/2/3-row subtitles cleanly above credit at y=1418 (>=105px air gap, zero collision!)
             base_y = min(1224 - (len(wrapped) - 1) * (line_h // 2), 1264 - (len(wrapped) - 1) * line_h)
             cx_mid = float(CHIRI_SAFE_CX)
 
+            hl_hex = "#e6b85c" if t_low == "senjou" else ("#38bdf8" if t_low == "infra3d" else ("#ff6b57" if t_low == "bousai" else "#ffe618"))
+            hl_rgb = hex_rgb(hl_hex)
+
             for idx, ln in enumerate(wrapped):
                 y_center = base_y + idx * line_h
                 y_base = y_center + round(size * 0.36)
-                hl_mask = [0] * len(ln)  # 0=white, 1=yellow
+                hl_mask = [0] * len(ln)
                 for kw in keywords:
                     if not kw:
                         continue
@@ -2065,7 +2179,7 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
                     st_i = 0
                     for i_c in range(1, len(ln) + 1):
                         if i_c == len(ln) or hl_mask[i_c] != hl_mask[st_i]:
-                            segs.append((ln[st_i:i_c], "#ffe618" if hl_mask[st_i] else "#ffffff"))
+                            segs.append((ln[st_i:i_c], hl_hex if hl_mask[st_i] else ("#f7f3ea" if use_mincho else "#ffffff")))
                             st_i = i_c
                     line_im = render_multicolor_line_rgba(
                         tuple(segs), f_path, size,
@@ -2077,16 +2191,34 @@ def draw_caption_and_credit(frame: Image.Image, text: str, keywords: tuple, cred
                     layer.alpha_composite(line_im, (max(0, min(W - line_im.width, lx)), max(0, min(H - line_im.height, ly))))
                 else:
                     glyphs = [(x0 + d.textlength(ln[:i], font=fc), y_base, ch, hl) for i, (ch, hl) in enumerate(zip(ln, hl_mask))]
-                    # Pass 1: drop shadow + thick dark outline
                     for xi, yb, ch, _ in glyphs:
                         d.text((xi, yb + 4), ch, font=fc, fill=(0, 0, 0, 208), anchor="ls",
                                stroke_width=12, stroke_fill=(0, 0, 0, 208))
                         d.text((xi, yb), ch, font=fc, fill=(8, 12, 22, 252), anchor="ls",
                                stroke_width=9, stroke_fill=(8, 12, 22, 252))
-                    # Pass 2: 100% crisp full-contrast White + Electric Yellow from frame 0
                     for xi, yb, ch, hl in glyphs:
-                        col = (255, 230, 24, 255) if hl else (255, 255, 255, 255)
+                        col = (*hl_rgb, 255) if hl else ((247, 243, 234, 255) if use_mincho else (255, 255, 255, 255))
                         d.text((xi, yb), ch, font=fc, fill=col, anchor="ls")
+
+                # Automatic Furigana `ruby` above rare historical Kanji on K16 `senjou`!
+                if use_mincho:
+                    try:
+                        from . import rekishi as _rk_r
+                        r_tokens = _rk_r._auto_ruby_tokens(ln)
+                        f_ruby = _rk_r.get_font(max(18, int(round(size * 0.34))), "mincho")
+                        cursor_ch = 0
+                        for base_tok, rd_tok in r_tokens:
+                            if rd_tok:
+                                bx = x0 + d.textlength(ln[:cursor_ch], font=fc)
+                                bw_tok = d.textlength(base_tok, font=fc)
+                                rw_tok = d.textlength(rd_tok, font=f_ruby)
+                                rx_tok = bx + (bw_tok - rw_tok) * 0.5
+                                ry_tok = y_base - int(round(size * 0.94))
+                                d.text((rx_tok, ry_tok), rd_tok, font=f_ruby, fill=(230, 184, 92, 248), anchor="ls",
+                                       stroke_width=3, stroke_fill=(8, 10, 16, 235))
+                            cursor_ch += len(base_tok)
+                    except Exception:
+                        pass
 
         if credit:
             max_credit_w = 720.0  # centered at cx = 540 -> x = 180..900 < 920
@@ -2226,8 +2358,18 @@ class ChiriEngine:
         self.masthead = release.masthead or (beats[0].headline if beats else release.title)
         self.keywords = tuple(sorted({w for w in (release.keywords or ()) if w}, key=len, reverse=True))
         self.scope = str(spec.get("scope") or "japan").strip().lower()
-        self.theme = str(spec.get("theme") or ("nekosuki" if self.scope == "world" else "classic")).strip().lower()
-        self.nekosuki = (self.theme == "nekosuki")
+        default_theme_by_scope = {
+            "world": "world_geo",
+            "infra": "infra3d",
+            "rekishi_map": "senjou",
+            "bousai": "bousai",
+            "japan": "nekosuki",
+        }
+        self.theme = str(spec.get("theme") or default_theme_by_scope.get(self.scope, "classic")).strip().lower()
+        self.nekosuki = (self.theme in V9_MODERN_THEMES)
+        self.use_3d_theme = (self.theme in V9_3D_THEMES)
+        self.railways = load_railways()
+        self.faults_db = load_faults()
 
         canvases_spec = spec.get("canvases") or {}
         if not canvases_spec:
@@ -2239,7 +2381,7 @@ class ChiriEngine:
             w, s, e, n = cinfo["box"]
             z = int(cinfo.get("z", 5 if self.scope == "world" else 9))
             c_scope = str(cinfo.get("scope") or self.scope).strip().lower()
-            source = cinfo.get("source") or ("esri" if c_scope == "world" else "gsi")
+            source = str(cinfo.get("source") or ("esri" if c_scope == "world" else "gsi")).strip().lower()
             # Cinema v6.1: query land_mask rings across the FULL +-1 padded tile footprint so landmasses
             # visible inside 9:16 pans/zooms are NEVER drowned in 94% solid navy ocean!
             x0f, y0f = lonlat_to_tile_xy(w, n, z)
@@ -2258,11 +2400,20 @@ class ChiriEngine:
                 lrings = world_rings_in_box(pw_lon - 1.0, ps_lat - 1.0, pe_lon + 1.0, pn_lat + 1.0)
             else:
                 lrings = rings_in_box(pw_lon - 0.2, ps_lat - 0.2, pe_lon + 0.2, pn_lat + 0.2) if source != "esri" else []
-            self.canvases[cname] = SatelliteCanvas(
-                w, s, e, n, z=z, local_rings=lrings, source=source, offline=offline,
-                theme="nekosuki" if self.nekosuki else "classic",
-                scope=c_scope,
-            )
+            want_3d = bool(cinfo.get("mode_3d")) or self.use_3d_theme or source in ("gsi_old", "gsi_relief")
+            if want_3d:
+                from .map_3d import Relief3DCanvas
+                m3d_mode = str(cinfo.get("mode") or (self.theme if self.theme in V9_3D_THEMES else "infra3d")).strip().lower()
+                self.canvases[cname] = Relief3DCanvas(
+                    w, s, e, n, z=z, local_rings=lrings, source=source, mode=m3d_mode,
+                    offline=offline, scope=c_scope,
+                )
+            else:
+                self.canvases[cname] = SatelliteCanvas(
+                    w, s, e, n, z=z, local_rings=lrings, source=source, offline=offline,
+                    theme="nekosuki" if self.nekosuki else "classic",
+                    scope=c_scope,
+                )
         self.default_canvas = next(iter(self.canvases))
         self.polygons = resolve_polygons(spec.get("polygons") or {})
 
@@ -2296,7 +2447,29 @@ class ChiriEngine:
         km = math.exp(math.log(km0) + (math.log(km1) - math.log(km0)) * ez)
 
         is_world_view = (getattr(canvas, "scope", self.scope) == "world" or self.scope == "world")
-        frame, to_screen = canvas.crop_view(lon, lat, km)
+        # Map Engine v9.0: 3D tilted / extruded terrain slab + live DEM tsunami flood projection!
+        flood_cur = None
+        if "flood_from" in mspec and "flood_to" in mspec:
+            flood_cur = float(mspec["flood_from"]) + (float(mspec["flood_to"]) - float(mspec["flood_from"])) * ez
+        elif "flood_level_m" in mspec and mspec["flood_level_m"] is not None:
+            flood_cur = float(mspec["flood_level_m"])
+
+        if hasattr(canvas, "elev"):
+            t0 = float(mspec.get("tilt_from", mspec.get("tilt", 0.10 if self.use_3d_theme else 0.0)))
+            t1 = float(mspec.get("tilt_to", mspec.get("tilt", t0)))
+            tilt_now = t0 + (t1 - t0) * ez
+            y0_d = float(mspec.get("yaw_from", mspec.get("yaw", 0.0)))
+            y1_d = float(mspec.get("yaw_to", mspec.get("yaw", y0_d)))
+            yaw_now = y0_d + (y1_d - y0_d) * ez
+            frame, to_screen = canvas.crop_view(
+                lon, lat, km,
+                tilt=tilt_now, yaw_deg=yaw_now,
+                extrude_block=bool(mspec.get("extrude_block", False)),
+                flood_level_m=flood_cur,
+                flood_color=hex_rgb(mspec.get("flood_color", "#0ea5e9")),
+            )
+        else:
+            frame, to_screen = canvas.crop_view(lon, lat, km)
 
         for layer in mspec.get("layers") or ():
             pinfo = self.polygons.get(layer.get("poly", ""))
@@ -2379,14 +2552,32 @@ class ChiriEngine:
                 drag_altitude=drag_alt,
             )
 
+        # Map Engine v9.0: Eliminated/blacked-out prefectures for K14 `@chizu_hodo` elimination game
+        elim_spec = mspec.get("elimination")
+        if isinstance(elim_spec, dict):
+            for ep_key in elim_spec.get("eliminated_polys") or ():
+                ep_info = self.polygons.get(ep_key)
+                if ep_info:
+                    frame = draw_glowing_polygons(
+                        frame, ep_info["rings"], to_screen, (8, 16, 30),
+                        fill_alpha=220, border_alpha=110, border_w=2, glow_r=0, white_rim=False, extrude_3d=False,
+                    )
+
         if mspec.get("map_labels"):
-            frame = draw_basemap_labels(frame, mspec["map_labels"], to_screen, auto_flags=is_world_view)
+            frame = draw_basemap_labels(frame, mspec["map_labels"], to_screen, auto_flags=is_world_view, theme=self.theme)
 
         for route in mspec.get("routes") or ():
             span = route.get("span") or [0.05, 0.80]
             prog = clamp((u - span[0]) / max(0.05, span[1] - span[0]))
-            spts = [to_screen(pt[0], pt[1]) for pt in route.get("path") or ()]
-            frame = draw_polyline_route(frame, spts, prog, hex_rgb(route.get("color", "#38bdf8")),
+            raw_path = route.get("path")
+            r_col = route.get("color", "#38bdf8")
+            if not raw_path and route.get("railway"):
+                rw = self.railways.get(str(route["railway"])) or {}
+                raw_path = rw.get("path") or []
+                if "color" not in route and rw.get("color"):
+                    r_col = rw["color"]
+            spts = [to_screen(pt[0], pt[1]) for pt in (raw_path or ())]
+            frame = draw_polyline_route(frame, spts, prog, hex_rgb(r_col),
                                         width=int(route.get("width", 9)))
 
         for arr in mspec.get("arrows") or ():
@@ -2398,6 +2589,45 @@ class ChiriEngine:
             p1 = to_screen(*arr["to"])
             frame = draw_dashed_curve(frame, p0, p1, prog, hex_rgb(arr.get("color", "#ffe63b")),
                                       bend=float(arr.get("bend", -95.0)))
+
+        # Map Engine v9.0 overlays (`faults`, `quakes`, `circles`, `streamlines`, `divider`, `year_clock`, `battle_arrows`, `trains`, `icons`, `elimination`, `diagram_inset`)
+        if any(k in mspec for k in ("faults", "quakes", "circles", "streamlines", "divider", "flood_level_m", "flood_from",
+                                    "year_clock", "battle_arrows", "trains", "icons", "elimination", "diagram_inset")):
+            from . import map_overlays as MO
+            # Resolve named fault/railway references seamlessly before drawing
+            haz_mspec = dict(mspec)
+            if flood_cur is not None:
+                haz_mspec["flood_level_m"] = flood_cur
+            if mspec.get("faults"):
+                f_db = (self.faults_db.get("faults") or {})
+                res_faults = []
+                for flt in mspec["faults"]:
+                    if isinstance(flt, dict):
+                        f_item = dict(flt)
+                        if not f_item.get("path") and f_item.get("fault") in f_db:
+                            src_f = f_db[f_item["fault"]]
+                            f_item["path"] = src_f.get("path", [])
+                            f_item.setdefault("label", src_f.get("name_ja", ""))
+                            f_item.setdefault("color", src_f.get("color", "#ff3b30"))
+                        res_faults.append(f_item)
+                haz_mspec["faults"] = res_faults
+            frame = MO.draw_hazard_overlays(frame, haz_mspec, to_screen, u, t_abs, km_wide=km)
+            frame = MO.draw_year_clock_and_battle(frame, mspec, to_screen, u, t_abs)
+            if mspec.get("trains"):
+                res_trains = []
+                for tr in mspec["trains"]:
+                    if isinstance(tr, dict):
+                        t_item = dict(tr)
+                        if not t_item.get("path") and t_item.get("railway") in self.railways:
+                            t_item["path"] = self.railways[t_item["railway"]].get("path", [])
+                        res_trains.append(t_item)
+                frame = MO.draw_train_on_route(frame, res_trains, to_screen, u, t_abs)
+            if mspec.get("icons"):
+                frame = MO.draw_vector_icons(frame, mspec["icons"], to_screen, u, t_abs)
+            if isinstance(elim_spec, dict):
+                frame = MO.draw_elimination_hud(frame, elim_spec, to_screen, u, t_abs)
+            if isinstance(mspec.get("diagram_inset"), dict) and badge_alpha > 0.05:
+                frame = MO.draw_diagram_inset(frame, mspec["diagram_inset"], to_screen, u, t_abs)
 
         placed_boxes = []
         pulse = mspec.get("pulse")
@@ -2497,11 +2727,16 @@ class ChiriEngine:
         active_cname = (effective_mspec or {}).get("canvas") or self.default_canvas
         active_canvas = self.canvases.get(active_cname) or self.canvases[self.default_canvas]
         is_world_credit = (getattr(active_canvas, "scope", self.scope) == "world" or self.scope == "world")
-        map_credit = (
-            f"地図データ：Natural Earth・Esri / {voice_cr}"
-            if is_world_credit
-            else f"地図・航空写真：国土地理院 / {voice_cr}"
-        )
+        if self.theme == "infra3d" or self.scope == "infra":
+            map_credit = f"出典：国土地理院（空中写真・標高を加工）／© OpenStreetMap contributors / {voice_cr}"
+        elif self.theme == "senjou" or self.scope == "rekishi_map":
+            map_credit = f"出典：国土地理院（標高・地形を加工） / {voice_cr}"
+        elif self.theme == "bousai" or self.scope == "bousai":
+            map_credit = f"出典：国土地理院・防災科研J-SHIS・気象庁資料より作成 / {voice_cr}"
+        elif is_world_credit:
+            map_credit = f"地図データ：Natural Earth・Esri / {voice_cr}"
+        else:
+            map_credit = f"出典：国土地理院 / {voice_cr}"
         map_u = u if (has_own_map or index == 0) else 1.0
 
         windows = self._photo_windows(index, sphotos, has_map=(has_own_map or index == 0),
@@ -2551,7 +2786,7 @@ class ChiriEngine:
         if self.nekosuki and scene_index > 0:
             eff_h_alpha = 0.0
         if eff_h_alpha > 0.01:
-            hdr = _top_header_layer(self.kicker, self.masthead, self.keywords)
+            hdr = _top_header_layer(self.kicker, self.masthead, self.keywords, theme=self.theme)
             if eff_h_alpha < 0.995:
                 hdr = hdr.copy()
                 hdr.putalpha(hdr.getchannel("A").point(lambda v: int(round(v * eff_h_alpha))))
@@ -2575,7 +2810,8 @@ class ChiriEngine:
                         if reveal_share <= (acc / tot_w) + 0.02 or idx_p == len(parts) - 1:
                             cap_draw = p
                             break
-        frame = draw_caption_and_credit(frame, cap_draw, () if self.nekosuki else self.keywords, credit, reveal_share=1.0)
+        frame = draw_caption_and_credit(frame, cap_draw, () if self.nekosuki else self.keywords, credit,
+                                        reveal_share=1.0, theme=self.theme)
         return frame.convert("RGB")
 
 

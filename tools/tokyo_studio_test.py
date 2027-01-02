@@ -18,12 +18,13 @@ from tools import side_by_side_qc as qc  # noqa: E402
 def main() -> int:
     checks: list[tuple[bool, str]] = []
 
-    # 1. All 9 active content channels have their OWN dedicated Director + 4 dedicated non-overlapping Personas (45 agents total)
+    # 1. All 12 registered content channels (9 legacy + 3 Map Engine v9.0 channels K15/K16/K17) have their OWN dedicated Director + 4 disjoint Personas (60 agents total)
     expected_channels = {"K01", "K05", "K10", "K11", "K12", "K13", "K14", "K08", "K06"}
+    all_channels = expected_channels | {"K15", "K16", "K17"}
     seen_pids: set[str] = set()
     disjoint_ok = True
     archetype_ok = True
-    for ch in expected_channels:
+    for ch in all_channels:
         cfg = kit.CHANNEL_ROUTING[ch]
         pids = cfg["personas"]
         if len(pids) != 4 or any(pid not in kit.PERSONAS or pid in seen_pids for pid in pids):
@@ -32,15 +33,15 @@ def main() -> int:
         archs = [kit.PERSONAS[pid]["archetype"] for pid in pids]
         if archs.count("core_fan") != 2 or archs.count("casual_scroller") != 1 or archs.count("critical_factchecker") != 1:
             archetype_ok = False
-    distinct_directors = {kit.CHANNEL_DIRECTORS[ch]["id"] for ch in expected_channels}
+    distinct_directors = {kit.CHANNEL_DIRECTORS[ch]["id"] for ch in all_channels}
     checks.append((
-        set(kit.CHANNEL_ROUTING.keys()) == expected_channels
-        and len(kit.CHANNEL_DIRECTORS) == 9
-        and len(distinct_directors) == 9
-        and len(kit.PERSONAS) == 36
+        set(kit.CHANNEL_ROUTING.keys()) == all_channels
+        and len(kit.CHANNEL_DIRECTORS) == 12
+        and len(distinct_directors) == 12
+        and len(kit.PERSONAS) == 48
         and disjoint_ok
         and archetype_ok,
-        "9 Dedicated Channel Studios: 9 distinct Niche Directors + 36 disjoint Niche Personas (2 core + 1 casual + 1 critical per channel)",
+        "12 Dedicated Channel Studios (incl. Map v9.0 K15/K16/K17): 12 distinct Niche Directors + 48 disjoint Niche Personas (60 agents total)",
     ))
 
     # 2. Calibration memory JSON valid & contains calibrated backtest proof (safe when Batch 1+ has flaw_recall_pct=None)
@@ -149,14 +150,14 @@ def main() -> int:
             "tools/side_by_side_qc.py renders crisp mobile 35% safe-zone QC board PNG",
         ))
 
-    # 9. Gate 2 multi-channel tournament spec builds 27 writers + 45 specialist judges for all 9 channels
-    all_topics = [{"channel_id": ch, "topic_brief": f"テスト企画 {ch}"} for ch in sorted(expected_channels)]
+    # 9. Gate 2 multi-channel tournament spec builds 36 writers + 60 specialist judges across all 12 channels
+    all_topics = [{"channel_id": ch, "topic_brief": f"テスト企画 {ch}"} for ch in sorted(all_channels)]
     t_spec = kit.prepare_tournament_spec(all_topics)
     n_writers = sum(len(c["writers"]) for c in t_spec["channels"])
     n_judges = sum(len(c["judges"]) for c in t_spec["channels"])
     checks.append((
-        len(t_spec["channels"]) == 9 and n_writers == 27 and n_judges == 45,
-        "Gate 2 prepare_tournament_spec builds 27 divergent writers + 45 specialist Japanese judges across all 9 channels",
+        len(t_spec["channels"]) == 12 and n_writers == 36 and n_judges == 60,
+        "Gate 2 prepare_tournament_spec builds 36 divergent writers + 60 specialist Japanese judges across all 12 channels",
     ))
 
     # 10. Gate 3 Pre-Render Image & Cultural Accuracy QC prompt routes exact channel specialist Director
@@ -598,11 +599,11 @@ def main() -> int:
             multimodal=False,
         )
         checks.append((
-            set(pitfalls.keys()) == expected_channels
-            and set(fewshot.keys()) == expected_channels
+            set(pitfalls.keys()) == all_channels
+            and set(fewshot.keys()) == all_channels
             and "9.0点水準" in brief_k11 and "地雷記憶" in brief_k11
             and "2バスケット修正原則" in dp_k11 and "地雷記憶" in dp_k11 and "地雷記憶" in pp_k11,
-            "v7.6 Lock: All 9 channels have pitfall memory & living few-shot anchors auto-injected into Directors and Personas",
+            "v7.6/v9.0 Lock: All 12 channels have pitfall memory & living few-shot anchors auto-injected into Directors and Personas",
         ))
 
     # 37. v7.6 Lock: script_tournament_workflow.py includes Hard Floor Gate + 2-Bucket schema + Phase 4 Final Rewrite & passes AST check
@@ -745,7 +746,7 @@ def main() -> int:
     t_v81_sample = kit.build_script_tournament_prompts("K01", "テスト企画", mode="v8")
     checks.append((
         len(pb_v81.get("narrative_style_palette") or []) >= 8
-        and set((pb_v81.get("channels") or {}).keys()) == expected_channels
+        and set((pb_v81.get("channels") or {}).keys()) == all_channels
         and not lint_bad["pass"]
         and any("BANNED_CLICHE" in e for e in lint_bad["errors"])
         and any("TTS_HOMOPHONE_TRAP" in e for e in lint_bad["errors"])
@@ -1312,6 +1313,62 @@ def main() -> int:
         and "_local_pkts_dir = (jobs_path.parent / \"packets\").resolve()" in _tsw_src53
         and "Rebased Cloud runner packets_dir" in _tsw_src53,
         "v8.3.1 E2E Gate-5 Hardening Lock (48kHz PCM click parity, self-anchor data-leakage shield & Cloud-to-Local packets_dir rebase)",
+    ))
+
+    # 54. Map Engine v9.0 5-Channel Offline Render & Geo Data Pack Lock (`K14, K11, K15, K16, K17`):
+    #     Verifies (a) 3 compressed geo packs load cleanly, (b) all 5 map channels use 5 distinct voices,
+    #     (c) offline rendering succeeds across all 5 skins (`nekosuki`, `world_geo`, `infra3d`, `senjou`, `bousai`)
+    #         including 3D extruded terrain slab, DEM flood sim, elimination HUD, train_on_route, diagram_inset,
+    #         year_clock/battle_arrows, hazard faults/quakes/streamlines, and K11 global divider!
+    from news import chiri as _ch9
+    from news import story as _st9
+    from tools import compile_story as _cs9
+    _rw9 = _ch9.load_railways()
+    _fl9 = _ch9.load_faults()
+    _op9 = _ch9.load_old_provinces()
+    _five_voices = {_cs9.CHANNEL_DEFAULTS[c]["speaker"] for c in ("K14", "K11", "K15", "K16", "K17")}
+    _v9_render_ok = True
+    for _skin, _sc_scope, _m_extra in (
+        ("nekosuki", "japan", {"elimination": {"remaining": 41, "title": "「山」で脱落", "subtitle": "和歌山", "dropped_list": ["山形", "富山"], "x_pins": [{"at": [135.17, 34.23], "label": "和歌山"}]}}),
+        ("world_geo", "world", {"divider": {"path": [[-100.0, 25.0], [-100.0, 49.0]], "percent": "79%", "label": "人口集中", "at": [-85.0, 38.0]}}),
+        ("infra3d", "infra", {"extrude_block": True, "tilt": 0.14, "routes": [{"railway": "tohoku_shinkansen"}], "trains": [{"railway": "tohoku_shinkansen", "count": 4, "color": "#22c55e", "badge": {"car_index": 0, "color": "#38bdf8", "label": "北海道へ"}}], "diagram_inset": {"kind": "train_couple", "title": "盛岡駅で切り離し", "at": [141.13, 39.70]}}),
+        ("senjou", "rekishi_map", {"tilt": 0.12, "year_clock": {"from": 1560, "to": 1600, "label": "関ヶ原の戦い"}, "battle_arrows": [{"from": [136.5, 35.3], "to": [136.46, 35.37], "color": "#D63826"}], "icons": [{"kind": "castle", "at": [136.89, 35.18], "label": "清洲城"}]}),
+        ("bousai", "bousai", {"tilt": 0.12, "flood_from": 0.0, "flood_to": 25.0, "faults": [{"fault": "itoigawa_shizuoka"}], "quakes": [{"at": [138.1, 36.0], "max_km": 120, "label": "震源"}], "streamlines": [{"path": [[136.5, 38.5], [138.8, 37.5], [139.8, 35.8]], "color": "#38bdf8", "label": "北西季節風"}], "diagram_inset": {"kind": "weather_foehn", "title": "フェーン現象と豪雪"}}),
+    ):
+        _rel9 = _st9.Release(
+            url="https://example.invalid",
+            published=__import__("datetime").date(2027, 1, 3),
+            publisher="test",
+            title=f"v9 test {_skin}",
+            summary="",
+            facts=(),
+            style="chiri",
+            masthead="テスト見出し\nマップ確認",
+            kicker="テスト",
+            keywords=(),
+            extra={
+                "chiri": {
+                    "scope": _sc_scope,
+                    "theme": _skin,
+                    "canvases": {"main": {"box": [135.0, 34.0, 142.0, 40.5] if _sc_scope != "world" else [-125.0, 24.0, -65.0, 50.0], "z": 6}},
+                    "polygons": {"p1": {"old_province": "尾張国", "color": "#f97316"} if _sc_scope != "world" else {"country": "USA", "color": "#38bdf8"}},
+                },
+                "scene_maps": [dict({"canvas": "main", "from": [138.5, 36.5, 650.0] if _sc_scope != "world" else [-95.0, 38.0, 4200.0], "to": [138.5, 36.5, 520.0] if _sc_scope != "world" else [-95.0, 38.0, 3600.0], "layers": [{"poly": "p1", "fill": 175}]}, **_m_extra)],
+            },
+        )
+        _b9 = [_st9.Beat("テスト", "テスト", ("テスト字幕です。",), "document")]
+        _eng9 = _ch9.ChiriEngine(_b9, _rel9, {}, offline=True)
+        _vis9, _cr9 = _eng9.render_scene_visual(0, 2.5, 6.0, 2.5, [0.0])
+        _out9 = _eng9.compose(_vis9, "関ヶ原の戦いと新選組", _cr9, reveal_share=1.0, scene_index=0, local_t=2.5)
+        if _out9.size != (1080, 1920):
+            _v9_render_ok = False
+    checks.append((
+        len(_rw9) >= 8
+        and len((_fl9.get("faults") or {})) >= 5
+        and "尾張国" in _op9 and "三河国" in _op9
+        and len(_five_voices) == 5
+        and _v9_render_ok,
+        "v9.0 5-Channel Map Engine Lock (railways/faults/old_provinces packs, 5 distinct voices, 5 offline 3D/HUD/overlay skins)",
     ))
 
     failed = [msg for ok, msg in checks if not ok]

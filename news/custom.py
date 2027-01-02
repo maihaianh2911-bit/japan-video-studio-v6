@@ -380,9 +380,10 @@ def validate(data, name=None):
     # "max_seconds": the owner let this one video run longer than 61–65 s (common rule 3); the render's ceiling of 67 s
     # becomes this number (owner, 9/12/2026, of the Nogi script measured at 72 s: "Cho dài 72 giây lần này").
     ceiling = data.get("max_seconds")
+    max_cap_allowed = 125 if data.get("style") == "chiri" else 90
     if ceiling is not None and (not isinstance(ceiling, (int, float)) or isinstance(ceiling, bool)
-                                or not 67 < ceiling <= 90):
-        problems.append(f'"max_seconds" must be a number over 67 and at most 90 (only for a video the owner allowed to '
+                                or not 67 < ceiling <= max_cap_allowed):
+        problems.append(f'"max_seconds" must be a number over 67 and at most {max_cap_allowed} (only for a video the owner allowed to '
                         f'run longer than 61–65 s), got {ceiling!r}')
     # "review": the record that every pick was looked at beside its words (tools/review_picks.py), "<passed>/<pictures>";
     # nothing reads it but this check (CLAUDE.md, "The tools of every channel": until 11/12/2026 the key was refused)
@@ -2920,8 +2921,15 @@ def chiri_problems(data, extra_caption=""):
                     )
                 if not any(wc in extra_caption for wc in ("？", "?", "コメント", "教え", "どの国", "どれ", "知って")):
                     problems.append('caption: Channel 11 world-map caption.txt must ask a world/country comment question')
+            elif ch_scope_now in ("infra", "rekishi_map", "bousai"):
+                if not any(wc in extra_caption for wc in ("？", "?", "コメント", "教え", "どの", "どれ", "知って", "地元", "あなた")):
+                    problems.append(f'caption: "chiri" ({ch_scope_now}) caption.txt must include an engaging Japanese audience question')
             elif not any(hc in extra_caption for hc in CHIRI_HOMETOWN_CTA):
                 problems.append('caption: "chiri" v3.0 caption.txt must ask a hometown/prefecture comment question (e.g. あなたの県では…？ / どちら派ですか？)')
+        if ch_scope_now == "bousai":
+            for fear_bad in ("明日大地震が起きる", "必ず大地震が来る", "日本が沈没する", "もう終わりだ"):
+                if fear_bad in ch_blob:
+                    problems.append(f'"chiri" bousai (5A) strictly bans unscientific fearmongering phrase {fear_bad!r} (stick to GSI/JMA/J-SHIS scientific facts)')
         if isinstance(data.get("date"), str) and data["date"] >= CINEMA_V5_1_FROM and not data.get("trial"):
             if len(scenes) < 9:
                 problems.append(f'"chiri" v5.1 rapid map-beat lock requires >= 9 scenes (~5-6s/scene, 10-14 recommended; got {len(scenes)})')
@@ -2936,9 +2944,11 @@ def chiri_problems(data, extra_caption=""):
                             f'(zero 1.3s static map freeze; got {sp_dg[0]})'
                         )
         if v4_1_chiri:
-            if tot_chc > 530 or tot_chm > 670:
+            max_chc_cap = 820 if data.get("max_seconds") else 530
+            max_chm_cap = 1040 if data.get("max_seconds") else 670
+            if tot_chc > max_chc_cap or (has_say_ch and tot_chm > max_chm_cap):
                 problems.append(
-                    f'"chiri" v4.1 geographic-number mora ceiling allows <= 530 chars and <= 670 moras at 1.15x (got {tot_chc} chars, {tot_chm} moras)'
+                    f'"chiri" v4.1 geographic-number mora ceiling allows <= {max_chc_cap} chars and <= {max_chm_cap} moras at 1.15x (got {tot_chc} chars, {tot_chm} moras)'
                 )
             short_ch_brakes = sum(1 for t in ch_spoken if len(t) <= 25)
             if short_ch_brakes < 2:
@@ -2973,20 +2983,39 @@ def chiri_problems(data, extra_caption=""):
         else:
             canvases = set(chiri_spec["canvases"].keys())
         polys = set((chiri_spec.get("polygons") or {}).keys()) if isinstance(chiri_spec, dict) and isinstance(chiri_spec.get("polygons"), dict) else set()
-        if not polys:
+        ch_scope_st = str((chiri_spec or {}).get("scope") or "").strip().lower()
+        if not polys and ch_scope_st not in ("infra", "bousai"):
             problems.append('"chiri" requires non-empty "chiri.polygons" colored zones before find/render')
 
         m0 = scenes[0].get("map")
-        if not isinstance(m0, dict) or not (m0.get("layers") or ()):
-            problems.append('scene 1: "chiri" requires "map" with colored "layers" at 0.0s (gray/uncolored opening banned)')
+        has_v9_visual = isinstance(m0, dict) and bool(
+            m0.get("layers") or m0.get("routes") or m0.get("trains") or m0.get("faults")
+            or m0.get("quakes") or m0.get("battle_arrows") or m0.get("streamlines")
+            or m0.get("elimination") or m0.get("divider") or m0.get("circles")
+        )
+        if not isinstance(m0, dict) or not has_v9_visual:
+            problems.append('scene 1: "chiri" requires "map" with colored "layers" or active v9 map vectors at 0.0s (gray/uncolored opening banned)')
         elif not (
             m0.get("impact")
             or m0.get("marks")
             or m0.get("arrows")
             or m0.get("glass_cards")
+            or m0.get("routes")
+            or m0.get("trains")
+            or m0.get("battle_arrows")
+            or m0.get("faults")
+            or m0.get("quakes")
+            or m0.get("streamlines")
+            or m0.get("elimination")
+            or m0.get("divider")
+            or m0.get("circles")
+            or m0.get("icons")
+            or m0.get("diagram_inset")
+            or m0.get("flood_from") is not None
+            or m0.get("flood_level_m") is not None
             or any(isinstance(ly, dict) and ly.get("drag") for ly in (m0.get("layers") or ()))
         ):
-            problems.append('scene 1: "chiri" requires a 0.0s focal hook on the opening map ("impact", "marks", "arrows", "drag", or "glass_cards")')
+            problems.append('scene 1: "chiri" requires a 0.0s focal hook on the opening map ("impact", "marks", "arrows", "drag", "glass_cards", or v9 motion layers)')
 
         for p0 in picks_of(scenes[0]):
             if isinstance(p0, dict) and p0.get("line") == 0:
