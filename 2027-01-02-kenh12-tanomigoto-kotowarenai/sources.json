@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 62.62,
+  "duration_seconds": 61.55,
   "release": {
     "url": "",
     "published": "2027-01-02",
@@ -65,14 +65,6 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg",
-      "title": "k12_08.jpg",
-      "creator": "元動画",
-      "license": "",
-      "license_url": "",
-      "edits": "Cropped and animated for the vertical frame"
-    },
-    {
       "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
       "title": "k12_09.jpg",
       "creator": "元動画",
@@ -83,6 +75,14 @@
     {
       "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_10.jpg",
       "title": "k12_10.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg",
+      "title": "k12_08.jpg",
       "creator": "元動画",
       "license": "",
       "license_url": "",
@@ -165,7 +165,7 @@
       "label": "夜更けの静かな気づき",
       "headline": "",
       "lines": [
-        "自分の夜を削って引き受けた頼み事ほど、相手は翌日には忘れています。",
+        "無理な頼み事ほど、相手は翌日には忘れています。",
         "灯りを落とした部屋のテーブルで、あなただけが夜更けまでひとりで起きています。"
       ],
       "visual": "photo",
@@ -239,7 +239,7 @@
       "image_urls": [
         "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_06.jpg",
         "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_07.jpg",
-        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg"
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg"
       ]
     },
     {
@@ -262,10 +262,10 @@
       "sounds": [],
       "posts": [],
       "voice_roles": [],
-      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
+      "image_url": "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_10.jpg",
       "image_urls": [
-        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_09.jpg",
         "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_10.jpg",
+        "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_08.jpg",
         "local:stories/media/2027-01-02-kenh12-tanomigoto-kotowarenai/k12_11.jpg"
       ]
     },
