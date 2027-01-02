@@ -1,0 +1,292 @@
+{
+  "demo": false,
+  "duration_seconds": 72.24,
+  "release": {
+    "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm",
+    "published": "2027-01-02",
+    "publisher": "国税庁・財務省・全国健康保険協会（協会けんぽ）",
+    "title": "世帯年収1000万円「片働きと共働き」手取り年51万円差の現実"
+  },
+  "photos": [
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_01.jpg",
+      "title": "k05_01.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_02.jpg",
+      "title": "k05_02.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_03.jpg",
+      "title": "k05_03.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_04.jpg",
+      "title": "k05_04.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_05.jpg",
+      "title": "k05_05.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_06.jpg",
+      "title": "k05_06.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_07.jpg",
+      "title": "k05_07.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_08.jpg",
+      "title": "k05_08.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_09.jpg",
+      "title": "k05_09.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_10.jpg",
+      "title": "k05_10.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
+      "title": "k05_11.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
+      "title": "k05_12.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg",
+      "title": "k05_13.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_14.jpg",
+      "title": "k05_14.jpg",
+      "creator": "元動画",
+      "license": "",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "kotoba-modern-rhodes.mp3",
+    "page": "local:stories/media/music/kotoba-modern-rhodes.mp3",
+    "creator": "Title: Modern Rhodes & Pluck Ambient (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "表紙フック",
+      "headline": "",
+      "lines": [
+        "同じ世帯年収1000万円でも、稼ぎ方で手取りが年51万円変わります。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_01.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_01.jpg"
+      ]
+    },
+    {
+      "label": "年51万円・10年510万円差",
+      "headline": "",
+      "lines": [
+        "片働きの家庭が1人で1000万円を稼ぐ場合、年間の手取りはおよそ725万円です。",
+        "一方、共働きで夫婦500万円ずつ稼げば手取り合計は約776万円です。",
+        "額面は同じなのに毎年家族旅行が丸ごと1回分、10年で約510万円もの差が開きます。"
+      ],
+      "visual": "photo",
+      "value": "① 同じ年収1000万円でも\n手取りは年51万円も違う",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_02.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_02.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_03.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_04.jpg"
+      ]
+    },
+    {
+      "label": "個人単位課税と税率倍増",
+      "headline": "",
+      "lines": [
+        "理由は、日本の所得税が個人単位で決まるからです。",
+        "世帯の合計ではなく、1人ずつの稼ぎに税率がかかります。",
+        "年収500万円なら、所得税率は10パーセントに収まります。",
+        "ところが1人で1000万円を稼ぐと、税率は20パーセントへ一気に倍増するのです。"
+      ],
+      "visual": "photo",
+      "value": "② 1人で1000万円稼ぐと\n所得税率が10%→20%へ倍増",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_05.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_05.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_06.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_07.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_08.jpg"
+      ]
+    },
+    {
+      "label": "徹底比較表",
+      "headline": "",
+      "lines": [
+        "さらに会社員の経費枠にあたる給与所得控除も、共働きなら夫婦2人分をフルに使えます。",
+        "500万円ずつなら2人合計で288万円が控除され、基礎控除も2人分適用されます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_09.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_09.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_10.jpg"
+      ]
+    },
+    {
+      "label": "控除頭打ちと大黒柱の壁",
+      "headline": "",
+      "lines": [
+        "しかし片働きは控除が上限195万円で頭打ちになり、配偶者控除を足しても届きません。",
+        "1人の所得で判定される手当や支援でも不利になり、大黒柱ほど税負担が重くなります。"
+      ],
+      "visual": "photo",
+      "value": "③ 片働きは控除195万円で\n頭打ち＆手当でも不利",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_11.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_12.jpg",
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_13.jpg"
+      ]
+    },
+    {
+      "label": "まとめ",
+      "headline": "",
+      "lines": [
+        "詳しい試算条件と内訳は、キャプションにまとめました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_14.jpg",
+      "image_urls": [
+        "local:stories/media/2027-01-02-kenh05-nenshu-1000man-tedori/k05_14.jpg"
+      ]
+    }
+  ]
+}
