@@ -1337,14 +1337,13 @@ def main() -> int:
     ):
         _rel9 = _st9.Release(
             url="https://example.invalid",
+            title=f"v9 test {_skin}",
             published=__import__("datetime").date(2027, 1, 3),
             publisher="test",
-            title=f"v9 test {_skin}",
-            summary="",
-            facts=(),
+            paragraphs=(),
             style="chiri",
-            masthead="テスト見出し\nマップ確認",
             kicker="テスト",
+            masthead="テスト見出し\nマップ確認",
             keywords=(),
             extra={
                 "chiri": {
