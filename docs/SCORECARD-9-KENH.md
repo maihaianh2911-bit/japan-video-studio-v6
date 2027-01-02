@@ -87,3 +87,27 @@
 - **Nhóm A — Sẵn sàng đăng test TikTok 48h ngay (0 cờ nặng, Đạo diễn `7.5–8.0`):** **`K12`** (`Dir 8.0 PASS`), **`K05`** (`Dir 7.8`, `Save/Cmt 75%`), **`K10`** (`Dir 7.6`, `3s 84%`), **`K01`** (`Dir 7.5`, sạch TTS).
 - **Nhóm B — Chỉ cần 1 bản vá siêu nhanh (5–10 phút code) là lên `8.0+ PASS`:** **`K08`** (sửa đúng 1 chữ `立体地図図` → `立体地形図` + 2 từ TTS), **`K11` & `K14`** (dời dòng credit ra khỏi vùng phụ đề + fix chớp Greenland `0:00.5`), **`K06`** (sửa 3 từ TTS + thẻ Chương 2/4 + chữ `杖`).
 - **Nhóm C — Cần thay cảnh lỗi trước khi đăng:** **`K13`** (đổi đúng 1 cảnh đồng hồ AI `0:19–0:22`, chỉnh đồng nhất chỗ ngồi `0:15`, thêm SFX tích tắc/khoảng lặng).
+
+
+---
+
+## 5. Đợt 2 — Lô Sản Xuất Chuẩn `Cinema v8.3.3 + Tokyo Studio v8.3.1` (`02/01/2027` · `45/45` Tác Tử Nhật + Vá Cuối 7 Kênh)
+
+> **Trạng thái Gate 5 Round 2 (`02/01/2027`):** Hoàn tất **45/45 tác tử Nhật (`9` Đạo diễn chuyên kênh `inherit` + `36` Khán giả bản xứ `flash`), `0` lỗi**, cộng thêm **1 đợt vá tinh gọn cuối cùng (`commits 3fec7091`, `1a78e75c`, `f0490f81`)** cho toàn bộ 7 kênh có lỗi đọc TTS/credit/map/freeze trước khi xuất file giao tay (`C:\Users\Administrator\Downloads\`).
+> - **Nâng cấp lõi Engine đã đẩy lên `main`:**
+>   1. `news/sharded.py` (`commit 3b63dd74`): Thay Pass-2 `loudnorm=...:linear=true` (lỗi vòng đệm 3s gây lặp giọng & cụt chữ cuối clip) bằng khuếch đại tuyến tính chuẩn Pass-1 EBU R128 (`volume={gain_db:.2f}dB:precision=float` → `alimiter=limit=0.80`). **Kết quả 9/9 kênh:** `-14.5` đến `-14.3 LUFS`, `-2.3` đến `-1.9 dBTP`, **`0` clicks, `0` lặp giọng cuối, `0` cụt chữ!**
+>   2. `news/rekishi.py` (`commits 3b63dd74`, `3fec7091`): Khử toàn bộ HTML entity `&amp;` & chuỗi rác Wikimedia (`artist not identified`, `original uploader`, `No known restrictions...`) sang credit tiếng Nhật gọn trên nền kính mờ.
+>   3. `news/chiri.py` (`commit 3b63dd74`): Bỏ chấm trắng giữa biển & tam giác treo trên `dock="top"` và đồng bộ credit `Natural Earth・Esri` cho bản đồ quốc tế (`K14` Cảnh 8 Áo).
+> - **Bảng duyệt 3×3:** [`docs/dot2_qc_board.png`](dot2_qc_board.png) · **Verdicts JSON:** [`docs/gate5-verdicts-dot2.json`](gate5-verdicts-dot2.json) · Đã dọn sạch 58 ảnh AI tạm Đợt 2 khỏi `main`.
+
+| Kênh | Định Dạng | Đề Tài Đợt 2 (`2027-01-02`) | Audio (`LUFS` / `SNR05`) | Panel Med / Dir / Comp (R2) | Giữ `3s`/`15s` & Watch | Save/Cmt | Bản Vá Tinh Gọn Cuối (`3fec7091`–`f0490f81`) | Trạng Thái |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :--- | :---: |
+| **K12** | Short 9:16 | 頼み事を断れない夜——「一度持ち帰りますね」 | `-14.4` / `27.44 dB` | `7.40` / **`Dir 8.2 (PASS)`** / `7.62` | **`89.0%`** · `40.5s` | `50%` | **0 cờ đỏ (PASS ngay R2)** — giữ nguyên bản render đèn bàn ấm `23:30`. | ✅ **ĐÃ GIAO** |
+| **K10** | Short 9:16 | 大手町の禁足地「将門塚」GHQの重機横転伝説 | `-14.4` / **`42.41 dB`** | **`8.30`** / `Dir 7.6` / **`8.07`** | `84.5%` · **`48.3s`** | **`100%`** | `0` lỗi đọc TTS (`早速整爾`/`平将門` chuẩn 100%), bản cao điểm nhất Panel. | ✅ **ĐÃ GIAO** |
+| **K11** | Short 9:16 | 南北4300kmのチリを欧州へ重ねるとサハラ砂漠まで | `-14.5` / `23.32 dB` | **`8.15`** / `Dir 7.4` / **`7.87`** | **`87.0%`** · `44.4s` | **`100%`** | Đổi `隣国アルゼンチン` → `隣のアルゼンチン` (khử lỗi đọc `にんごく`). | ✅ **ĐÃ GIAO** |
+| **K14** | Short 9:16 | 北海道の面積に九州7県＋四国4県が入ってまだ余る | `-14.5` / `23.63 dB` | **`8.35`** / `Dir 7.1` / **`7.87`** | `84.5%` · `45.2s` | **`100%`** | Vá đọc `入りそうか→はいりそうか` + thêm zoom camera mượt `12s` cuối (xóa đứng hình). | ✅ **ĐÃ GIAO** |
+| **K05** | Short 9:16 | 世帯年収1000万円「片働き vs 共働き」手取り年51万円差 | `-14.4` / `29.34 dB` | `7.60` / **`Dir 7.8`** / `7.63` | `84.5%` · **`48.4s`** | `75%` | Vá `年51万円→ねん51万円` (xóa khựng `ね、51`) + đồng bộ thẻ Chương 3 `医療費上限も不利`. | ✅ **ĐÃ GIAO** |
+| **K06** | Long 16:9 | アヘン戦争——知将・林則徐の追放と大運河封鎖 (`7m07s`) | `-14.5` / **`35.18 dB`** | `7.70` / `Dir 6.8` / `7.57` | `78.0%` (`15s`) · **`317.2s`** | **`100%`** | Vá 3 lỗi đọc TTS (`入れない→はいれない`, `幕末→ばくまつ`, `茶や絹を→ちゃやきぬを`) + `cover_9x16.png`. | ✅ **ĐÃ GIAO** |
+| **K13** | Short 9:16 | 新幹線の見送りで気づいた「父とあと何回会えるか」 | `-14.4` / **`34.31 dB`** | `7.65` / `Dir 7.6` / `7.41` | `73.0%` · `41.5s` | `75%` | Vá 3 lỗi đọc (`父から→ちちから`, `同じみかん`, `年に二回→ねんににかい`) + ngắt dòng `三か月余り`. | ✅ **ĐÃ GIAO** |
+| **K01** | Short 9:16 | 1989年1月7日「平成」決定、官邸密室の8時間3分 | `-14.5` / `32.67 dB` | **`8.10`** / `Dir 6.4` / `7.37` | `80.8%` · `42.0s` | `75%` | Bỏ Công báo 1999 (`15-2→36-1`), bỏ lặp Kho lưu trữ (`14-3→32-1`), chỉnh `focus_y` chân dung + bỏ dấu phẩy thừa. | ✅ **ĐÃ GIAO** |
+| **K08** | Long 16:9 | 日本海海戦「空白の7日間」東郷平八郎と敵前大回頭 (`6m32s`) | `-14.3` / `31.40 dB` | `6.30` / `Dir 6.1` / `6.40` | `78.0%` (`15s`) · `189.9s` | **`100%`** | Vá toàn bộ TTS (`東郷平八郎→とうごうへいはちろう`, `甲板上`, `水雷艇`, `波高し`), sạch credit `&amp;`/Wikimedia, mở pan bản đồ Mũi Hảo Vọng + `cover_9x16.png`. | ✅ **ĐÃ GIAO** |
