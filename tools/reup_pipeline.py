@@ -3269,6 +3269,7 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
             f"[vchrome][3:v]overlay={SUB_STRIP_X}:{sub_strip_y}:format=auto:eof_action=pass,format=yuv420p[vout]"
         )
 
+        fg_str = ";".join(fg_lines)
         fscript_path = work / "render_fg.txt"
         fscript_path.write_text(";\n".join(fg_lines), encoding="utf-8")
 
@@ -3281,7 +3282,7 @@ def run_render(raw_video: Path, spec_path: Path, out_dir: Path, job_id_override:
             "-i", str(master_audio_wav),
             "-i", str(chrome_png),
             "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{SUB_STRIP_W}x{SUB_STRIP_H}", "-r", str(OUT_FPS), "-i", "pipe:0",
-            "-filter_complex_script", str(fscript_path),
+            "-filter_complex", fg_str,
             "-map", "[vout]",
             "-map", "1:a",
             "-t", f"{out_dur:.4f}",
