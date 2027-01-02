@@ -1,0 +1,224 @@
+{
+  "demo": false,
+  "duration_seconds": 70.61,
+  "release": {
+    "url": "https://maps.gsi.go.jp/",
+    "published": "2027-01-03",
+    "publisher": "太田牛一『信長公記』・国土地理院（数値標高モデル）",
+    "title": "桶狭間に大迂回なし｜標高65mの丘と直線2kmで解く信長の本陣急襲（1560年）"
+  },
+  "photos": [],
+  "voice_credit": "VOICEVOX:青山龍星",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "定説を覆す3D地形",
+      "headline": "裏山への大迂回はなかった",
+      "lines": [
+        "桶狭間の戦いに、裏山への大迂回はなかったとみられています。",
+        "谷底で休む今川義元を背後から襲った構図は、江戸期以降の解釈です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "標高65メートルの丘",
+      "headline": "今川本陣は谷底ではなく見晴らしの丘",
+      "lines": [
+        "基本史料の信長公記と立体地形を重ねると、義元の本陣は標高およそ65メートルの丘、桶狭間山にありました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "1560年 尾張侵攻",
+      "headline": "大軍の今川勢が前線の2砦を攻略",
+      "lines": [
+        "1560年5月、尾張国。",
+        "大軍の今川勢が前線の丸根砦と鷲津砦を落とすなか、",
+        "清洲城を出た織田信長が集めた兵は、2千に満たない手勢でした。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "善照寺砦から中嶋砦へ",
+      "headline": "家臣の反対を押し切り最前線へ前進",
+      "lines": [
+        "家臣は深田の細道で不利だと引き止めましたが、信長は善照寺砦から最前線の中嶋砦へ踏み出します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "直線わずか約2キロ",
+      "headline": "敵本陣の正面へ最短距離で肉薄",
+      "lines": [
+        "ここから義元の丘まで、直線でわずか約2キロです。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "午の刻と石氷の嵐",
+      "headline": "今川勢の顔面を叩いた暴風雨と石氷",
+      "lines": [
+        "昼ごろの午の刻、勝利を確信した義元は丘の上で人馬を休ませていました。",
+        "そこへ空が急に暗くなり、暴風雨と石氷と呼ばれるひょうが織田勢の背後から今川勢の顔面へ叩きつけます。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "ひらけた丘の混乱",
+      "headline": "視界も陣形も乱れた今川本陣",
+      "lines": [
+        "ひらけた丘の上で、視界も陣形も乱れた今川本陣。",
+        "信長公記は、空晴るるを御覧じ、と記します。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "正面突撃・義元討死",
+      "headline": "雨がやんだ瞬間に正面から丘を駆け上がる",
+      "lines": [
+        "雨がやんだ瞬間、織田勢は正面から一気に丘を駆け上がり、義元を討ち取りました。",
+        "迂回していては、この一瞬の嵐に間に合いません。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "戦国の転換点",
+      "headline": "直線2キロの先へ踏み出した判断",
+      "lines": [
+        "直線2キロの先へ踏み出した判断が、戦国の勢力図を塗り替えました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
