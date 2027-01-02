@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 72.39,
+  "duration_seconds": 72.31,
   "release": {
     "url": "",
     "published": "2027-01-02",
@@ -65,10 +65,10 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:%E5%9B%BD%E6%97%97%E5%8F%8A%E3%81%B3%E5%9B%BD%E6%AD%8C%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E6%B3%95%E5%BE%8B.jpg",
-      "title": "国旗及び国歌に関する法律.jpg",
-      "creator": "Government of Japan",
-      "license": "Public domain",
+      "page": "local:stories/media/library/heisei_1989_takeshita_framed.jpg",
+      "title": "heisei_1989_takeshita_framed.jpg",
+      "creator": "元動画",
+      "license": "",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
@@ -113,10 +113,10 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Kobunsyokan.jpg",
-      "title": "Kobunsyokan.jpg",
-      "creator": "Jmho at Japanese Wikipedia",
-      "license": "Public domain",
+      "page": "local:stories/media/library/heisei_1989_akihito.jpg",
+      "title": "heisei_1989_akihito.jpg",
+      "creator": "元動画",
+      "license": "",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
@@ -231,7 +231,7 @@
       "image_urls": [
         "https://commons.wikimedia.org/wiki/File:National_Archives_of_Japan_2.jpg",
         "https://commons.wikimedia.org/wiki/File:(%E4%BB%98%E9%87%88%E9%9F%B3)%E5%B0%9A%E6%9B%B8%E6%B3%A8%E7%96%8F_20%E5%B7%BB.jpg",
-        "https://commons.wikimedia.org/wiki/File:%E5%9B%BD%E6%97%97%E5%8F%8A%E3%81%B3%E5%9B%BD%E6%AD%8C%E3%81%AB%E9%96%A2%E3%81%99%E3%82%8B%E6%B3%95%E5%BE%8B.jpg"
+        "local:stories/media/library/heisei_1989_takeshita_framed.jpg"
       ]
     },
     {
@@ -268,7 +268,7 @@
       "headline": "臨時閣議の決定と墨書の額",
       "lines": [
         "午後2時10分、臨時閣議で政令が正式に決まりました。",
-        "午後2時36分、会見場に立った小渕恵三官房長官が墨書の額を、掲げます。"
+        "午後2時36分、会見場に立った小渕恵三官房長官が墨書の額を掲げます。"
       ],
       "visual": "photo",
       "value": "",
@@ -286,7 +286,7 @@
       "image_url": "local:stories/media/library/heisei_1989_cabinet.jpg",
       "image_urls": [
         "local:stories/media/library/heisei_1989_cabinet.jpg",
-        "https://commons.wikimedia.org/wiki/File:Kobunsyokan.jpg"
+        "local:stories/media/library/heisei_1989_akihito.jpg"
       ]
     },
     {
