@@ -2058,18 +2058,24 @@ _CHRONO_STAMP_CACHE: dict[tuple, tuple[tuple[int, int, int, int] | None, Image.I
 
 def _clean_rekishi_credit(raw_artist: str) -> str:
     """Sanitize raw Wikimedia/archive creator metadata into clean Japanese documentary credits (zero English scrape leaks)."""
-    s = re.sub(r"<[^>]+>", " ", str(raw_artist or "")).split(" / ")[0]
+    import html as _html
+    s = _html.unescape(str(raw_artist or ""))
+    s = re.sub(r"<[^>]+>", " ", s).split(" / ")[0]
     s = re.sub(r"\s+", " ", s).strip()
     if not s:
         return ""
     low = s.lower()
-    if any(tok in low for tok in ("unknown", "anonymous", "unidentified", "not provided", "no machine-readable", "author not")):
-        return "出典：パブリックドメイン史料（作者不詳）"
+    if any(tok in low for tok in (
+        "unknown", "anonymous", "unidentified", "not identified", "not provided",
+        "no machine-readable", "author not", "original uploader", "no known restrictions",
+        "public domain", "wikimedia",
+    )):
+        return "出典：パブリックドメイン史料（歴史アーカイブ）"
     s = re.sub(r"^(?:published|drawn|painted|engraved|photographed|created|uploaded)\s+by\s+", "", s, flags=re.IGNORECASE).strip()
     s = re.sub(r"\s+from\s+[A-Za-z][A-Za-z\s,.-]+$", "", s).strip()
     # Filter raw Wikimedia uploader handles (e.g. Babylon001, User123)
     if re.fullmatch(r"[A-Za-z0-9_.-]{3,32}", s) and (any(ch.isdigit() for ch in s) or "_" in s):
-        return "出典：パブリックドメイン史料（Wikimedia Commons）"
+        return "出典：パブリックドメイン史料（歴史アーカイブ）"
     if not s:
         return "出典：パブリックドメイン史料"
     return f"出典：{s}"
