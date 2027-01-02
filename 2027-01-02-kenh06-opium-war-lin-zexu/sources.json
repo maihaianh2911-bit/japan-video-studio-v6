@@ -1,0 +1,552 @@
+{
+  "demo": false,
+  "duration_seconds": 426.69,
+  "release": {
+    "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%98%E3%83%B3%E6%88%A6%E4%BA%89",
+    "published": "2027-01-02",
+    "publisher": "英国議会議事録・清朝史料『籌弁夷務始末』・魏源『海国図志』",
+    "title": "世界経済の3割を握った清帝国は、なぜ4000人の英軍に屈したのか——名臣・林則徐の追放と大運河封鎖の真実"
+  },
+  "photos": [
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Portrait_of_Lin_Zexu.jpeg",
+      "title": "Portrait of Lin Zexu.jpeg",
+      "creator": "Lam Qua",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:First_taking_of_Chusan.jpg",
+      "title": "First taking of Chusan.jpg",
+      "creator": "Edward H. Cree",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:View_of_Canton_factories_2.jpg",
+      "title": "View of Canton factories 2.jpg",
+      "creator": "William Daniell",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:AMH-6145-NA_View_of_Canton.jpg",
+      "title": "AMH-6145-NA View of Canton.jpg",
+      "creator": "Johannes Vingboons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E6%9E%97%E5%89%87%E5%BE%90%E5%90%91%E6%B8%85%E6%9C%9D%E9%81%93%E5%85%89%E7%9A%87%E5%B8%9D%E5%A5%8F%E5%A0%B1%E6%94%B6%E7%B9%B3%E9%B4%89%E7%89%87%E6%83%85%E6%B3%81%E5%A5%8F%E6%8A%98.jpg",
+      "title": "林則徐向清朝道光皇帝奏報收繳鴉片情況奏折.jpg",
+      "creator": "林則徐",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Canton_River_and_adjacent_islands.jpg",
+      "title": "Canton River and adjacent islands.jpg",
+      "creator": "Isaac Purdy",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Qing_Silver_Currency_(9850006853).jpg",
+      "title": "Qing Silver Currency (9850006853).jpg",
+      "creator": "Gary Todd from Xinzheng, China",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:A_busy_stacking_room_in_the_opium_factory_at_Patna,_India._L_Wellcome_V0019154.jpg",
+      "title": "A busy stacking room in the opium factory at Patna, India. L Wellcome V0019154.jpg",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:One_Cash_struck_in_the_name_of_Daoguang_Tongbao_of_the_Qing_dynasty,_Boo-guwang_Mint.jpg",
+      "title": "One Cash struck in the name of Daoguang Tongbao of the Qing dynasty, Boo-guwang Mint.jpg",
+      "creator": "Billjones94",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Destruction_of_opium_in_1839.jpg",
+      "title": "Destruction of opium in 1839.jpg",
+      "creator": "Chinese artist",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:British_ships_in_Canton.jpg",
+      "title": "British ships in Canton.jpg",
+      "creator": "Edward H. Cree",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:William_John_Huggins_-_The_opium_ships_at_Lintin,_China,_1824.jpg",
+      "title": "William John Huggins - The opium ships at Lintin, China, 1824.jpg",
+      "creator": "William John Huggins",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:The_House_of_Commons,_1833_by_Sir_George_Hayter.jpg",
+      "title": "The House of Commons, 1833 by Sir George Hayter.jpg",
+      "creator": "George Hayter",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:HMS_Wellesley_and_Squadron_in_Hong_Kong.jpg",
+      "title": "HMS Wellesley and Squadron in Hong Kong.jpg",
+      "creator": "Rundle Burges Watson",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Emperor_Taou-Kwang_reviewing_his_guards.jpg",
+      "title": "Emperor Taou-Kwang reviewing his guards.jpg",
+      "creator": "Drawn by Thomas Allom. Engraved by J. B. Allen.",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
+      "title": "Chinese soldiers with gingals.jpg",
+      "creator": "Edward Belcher",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Attack_on_war_junks.jpg",
+      "title": "Attack on war junks.jpg",
+      "creator": "Unclear",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Volage_%26_Hyacinth_in_Chuenpee.jpg",
+      "title": "Volage & Hyacinth in Chuenpee.jpg",
+      "creator": "Miller",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%81%93%E5%85%89%E5%B8%9D%E5%96%9C%E6%BA%A2%E7%A7%8B%E5%BA%AD%E5%9B%BE%E8%BD%B4.jpg",
+      "title": "道光帝喜溢秋庭图轴.jpg",
+      "creator": "Wikimedia Commons",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:British_troops_capture_Chin-Keang-Foo.jpg",
+      "title": "British troops capture Chin-Keang-Foo.jpg",
+      "creator": "Thomas Allom",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:HMS_Cornwallis_and_Squadron_in_Nanking.jpg",
+      "title": "HMS Cornwallis and Squadron in Nanking.jpg",
+      "creator": "Rundle Burges Watson",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Treaty_of_Nanking_(part_of).png",
+      "title": "Treaty of Nanking (part of).png",
+      "creator": "NA",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E5%8D%97%E4%BA%AC%E6%A2%9D%E7%B4%84%E4%B8%AD%E8%8B%B1%E6%96%87%E5%8E%9F%E6%9C%AC_%E5%9C%8B%E7%92%BD%E7%94%A8%E5%8D%B0_Treaty_of_Nanking_TheGreatSeal.png",
+      "title": "南京條約中英文原本 國璽用印 Treaty of Nanking TheGreatSeal.png",
+      "creator": "《中英江寧條約（南京條約）》，道光22年07月24日，910000108 號，國立故宮博物院",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Haiguotuzhi.jpg",
+      "title": "Haiguotuzhi.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:The_England_map_of_Haiguotuzhi.jpg",
+      "title": "The England map of Haiguotuzhi.jpg",
+      "creator": "魏源",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Map_of_five_Indian_regions_of_Haiguotuzhi.jpg",
+      "title": "Map of five Indian regions of Haiguotuzhi.jpg",
+      "creator": "魏源",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Kurofune.jpg",
+      "title": "Kurofune.jpg",
+      "creator": "published by 東洋文化協會 (The Eastern Culture Association)",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Japanese_1854_print_Commodore_Perry.jpg",
+      "title": "Japanese 1854 print Commodore Perry.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Yoshida_Shoin.jpg",
+      "title": "Yoshida Shoin.jpg",
+      "creator": "Unknown authorUnknown author",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Commodore-Perry-Visit-Kanagawa-1854.jpg",
+      "title": "Commodore-Perry-Visit-Kanagawa-1854.jpg",
+      "creator": "Wilhelm Heine",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    }
+  ],
+  "voice_credit": "AivisSpeech:Shinjou Tomoharu",
+  "music": {
+    "title": "owner-flute-1-long.mp3",
+    "page": "local:stories/media/music/owner-flute-1-long.mp3",
+    "creator": "提供音源",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "導入フック",
+      "headline": "知将を追放し\n4千人に屈した清朝",
+      "lines": [
+        "世界経済の3割を握った清帝国は、なぜ4000人の英軍に屈したのか。",
+        "1840年のアヘン戦争で、大国を崩したのは英国の砲火だけではありません。",
+        "英語新聞と国際法を学び、広州の海を鉄壁に固めた唯一の知将・林則徐。",
+        "彼を自ら追放し、嘘の戦勝報告に酔い続けた宮廷の悲劇をたどります。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1839–1842",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Portrait_of_Lin_Zexu.jpeg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Portrait_of_Lin_Zexu.jpeg",
+        "https://commons.wikimedia.org/wiki/File:First_taking_of_Chusan.jpg",
+        "https://commons.wikimedia.org/wiki/File:View_of_Canton_factories_2.jpg"
+      ]
+    },
+    {
+      "label": "第一章",
+      "headline": "銀を吸う超大国と名臣・林則徐",
+      "lines": [
+        "清朝は中華思想に酔い、西洋を何も知らなかったという通説があります。",
+        "しかし一次史料には、まったく逆の人物が刻まれています。",
+        "19世紀初頭、人口4億の清朝は世界生産の約32パーセントを占める超大国でした。",
+        "紅茶ブームに沸く英国は茶や絹を買い続け、世界中の銀が清朝へ流れ込みます。",
+        "貿易赤字に苦しんだ英国商人は、植民地インド産のアヘンを清国へ密輸しました。",
+        "やがて銀が海外へ逆流し、銀高銅安の通貨危機で農民も財政も蝕まれます。",
+        "危機に直面した道光帝が1839年、広州へ送った欽差大臣こそ林則徐でした。",
+        "彼は押収した約1400トンのアヘンを、虎門の海岸で海水と生石灰に溶かします。",
+        "しかも林則徐は英語新聞とヴァッテルの『国際法』を翻訳させた現実主義者です。",
+        "ヴィクトリア女王宛ての書簡でも、自国で禁じる毒をなぜ売るのかと問いました。",
+        "さらに西洋製の大砲を購入し、珠江の河口を鉄鎖と砲台で要塞化します。",
+        "だが、この完璧すぎた防衛線こそが、林則徐自身の運命を狂わせていくのです。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1839年 広州・虎門",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:AMH-6145-NA_View_of_Canton.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:AMH-6145-NA_View_of_Canton.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E6%9E%97%E5%89%87%E5%BE%90%E5%90%91%E6%B8%85%E6%9C%9D%E9%81%93%E5%85%89%E7%9A%87%E5%B8%9D%E5%A5%8F%E5%A0%B1%E6%94%B6%E7%B9%B3%E9%B4%89%E7%89%87%E6%83%85%E6%B3%81%E5%A5%8F%E6%8A%98.jpg",
+        "https://commons.wikimedia.org/wiki/File:Canton_River_and_adjacent_islands.jpg",
+        "https://commons.wikimedia.org/wiki/File:Qing_Silver_Currency_(9850006853).jpg",
+        "https://commons.wikimedia.org/wiki/File:A_busy_stacking_room_in_the_opium_factory_at_Patna,_India._L_Wellcome_V0019154.jpg",
+        "https://commons.wikimedia.org/wiki/File:One_Cash_struck_in_the_name_of_Daoguang_Tongbao_of_the_Qing_dynasty,_Boo-guwang_Mint.jpg",
+        "https://commons.wikimedia.org/wiki/File:Destruction_of_opium_in_1839.jpg",
+        "https://commons.wikimedia.org/wiki/File:British_ships_in_Canton.jpg"
+      ]
+    },
+    {
+      "label": "第二章・九票差開戦",
+      "headline": "九票差の開戦と知将追放の悲劇",
+      "lines": [
+        "損害を被った商人がロンドンへ急行すると、英国下院は激しい論戦に割れました。",
+        "若き議員グラッドストンも、英国の名誉を汚す不正義な戦争だと糾弾します。",
+        "それでも1840年4月、271対262のわずか9票差で強硬策が維持されました。",
+        "同年6月、初期約4000人の英国遠征軍が広州沖に姿を現します。",
+        "ここで歴史の皮肉が動きました。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1840年4月〜6月 ロンドン・広州",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:William_John_Huggins_-_The_opium_ships_at_Lintin,_China,_1824.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:William_John_Huggins_-_The_opium_ships_at_Lintin,_China,_1824.jpg",
+        "https://commons.wikimedia.org/wiki/File:The_House_of_Commons,_1833_by_Sir_George_Hayter.jpg",
+        "https://commons.wikimedia.org/wiki/File:HMS_Wellesley_and_Squadron_in_Hong_Kong.jpg"
+      ]
+    },
+    {
+      "label": "第二章・北上迂回マップ",
+      "headline": "広州を迂回し天津沖へ迫る英艦隊",
+      "lines": [
+        "林則徐が固めた広州の防備を見た英艦隊は、正面突破を避けて北上します。",
+        "7月に舟山列島を占領し、8月には首都北京に近い天津沖へと迫りました。",
+        "広州の守りが堅すぎたからこそ、英軍は手薄な北方へ迂回したのです。",
+        "ところが北京の紫禁城では、パニックの中で真逆の結論が下されます。",
+        "重臣の琦善らは、林則徐が異人を怒らせたせいだと弾劾しました。",
+        "道光帝は秋に林則徐を解任して辺境イリへ流し、広州の防備まで緩めさせます。",
+        "敵を知る唯一の目を自ら潰した帝国を、さらなる悪夢が待ち受けていました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1840年6月〜8月 中国沿岸",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第三章・ネメシス号と嘘の報告",
+      "headline": "虚偽の戦勝報告と鉄船ネメシス号",
+      "lines": [
+        "目を失った清朝を次に襲ったのは、前線から届く虚偽の報告書です。",
+        "1841年に広州へ赴いた将軍・奕山は、敵軍以上に皇帝の処罰を恐れました。",
+        "その海へ、清軍の常識を粉砕する新兵器が姿を現します。",
+        "東インド会社の最新鋭・鉄製外輪蒸気船ネメシス号でした。",
+        "清朝側は、西洋の大型軍艦は船底が深く浅い川には入れないと信じていました。",
+        "しかしネメシス号は喫水が2メートル未満で、逆風も無視して川を遡ります。",
+        "1月の穿鼻の海戦ではロケット弾と旋回砲が火を噴き、木造船団を砕きました。",
+        "5月に広州で大敗した奕山は、600万ドルを払って英軍に撤退を請います。",
+        "ところが北京の道光帝には、架空の戦勝報告を書き送りました。",
+        "敵艦を撃退し、異人が涙を流して許しを請うたと偽ったのです。",
+        "嘘を信じた道光帝は安堵し、沿岸の兵力を減らす命令まで下しました。",
+        "北京が偽りの勝利に酔う隙に、英軍は帝国のただ一つの急所へ刃を向けます。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1841年 珠江・広州",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Emperor_Taou-Kwang_reviewing_his_guards.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Emperor_Taou-Kwang_reviewing_his_guards.jpg",
+        "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
+        "https://commons.wikimedia.org/wiki/File:Attack_on_war_junks.jpg",
+        "https://commons.wikimedia.org/wiki/File:Volage_%26_Hyacinth_in_Chuenpee.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E9%81%93%E5%85%89%E5%B8%9D%E5%96%9C%E6%BA%A2%E7%A7%8B%E5%BA%AD%E5%9B%BE%E8%BD%B4.jpg"
+      ]
+    },
+    {
+      "label": "第四章・大運河封鎖マップ",
+      "headline": "大運河の急所・鎮江陥落",
+      "lines": [
+        "清朝は約80万の兵を抱えましたが、治安維持に分散し火縄銃が中心でした。",
+        "増派後も約2万人の英軍は、広大な内陸の制圧には目もくれません。",
+        "狙ったのは、巨大帝国の首都を生かす物流の一点でした。",
+        "北京の食糧は、南方の穀倉地帯から全長1800キロの京杭大運河で運ばれます。",
+        "その大運河と長江が交差する最大の要衝こそ、鎮江でした。",
+        "実は前年夏、流刑地へ向かう林則徐がこの鎮江を通っています。",
+        "彼は友人の学者・魏源に、西洋情報の翻訳資料『四洲志』を託しました。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1842年7月 長江・京杭大運河",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "第四章・南京条約",
+      "headline": "南京条約と中華秩序の崩壊",
+      "lines": [
+        "1年後の1842年7月21日、長江を遡った英艦隊が鎮江を陥落させます。",
+        "大運河を断たれた北京は、一発の砲弾も浴びぬまま飢餓の危機に陥りました。",
+        "嘘も崩れ去った8月29日、清朝は英軍の艦上で南京条約に調印します。",
+        "香港島の割譲と上海など5港の開港、2100万ドルの賠償金を呑みました。",
+        "翌年には関税自主権と領事裁判権も失い、中華秩序は根底から崩れ去ります。",
+        "では、林則徐が鎮江で託した西洋の情報は、どこへ向かったのでしょうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1842年8月29日 南京",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:British_troops_capture_Chin-Keang-Foo.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:British_troops_capture_Chin-Keang-Foo.jpg",
+        "https://commons.wikimedia.org/wiki/File:HMS_Cornwallis_and_Squadron_in_Nanking.jpg",
+        "https://commons.wikimedia.org/wiki/File:Treaty_of_Nanking_(part_of).png",
+        "https://commons.wikimedia.org/wiki/File:%E5%8D%97%E4%BA%AC%E6%A2%9D%E7%B4%84%E4%B8%AD%E8%8B%B1%E6%96%87%E5%8E%9F%E6%9C%AC_%E5%9C%8B%E7%92%BD%E7%94%A8%E5%8D%B0_Treaty_of_Nanking_TheGreatSeal.png"
+      ]
+    },
+    {
+      "label": "第五章・海国図志と清朝宮廷",
+      "headline": "清朝が捨て幕末日本を救った警告書",
+      "lines": [
+        "同じ1842年の暮れ、魏源は託された資料から『海国図志』を著しました。",
+        "西洋の軍事技術を学んでこそ西洋を防げると説いた警告の書です。",
+        "清朝の史料『籌弁夷務始末』にも、技術格差に愕然とした苦悩が残っています。",
+        "しかし体面を重んじる清朝の宮廷では、林則徐の知見は顧みられませんでした。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1842年 清朝・魏源",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Haiguotuzhi.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Haiguotuzhi.jpg",
+        "https://commons.wikimedia.org/wiki/File:The_England_map_of_Haiguotuzhi.jpg",
+        "https://commons.wikimedia.org/wiki/File:Map_of_five_Indian_regions_of_Haiguotuzhi.jpg"
+      ]
+    },
+    {
+      "label": "第五章・幕末日本への継承",
+      "headline": "江戸の日本を動かした警告書",
+      "lines": [
+        "その警告書を海の向こうで競って読み解いたのが、江戸時代の日本です。",
+        "長崎のオランダ風説書で清国の惨敗を知った幕府は、1842年に異国船打払令を改めます。",
+        "1851年以降に『海国図志』が届くと、佐久間象山や吉田松陰らが熟読しました。",
+        "清朝が捨てた知将の遺産が、黒船を迎える幕末日本の生き残りを支えたのです。",
+        "清帝国には世界最大の経済力も、敵の正体を見抜いた名臣も存在しました。",
+        "それでも敗れたのは、耳の痛い警告を罰し、心地よい嘘を歓迎したからです。",
+        "不都合な真実を告げる現場の声と、耳に心地よい成功の報告。",
+        "危機の渦中で決断を迫られたとき、組織はどちらの声を信じられるでしょうか。"
+      ],
+      "visual": "photo",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "1842年〜1853年 江戸日本",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": "https://commons.wikimedia.org/wiki/File:Kurofune.jpg",
+      "image_urls": [
+        "https://commons.wikimedia.org/wiki/File:Kurofune.jpg",
+        "https://commons.wikimedia.org/wiki/File:Japanese_1854_print_Commodore_Perry.jpg",
+        "https://commons.wikimedia.org/wiki/File:Yoshida_Shoin.jpg",
+        "https://commons.wikimedia.org/wiki/File:Commodore-Perry-Visit-Kanagawa-1854.jpg"
+      ]
+    }
+  ]
+}
