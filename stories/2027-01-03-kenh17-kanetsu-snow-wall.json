@@ -7,10 +7,10 @@
   "kicker": "3D気象・地形科学",
   "source": "気象庁・国土地理院（数値標高モデル）・NEXCO東日本",
   "source_url": "https://www.jma.go.jp/",
-  "speaker": "aivis:Morioki/ノーマル",
+  "speaker": "aivis:morioki/ノーマル",
   "voice": 2.4,
   "pace": {
-    "speed": 1.17,
+    "speed": 1.19,
     "line_pause": 0.16,
     "scene_pause": 0.26
   },
@@ -733,5 +733,6 @@
         ]
       }
     }
-  ]
+  ],
+  "max_seconds": 88
 }
