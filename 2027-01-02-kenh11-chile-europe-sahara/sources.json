@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 69.74,
+  "duration_seconds": 69.34,
   "release": {
     "url": "https://www.naturalearthdata.com/",
     "published": "2027-01-02",
@@ -219,7 +219,7 @@
       "label": "太平洋の航路",
       "headline": "太平洋航路が南北の街を束ねる",
       "lines": [
-        "険しい山脈の壁が隣国アルゼンチンを隔て、西の太平洋の航路が南北の街を束ねました。"
+        "険しい山脈の壁が隣のアルゼンチンを隔て、西の太平洋の航路が南北の街を束ねました。"
       ],
       "visual": "document",
       "value": "",
