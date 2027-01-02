@@ -614,7 +614,13 @@ class Relief3DCanvas:
         def to_screen_3d(lon: float, lat: float) -> tuple[float, float]:
             px, py = self.lonlat_to_px(lon, lat)
             v = H_fwd @ np.array([px, py, 1.0], dtype=np.float64)
-            w_div = v[2] if abs(v[2]) > 1e-9 else 1.0
-            return (float(v[0] / w_div), float(v[1] / w_div))
+            w_div = float(v[2])
+            if not math.isfinite(w_div) or abs(w_div) < 0.08:
+                w_div = 0.08 if w_div >= 0.0 else -0.08
+            sx = float(v[0] / w_div)
+            sy = float(v[1] / w_div)
+            sx = max(-12000.0, min(12000.0, sx)) if math.isfinite(sx) else 0.0
+            sy = max(-12000.0, min(12000.0, sy)) if math.isfinite(sy) else 0.0
+            return (sx, sy)
 
         return frame, to_screen_3d
