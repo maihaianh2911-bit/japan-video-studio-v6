@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 426.69,
+  "duration_seconds": 426.71,
   "release": {
     "url": "https://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%98%E3%83%B3%E6%88%A6%E4%BA%89",
     "published": "2027-01-02",
@@ -49,9 +49,9 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Canton_River_and_adjacent_islands.jpg",
-      "title": "Canton River and adjacent islands.jpg",
-      "creator": "Isaac Purdy",
+      "page": "https://commons.wikimedia.org/wiki/File:A_busy_stacking_room_in_the_opium_factory_at_Patna,_India._L_Wellcome_V0019154.jpg",
+      "title": "A busy stacking room in the opium factory at Patna, India. L Wellcome V0019154.jpg",
+      "creator": "Wikimedia Commons",
       "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
@@ -62,14 +62,6 @@
       "creator": "Gary Todd from Xinzheng, China",
       "license": "CC0",
       "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-      "edits": "Cropped and animated for the vertical frame"
-    },
-    {
-      "page": "https://commons.wikimedia.org/wiki/File:A_busy_stacking_room_in_the_opium_factory_at_Patna,_India._L_Wellcome_V0019154.jpg",
-      "title": "A busy stacking room in the opium factory at Patna, India. L Wellcome V0019154.jpg",
-      "creator": "Wikimedia Commons",
-      "license": "Public domain",
-      "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
     },
     {
@@ -129,14 +121,6 @@
       "edits": "Cropped and animated for the vertical frame"
     },
     {
-      "page": "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
-      "title": "Chinese soldiers with gingals.jpg",
-      "creator": "Edward Belcher",
-      "license": "Public domain",
-      "license_url": "",
-      "edits": "Cropped and animated for the vertical frame"
-    },
-    {
       "page": "https://commons.wikimedia.org/wiki/File:Attack_on_war_junks.jpg",
       "title": "Attack on war junks.jpg",
       "creator": "Unclear",
@@ -148,6 +132,14 @@
       "page": "https://commons.wikimedia.org/wiki/File:Volage_%26_Hyacinth_in_Chuenpee.jpg",
       "title": "Volage & Hyacinth in Chuenpee.jpg",
       "creator": "Miller",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
+      "title": "Chinese soldiers with gingals.jpg",
+      "creator": "Edward Belcher",
       "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
@@ -247,6 +239,14 @@
       "license": "Public domain",
       "license_url": "",
       "edits": "Cropped and animated for the vertical frame"
+    },
+    {
+      "page": "https://commons.wikimedia.org/wiki/File:%E9%81%93%E5%85%89%E7%9A%87%E5%B8%9D%E8%AF%BB%E4%B9%A6%E5%83%8F.jpg",
+      "title": "道光皇帝读书像.jpg",
+      "creator": "Qing Dynasty Imperial Painter",
+      "license": "Public domain",
+      "license_url": "",
+      "edits": "Cropped and animated for the vertical frame"
     }
   ],
   "voice_credit": "AivisSpeech:Shinjou Tomoharu",
@@ -320,9 +320,8 @@
       "image_urls": [
         "https://commons.wikimedia.org/wiki/File:AMH-6145-NA_View_of_Canton.jpg",
         "https://commons.wikimedia.org/wiki/File:%E6%9E%97%E5%89%87%E5%BE%90%E5%90%91%E6%B8%85%E6%9C%9D%E9%81%93%E5%85%89%E7%9A%87%E5%B8%9D%E5%A5%8F%E5%A0%B1%E6%94%B6%E7%B9%B3%E9%B4%89%E7%89%87%E6%83%85%E6%B3%81%E5%A5%8F%E6%8A%98.jpg",
-        "https://commons.wikimedia.org/wiki/File:Canton_River_and_adjacent_islands.jpg",
-        "https://commons.wikimedia.org/wiki/File:Qing_Silver_Currency_(9850006853).jpg",
         "https://commons.wikimedia.org/wiki/File:A_busy_stacking_room_in_the_opium_factory_at_Patna,_India._L_Wellcome_V0019154.jpg",
+        "https://commons.wikimedia.org/wiki/File:Qing_Silver_Currency_(9850006853).jpg",
         "https://commons.wikimedia.org/wiki/File:One_Cash_struck_in_the_name_of_Daoguang_Tongbao_of_the_Qing_dynasty,_Boo-guwang_Mint.jpg",
         "https://commons.wikimedia.org/wiki/File:Destruction_of_opium_in_1839.jpg",
         "https://commons.wikimedia.org/wiki/File:British_ships_in_Canton.jpg"
@@ -366,7 +365,7 @@
         "7月に舟山列島を占領し、8月には首都北京に近い天津沖へと迫りました。",
         "広州の守りが堅すぎたからこそ、英軍は手薄な北方へ迂回したのです。",
         "ところが北京の紫禁城では、パニックの中で真逆の結論が下されます。",
-        "重臣の琦善らは、林則徐が異人を怒らせたせいだと弾劾しました。",
+        "重臣の琦善らは、林則徐が、異人を怒らせたせいだと弾劾しました。",
         "道光帝は秋に林則徐を解任して辺境イリへ流し、広州の防備まで緩めさせます。",
         "敵を知る唯一の目を自ら潰した帝国を、さらなる悪夢が待ち受けていました。"
       ],
@@ -419,9 +418,9 @@
       "image_url": "https://commons.wikimedia.org/wiki/File:Emperor_Taou-Kwang_reviewing_his_guards.jpg",
       "image_urls": [
         "https://commons.wikimedia.org/wiki/File:Emperor_Taou-Kwang_reviewing_his_guards.jpg",
-        "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
         "https://commons.wikimedia.org/wiki/File:Attack_on_war_junks.jpg",
         "https://commons.wikimedia.org/wiki/File:Volage_%26_Hyacinth_in_Chuenpee.jpg",
+        "https://commons.wikimedia.org/wiki/File:Chinese_soldiers_with_gingals.jpg",
         "https://commons.wikimedia.org/wiki/File:%E9%81%93%E5%85%89%E5%B8%9D%E5%96%9C%E6%BA%A2%E7%A7%8B%E5%BA%AD%E5%9B%BE%E8%BD%B4.jpg"
       ]
     },
@@ -545,7 +544,8 @@
         "https://commons.wikimedia.org/wiki/File:Kurofune.jpg",
         "https://commons.wikimedia.org/wiki/File:Japanese_1854_print_Commodore_Perry.jpg",
         "https://commons.wikimedia.org/wiki/File:Yoshida_Shoin.jpg",
-        "https://commons.wikimedia.org/wiki/File:Commodore-Perry-Visit-Kanagawa-1854.jpg"
+        "https://commons.wikimedia.org/wiki/File:Commodore-Perry-Visit-Kanagawa-1854.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E9%81%93%E5%85%89%E7%9A%87%E5%B8%9D%E8%AF%BB%E4%B9%A6%E5%83%8F.jpg"
       ]
     }
   ]
