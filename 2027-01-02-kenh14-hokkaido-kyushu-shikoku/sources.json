@@ -1,6 +1,6 @@
 {
   "demo": false,
-  "duration_seconds": 71.01,
+  "duration_seconds": 69.26,
   "release": {
     "url": "https://www.gsi.go.jp/KOKUJYOHO/MENCHO-title.htm",
     "published": "2027-01-02",
@@ -155,7 +155,7 @@
       "headline": "函館→知床 ＝ 東京→岡山",
       "lines": [
         "函館から札幌を通って知床まで車で走ると、片道だけでも600キロ以上に達します。",
-        "東京駅から大阪を越えて岡山県まで走る距離と同じで、朝に函館で昼に知床など不可能です。"
+        "東京駅から大阪を越えて岡山県まで走る距離と同じで、朝、函館で昼に知床など不可能です。"
       ],
       "visual": "document",
       "value": "",
