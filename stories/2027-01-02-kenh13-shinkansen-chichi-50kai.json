@@ -1,0 +1,241 @@
+{
+    "stage":  "script",
+    "date":  "2027-01-02",
+    "style":  "otona",
+    "speaker":  "aivis:凛音エル/ノーマル",
+    "title":  "結婚して家を出た二十六歳の冬、新幹線の見送りで気づいた「父とあと何回会えるか」",
+    "masthead":  "父と会えるのは、あと五十回",
+    "kicker":  "親子であと何回会えるか",
+    "source":  "家族・親子の時間と帰省の心理エピソード",
+    "voice":  2.4,
+    "pace":  {
+                 "speed":  1.13,
+                 "line_pause":  0.22,
+                 "scene_pause":  0.36
+             },
+    "fx":  {
+               "motion":  true,
+               "depth":  false,
+               "text":  true,
+               "face":  false,
+               "enhance":  true
+           },
+    "tts_reading_map":  {
+                            "薄着":  "うすぎ",
+                            "二十六歳":  "にじゅうろくさい",
+                            "紙袋":  "かみぶくろ",
+                            "車窓":  "しゃそう",
+                            "嫁いだ":  "とついだ",
+                            "実家":  "じっか",
+                            "五十八歳":  "ごじゅうはっさい",
+                            "二十五年":  "にじゅうごねん",
+                            "五十回":  "ごじゅっかい",
+                            "帰省":  "きせい",
+                            "二日なら":  "ふつかなら",
+                            "たった百日":  "たったひゃくにち",
+                            "日数":  "にっすう",
+                            "三か月":  "さんかげつ",
+                            "十八歳":  "じゅうはっさい",
+                            "九割":  "きゅうわり",
+                            "ほうじ茶":  "ほうじちゃ",
+                            "早口":  "はやくち",
+                            "一房":  "ひとふさ"
+                        },
+    "searches":  [
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_01.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_02.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_03.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_04.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_05.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_06.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_07.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_08.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_09.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_10.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_11.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_12.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_13.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_14.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_15.jpg",
+                     "file:stories/media/2027-01-02-kenh13-shinkansen-chichi-50kai/k13_16.jpg",
+                     "music:file:stories/media/music/bach-prelude-c-warm.mp3"
+                 ],
+    "music":  {
+                  "pick":  "17-1",
+                  "volume":  0.22
+              },
+    "scenes":  [
+                   {
+                       "label":  "冬の新幹線ホーム",
+                       "lines":  [
+                                     {
+                                         "text":  "「このみかん、箱の底の甘いところだ。向こうで二人で食えよ」",
+                                         "voice_role":  "aivis:阿井田 茂/Calm"
+                                     },
+                                     {
+                                         "text":  "「ありがとう。お父さんこそ、薄着でホームまで来たら風邪ひくよ」"
+                                     },
+                                     {
+                                         "text":  "「いいから早く乗れよ。次は……またお盆にでも帰ってこい」",
+                                         "voice_role":  "aivis:阿井田 茂/Calm"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "1-1",
+                                         "move":  "push-in",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "2-1",
+                                         "move":  "pull-back",
+                                         "line":  1
+                                     },
+                                     {
+                                         "pick":  "3-1",
+                                         "move":  "push-in",
+                                         "line":  2
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "遠ざかる父の背中",
+                       "lines":  [
+                                     {
+                                         "text":  "結婚して家を出た二十六歳の正月、動き出した新幹線の窓から父が遠ざかる。"
+                                     },
+                                     {
+                                         "text":  "膝に置いた茶色い紙袋から、父の荒れた指先と同じみかんの匂いがした。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "4-1",
+                                         "move":  "pull-back",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "5-1",
+                                         "move":  "push-in",
+                                         "line":  1
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "年に二回だけの帰省",
+                       "lines":  [
+                                     {
+                                         "text":  "「またお盆に」という言葉を、流れる冬の車窓を見つめながら数えてしまった。"
+                                     },
+                                     {
+                                         "text":  "遠い街へ嫁いだ私が実家へ帰れるのは、お盆と正月の年に二回だけ。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "6-1",
+                                         "move":  "pan-right",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "7-1",
+                                         "move":  "push-in",
+                                         "line":  1
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "残り五十回・たった百日",
+                       "lines":  [
+                                     {
+                                         "text":  "五十八歳の父があと二十五年元気でいてくれても、会えるのは残り五十回。",
+                                         "yellow":  true
+                                     },
+                                     {
+                                         "text":  "一回の帰省が二日ならたった百日、日数にして三か月余りしか残っていない。",
+                                         "yellow":  true
+                                     },
+                                     {
+                                         "text":  "十八歳で実家を出た日にはもう、親子の時間の九割以上が終わっていた。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "8-1",
+                                         "move":  "push-in",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "9-1",
+                                         "move":  "pull-back",
+                                         "line":  1
+                                     },
+                                     {
+                                         "pick":  "10-1",
+                                         "move":  "pan-left",
+                                         "line":  2
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "父からの短い着信",
+                       "lines":  [
+                                     {
+                                         "text":  "冷えたみかんを一つ剥いたとき、鞄のスマホに父から短い着信が入った。"
+                                     },
+                                     {
+                                         "text":  "「……あ、言い忘れた。袋の底に、お前の好きなほうじ茶も入れといたぞ」",
+                                         "voice_role":  "aivis:阿井田 茂/Calm",
+                                         "yellow":  true
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "11-1",
+                                         "move":  "push-in",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "12-1",
+                                         "move":  "pull-back",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "13-1",
+                                         "move":  "push-in",
+                                         "line":  1
+                                     }
+                                 ]
+                   },
+                   {
+                       "label":  "袋の底のほうじ茶と切符",
+                       "lines":  [
+                                     {
+                                         "text":  "開ければ分かる用事だけを早口で伝えて、父はすぐに電話を切った。"
+                                     },
+                                     {
+                                         "text":  "甘いみかんを一房食べ、私はお盆を待たず、来月の何でもない週末の切符を取った。",
+                                         "yellow":  true
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "14-1",
+                                         "move":  "push-in",
+                                         "line":  0
+                                     },
+                                     {
+                                         "pick":  "15-1",
+                                         "move":  "pull-back",
+                                         "line":  1
+                                     },
+                                     {
+                                         "pick":  "16-1",
+                                         "move":  "push-in",
+                                         "line":  1
+                                     }
+                                 ]
+                   }
+               ],
+    "review":  "16/16"
+}
