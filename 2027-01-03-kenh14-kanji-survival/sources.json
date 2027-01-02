@@ -1,0 +1,231 @@
+{
+  "demo": false,
+  "duration_seconds": 74.94,
+  "release": {
+    "url": "https://www.soumu.go.jp/denshijiti/code.html",
+    "published": "2027-01-03",
+    "publisher": "総務省・国土地理院（都道府県名称データより作成）",
+    "title": "漢字かぶりで都道府県を消すと四国だけ全滅する理由【残り15道県】"
+  },
+  "photos": [],
+  "voice_credit": "AivisSpeech:阿井田 茂",
+  "music": {
+    "title": "chiri-pulse-discovery.mp3",
+    "page": "local:stories/media/music/chiri-pulse-discovery.mp3",
+    "creator": "Title: Map Discovery Kalimba Pulse (Original Procedural Synthesis)",
+    "license": ""
+  },
+  "scenes": [
+    {
+      "label": "衝撃フック",
+      "headline": "漢字1文字かぶれば即消滅",
+      "lines": [
+        "あなたの地元、漢字1文字かぶれば即消滅。",
+        "32都府県が消え、四国だけ0県です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "徳島と香川が脱落",
+      "headline": "8地方で唯一の全滅へ",
+      "lines": [
+        "末尾の都道府県を除くと、8地方で唯一の全滅。",
+        "黒幕は本州のあの1県。",
+        "まず徳島が『島』、香川が『川』で脱落。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "黒幕・愛知の道連れ",
+      "headline": "四国、全滅です。",
+      "lines": [
+        "残る2県にとどめを刺したのが東海の愛知。",
+        "『愛』で愛媛、『知』の字で高知を両方道連れに。",
+        "四国、全滅です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "大都市圏が相打ち",
+      "headline": "東京・京都・大阪・神奈川も脱落",
+      "lines": [
+        "大都市も容赦なし。",
+        "『京』で東京と京都、『大』の字で大阪と大分が相打ち。",
+        "神奈川は『奈』で奈良、『川』で石川や香川とも絡み、『賀』の字で滋賀と佐賀も脱落。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "山と島で大量消滅",
+      "headline": "最多『山』6県・『島』5県",
+      "lines": [
+        "最多の『山』は6県、『島』は5県。",
+        "『福』と『岡』も3県ずつかぶり、中国地方は鳥取だけに。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "衝撃の5県連鎖",
+      "headline": "茨城→宮城→宮崎→長崎→長野",
+      "lines": [
+        "極めつけは茨城から『城』の字で宮城、『宮』で宮崎。",
+        "『崎』で長崎、『長』の字で長野まで続く5県連鎖。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "生き残り・北日本＆関東",
+      "headline": "北海道・北東北3県・関東4県が生存",
+      "lines": [
+        "無傷の生き残りは15道県。",
+        "北海道と青森、岩手、秋田の北東北3県。",
+        "関東は栃木、群馬、埼玉、千葉の4県がぐるっと囲むように残ります。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "生き残り・中部〜沖縄",
+      "headline": "全15道県が確定！",
+      "lines": [
+        "中部の新潟と岐阜、近畿の三重と兵庫。",
+        "あとは鳥取、九州本土唯一の熊本、沖縄です。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    },
+    {
+      "label": "埼玉の謎とコメント",
+      "headline": "『埼』と『崎』は別字！",
+      "lines": [
+        "埼玉が長崎や宮崎と『崎』の字で消えなかった理由、気づきましたか？",
+        "残った人は地元名だけ、消えた人は「ここが黒幕！」と思う相手を、コメント欄に置いていってください。"
+      ],
+      "visual": "document",
+      "value": "",
+      "evidence": "",
+      "say": [],
+      "cut": "",
+      "why": "",
+      "era": "",
+      "quotes": [],
+      "speaker": "",
+      "points": [],
+      "sounds": [],
+      "posts": [],
+      "voice_roles": [],
+      "image_url": null,
+      "image_urls": []
+    }
+  ]
+}
