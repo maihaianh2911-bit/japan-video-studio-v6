@@ -94,7 +94,10 @@
                      "file:stories/media/library/heisei_1989_takeshita.jpg",
                      "file:stories/media/library/heisei_1989_cabinet.jpg",
                      "file:stories/media/library/heisei_1989_old_kantei.jpg",
-                     "file:stories/media/library/heisei_1989_akihito.jpg"
+                     "file:stories/media/library/heisei_1989_akihito.jpg",
+                     "file:stories/media/library/heisei_1989_akihito_1987.jpg",
+                     "file:stories/media/library/heisei_1989_pc98.jpg",
+                     "file:stories/media/library/heisei_1989_showa64_1yen.jpg"
                  ],
     "scenes":  [
                    {
@@ -107,17 +110,17 @@
                                  ],
                        "photo":  [
                                      {
-                                         "pick":  "3-13",
+                                         "pick":  "3-14",
                                          "focus":  [
-                                                       0.28,
-                                                       0.24
+                                                       0.22,
+                                                       0.34
                                                    ],
                                          "move":  "push-in"
                                      },
                                      {
-                                         "pick":  "7-1",
+                                         "pick":  "31-1",
                                          "focus":  [
-                                                       0.5,
+                                                       0.68,
                                                        0.48
                                                    ],
                                          "move":  "pan-right"
@@ -139,22 +142,26 @@
                                  ],
                        "photo":  [
                                      {
-                                         "pick":  "6-2",
-                                         "fit":  "contain",
-                                         "depth":  false,
-                                         "move":  "push-in"
-                                     },
-                                     {
-                                         "pick":  "30-1",
-                                         "fit":  "contain",
-                                         "depth":  false,
-                                         "move":  "push-in"
-                                     },
-                                     {
-                                         "pick":  "31-1",
+                                         "pick":  "6-15",
                                          "focus":  [
-                                                       0.72,
-                                                       0.52
+                                                       0.25,
+                                                       0.38
+                                                   ],
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "3-2",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.32
+                                                   ],
+                                         "move":  "pull-back"
+                                     },
+                                     {
+                                         "pick":  "7-13",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.48
                                                    ],
                                          "move":  "pan-right"
                                      }
@@ -183,16 +190,20 @@
                                          "move":  "push-in"
                                      },
                                      {
-                                         "pick":  "12-2",
-                                         "fit":  "contain",
-                                         "depth":  false,
-                                         "move":  "push-in"
+                                         "pick":  "14-9",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.5
+                                                   ],
+                                         "move":  "pull-back"
                                      },
                                      {
-                                         "pick":  "13-3",
-                                         "fit":  "contain",
-                                         "depth":  false,
-                                         "move":  "pull-back"
+                                         "pick":  "16-2",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.48
+                                                   ],
+                                         "move":  "pan-left"
                                      }
                                  ]
                    },
@@ -212,26 +223,34 @@
                        "photo":  [
                                      {
                                          "pick":  "20-1",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "focus":  [
+                                                       0.5,
+                                                       0.24
+                                                   ],
                                          "move":  "push-in"
                                      },
                                      {
                                          "pick":  "19-1",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "focus":  [
+                                                       0.5,
+                                                       0.24
+                                                   ],
                                          "move":  "pull-back"
                                      },
                                      {
-                                         "pick":  "6-14",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "pick":  "6-23",
+                                         "focus":  [
+                                                       0.32,
+                                                       0.36
+                                                   ],
                                          "move":  "push-in"
                                      },
                                      {
-                                         "pick":  "5-14",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "pick":  "34-1",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.48
+                                                   ],
                                          "move":  "pull-back"
                                      }
                                  ]
@@ -256,10 +275,10 @@
                                          "move":  "push-in"
                                      },
                                      {
-                                         "pick":  "7-8",
+                                         "pick":  "35-1",
                                          "focus":  [
                                                        0.5,
-                                                       0.36
+                                                       0.5
                                                    ],
                                          "move":  "pull-back"
                                      }
@@ -277,10 +296,10 @@
                                      {
                                          "pick":  "2-1",
                                          "focus":  [
-                                                       0.52,
-                                                       0.36
+                                                       0.48,
+                                                       0.45
                                                    ],
-                                         "move":  "push-in"
+                                         "move":  "pull-back"
                                      }
                                  ]
                    },
@@ -293,15 +312,19 @@
                                  ],
                        "photo":  [
                                      {
-                                         "pick":  "32-1",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "pick":  "33-1",
+                                         "focus":  [
+                                                       0.36,
+                                                       0.3
+                                                   ],
                                          "move":  "push-in"
                                      },
                                      {
                                          "pick":  "5-3",
-                                         "fit":  "contain",
-                                         "depth":  false,
+                                         "focus":  [
+                                                       0.5,
+                                                       0.5
+                                                   ],
                                          "move":  "pull-back"
                                      }
                                  ]
