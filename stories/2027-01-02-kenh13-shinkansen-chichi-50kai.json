@@ -192,18 +192,15 @@
                        "photo":  [
                                      {
                                          "pick":  "11-1",
-                                         "move":  "push-in",
-                                         "line":  0
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "12-1",
-                                         "move":  "pull-back",
-                                         "line":  0
+                                         "move":  "pull-back"
                                      },
                                      {
                                          "pick":  "13-1",
-                                         "move":  "push-in",
-                                         "line":  1
+                                         "move":  "push-in"
                                      }
                                  ]
                    },
@@ -221,18 +218,15 @@
                        "photo":  [
                                      {
                                          "pick":  "14-1",
-                                         "move":  "push-in",
-                                         "line":  0
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "15-1",
-                                         "move":  "pull-back",
-                                         "line":  1
+                                         "move":  "pull-back"
                                      },
                                      {
                                          "pick":  "16-1",
-                                         "move":  "push-in",
-                                         "line":  1
+                                         "move":  "push-in"
                                      }
                                  ]
                    }

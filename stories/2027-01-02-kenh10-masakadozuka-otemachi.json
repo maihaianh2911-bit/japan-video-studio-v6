@@ -1,5 +1,5 @@
 {
-    "stage":  "find",
+    "stage":  "script",
     "date":  "2027-01-02",
     "style":  "misuteri",
     "title":  "超高層ビル街でGHQも消せなかった禁足地「将門塚」の謎",
@@ -65,7 +65,17 @@
                      "wiki:早速整爾 =\u003e archival portrait photograph of Hayami Seiji Japanese Finance Minister 1926",
                      "Masakado tomb Otemachi Tokyo =\u003e real photograph of Masakado kubizuka monument surrounded by office buildings",
                      "Occupied Tokyo 1945 GHQ =\u003e archival 1945 post-war Tokyo occupation photograph",
-                     "music:file:stories/media/music/kagaku-scifi-tension.mp3"
+                     "music:file:stories/media/music/kagaku-scifi-tension.mp3",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_01.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_02.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_03.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_04.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_05.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_06.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_07.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_08.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_09.jpg",
+                     "file:stories/media/2027-01-02-kenh10-masakadozuka-otemachi/k10_10.jpg"
                  ],
     "music":  {
                   "pick":  "9-1",
@@ -87,6 +97,24 @@
                                      {
                                          "text":  "金融街の一角に、平安の武将・平将門の首を祀る禁足地が眠っている。"
                                      }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "10-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "1-21",
+                                         "move":  "pull-back",
+                                         "focus":  [
+                                                       0.5,
+                                                       0.42
+                                                   ]
+                                     },
+                                     {
+                                         "pick":  "11-1",
+                                         "move":  "push-in"
+                                     }
                                  ]
                    },
                    {
@@ -98,6 +126,20 @@
                                      {
                                          "text":  "大蔵大臣の早速整爾ら関係者の急死や負傷が続き、当時の世間で平将門の祟りだと噂された。"
                                      }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "4-17",
+                                         "move":  "pan-right"
+                                     },
+                                     {
+                                         "pick":  "12-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "13-1",
+                                         "move":  "pull-back"
+                                     }
                                  ]
                    },
                    {
@@ -105,6 +147,16 @@
                        "lines":  [
                                      {
                                          "text":  "事態を重く見た当局は1928年、仮庁舎の一部を取り壊して鎮魂碑を建立している。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "1-5",
+                                         "move":  "pan-left"
+                                     },
+                                     {
+                                         "pick":  "14-1",
+                                         "move":  "push-in"
                                      }
                                  ]
                    },
@@ -120,6 +172,16 @@
                                      {
                                          "text":  "ところが作業中のブルドーザーが突如横転して日本人運転手が亡くなり、現場は凍りついた。"
                                      }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "15-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "16-1",
+                                         "move":  "pull-back"
+                                     }
                                  ]
                    },
                    {
@@ -130,6 +192,20 @@
                                      },
                                      {
                                          "text":  "戦後の危うい工事環境と、地元や神田明神の切実な陳情が連合国軍に撤去を断念させたのだ。"
+                                     }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "3-3",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "17-1",
+                                         "move":  "pan-right"
+                                     },
+                                     {
+                                         "pick":  "18-1",
+                                         "move":  "pull-back"
                                      }
                                  ]
                    },
@@ -145,7 +221,22 @@
                                      {
                                          "text":  "二つの権力を退けたのは偶然と人々の祈りか、それとも千年眠る平将門の威光だろうか。"
                                      }
+                                 ],
+                       "photo":  [
+                                     {
+                                         "pick":  "1-1",
+                                         "move":  "push-in"
+                                     },
+                                     {
+                                         "pick":  "19-1",
+                                         "move":  "pull-back"
+                                     },
+                                     {
+                                         "pick":  "5-13",
+                                         "move":  "rise"
+                                     }
                                  ]
                    }
-               ]
+               ],
+    "review":  "16/16"
 }

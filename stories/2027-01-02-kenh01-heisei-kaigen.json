@@ -142,15 +142,13 @@
                                          "pick":  "6-2",
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "push-in",
-                                         "line":  0
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "30-1",
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "push-in",
-                                         "line":  1
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "31-1",
@@ -158,8 +156,7 @@
                                                        0.72,
                                                        0.52
                                                    ],
-                                         "move":  "pan-right",
-                                         "line":  2
+                                         "move":  "pan-right"
                                      }
                                  ]
                    },
@@ -183,22 +180,19 @@
                                                        0.5,
                                                        0.48
                                                    ],
-                                         "move":  "push-in",
-                                         "line":  0
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "12-2",
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "push-in",
-                                         "line":  1
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "13-3",
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "pull-back",
-                                         "line":  2
+                                         "move":  "pull-back"
                                      }
                                  ]
                    },
@@ -259,8 +253,7 @@
                                                        0.5,
                                                        0.46
                                                    ],
-                                         "move":  "push-in",
-                                         "line":  0
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "7-8",
@@ -268,8 +261,7 @@
                                                        0.5,
                                                        0.36
                                                    ],
-                                         "move":  "pull-back",
-                                         "line":  1
+                                         "move":  "pull-back"
                                      }
                                  ]
                    },
@@ -279,9 +271,6 @@
                                      {
                                          "text":  "「新しい元号は、平成であります」",
                                          "quote":  true
-                                     },
-                                     {
-                                         "text":  "崩御からわずか8時間3分、一文字が決めた30年余りの名に何を思いますか。"
                                      }
                                  ],
                        "photo":  [
@@ -291,15 +280,23 @@
                                                        0.52,
                                                        0.36
                                                    ],
-                                         "move":  "push-in",
-                                         "line":  0
-                                     },
+                                         "move":  "push-in"
+                                     }
+                                 ]
+                   },
+                   {
+                       "headline":  "一文字が決めた30年余りの名",
+                       "lines":  [
+                                     {
+                                         "text":  "崩御からわずか8時間3分、一文字が決めた30年余りの名に何を思いますか。"
+                                     }
+                                 ],
+                       "photo":  [
                                      {
                                          "pick":  "32-1",
                                          "fit":  "contain",
                                          "depth":  false,
-                                         "move":  "push-in",
-                                         "line":  1
+                                         "move":  "push-in"
                                      },
                                      {
                                          "pick":  "5-3",
